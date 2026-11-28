@@ -14,6 +14,8 @@ Not checked: live stock, vendor documents that are not stored in the repository,
 
 On November 25 the user redefined the first board as a beta: one small LiPo, an SD card, KiCad, ST-LINK only. That changes or closes many items below; the item text is kept as first written.
 
+**November 28:** the processor changed. The STM32N657X0H3Q could not be bought, the STM32N6 design was frozen as a fork, and the active design moved to the Waveshare ESP32-P4-Module. The statuses below describe the STM32N6 fork wherever they concern the MCU, its supplies, its pins or the six-layer board; see the [decision notes](../decisions/NOTES.md). A new list of hardware questions for the ESP32-P4 design replaces them.
+
 | Item | Status |
 |---|---|
 | 1 | **Resolved.** Pull request #1's firmware and installer are ignored for PCB planning. See [root notes](../../NOTES.md). |

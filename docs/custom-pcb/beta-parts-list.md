@@ -1,5 +1,7 @@
 # Beta board parts list
 
+**Frozen November 28, 2026: this is the STM32N6 fork's parts list**, with its order file `beta-digikey-kit.csv`. The active design moved to the Waveshare ESP32-P4-Module; do not order from this list. Kept as it stood at commit `dd1bae63`. Parts that carry over (dials, shutter switch, cell, camera module and connector, card socket, LED, small FETs, RTC, orientation sensor) will be listed again for the ESP32-P4 design.
+
 **Status: second list, November 27, 2026. Not ready to order.** The first list gathered what the project notes record. On November 27 a part-selection study picked the open lines from the stored datasheets, and each pick was checked once by a second reader. Where no datasheet is stored, the row says what the pick rests on. Where the checker disagreed, the checker's figure is used and the row says "corrected by the checker". Nothing was built or measured. Stock figures are search snippets from regional or cached pages, never live; unless a row gives a date they were seen on November 27 and carry no page date. Clear the items under [Before ordering](#before-ordering) first.
 
 **Quantities (user, November 27):** ten bare boards; ten sets of every part; eight MCUs. Multiply "Qty per board" by ten unless the row says otherwise. Ten sets includes ten camera modules, ten cells and twenty dials, which can be trimmed line by line.

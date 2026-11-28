@@ -1,5 +1,7 @@
 # Beta board pin table
 
+**Frozen November 28, 2026: this is the STM32N6 fork.** The STM32N657X0H3Q could not be bought and the user moved the active design to the Waveshare ESP32-P4-Module. This table is kept as it stood at commit `dd1bae63` and is not maintained. If the STM32 path is ever revived, the part that was in stock is the 178-ball STM32N657I0H3Q, which needs this table redone (see the decision notes of November 28).
+
 **Status: draft, November 26, 2026.** Drafted from ST's datasheet (DS14791 Rev 10), the boot ROM manual (UM3234) and the prototype firmware's pin use, then checked row by row by a second reader, who confirmed every ball, alternate function and supply bank and asked for the changes already folded in below. Nothing here has been run on hardware. The same rows are in [beta-pin-table.json](beta-pin-table.json).
 
 Banks on this board: VDD and VDDIO3 at 1.8 V, always on; VDDIO5 at 3.3 V, switched, for the SD card; VDDIO4 at 3.3 V on the same switched rail, for the RTC bus only (changed November 27); VDDIO2 unused, tied to 1.8 V.

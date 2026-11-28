@@ -161,3 +161,12 @@
 **Not done:** the survey of a CSI-2 bridge chip with a leaded MCU, and the independent checks of the front-runners, did not run: the session's usage limit for sub-agents was reached part-way.
 **Deferred:** the choice, until the user has looked at live distributor pages for the 178-ball part.
 **Evidence:** direct user reports of November 27 and 28; four researchers' reports of November 28.
+
+## 2026-11-28  The design forks: STM32N6 frozen, the active board moves to the Waveshare ESP32-P4-Module
+
+**Why:** with the STM32N657X0H3Q unobtainable, the user chose the Waveshare ESP32-P4-Module (ESP32-P4NRW32X with an ESP32-C6 radio chip, 25 x 25 mm, castellated edge) as the processor: it can be bought in quantity, solders with an iron, takes a single 3.3 V supply, carries 32 MB of RAM and its own flash, and exposes a two-lane MIPI camera port and an SD host. The user checked its height against the 5 mm target on Waveshare's page. The radio version was chosen over the radio-less ESP32-P4-Core because the Core is only available in limited quantities; the module's schematic shows the radio chip's enable wired to ESP32-P4 GPIO54 with a 10 kilohm pull-up and 1 uF, so firmware can hold it in reset for about 0.33 mA.
+**Fork:** the STM32N6 design is frozen as it stood at commit `dd1bae63` on branch `ccr-2fc483d6-bkdh6g`: pin table, parts list and order file, power tree, six-layer board rules, fallback core regulator. Those documents now carry a banner and are not maintained. The dial and shutter-switch footprints, the control layout, the cell, the camera module, the card socket, the LED and the RTC arrangement are not STM32-specific and carry over.
+**Working rule for the new design:** the user has no ESP32-P4 hardware yet, so hardware decisions may rest on reasonable assumptions from Espressif's and Waveshare's documents, forums and public projects, each marked as an assumption.
+**Not proven:** cold-boot time against the 50 ms press-to-exposure rule; capture of a full 1124 x 1364 10-bit frame from this sensor into the module's RAM; holding the radio chip off needs the application running within about 10 ms. All existing firmware is STM32N6-specific and is rewritten.
+**Rejected:** staying on the STM32N6 in its 178-ball package STM32N657I0H3Q, of which DigiKey showed the user 1,000 in stock (same die and supply risk, still a BGA with a sequenced supply); the ESP32-P4-Core (limited quantity).
+**Evidence:** direct user replies, November 28; Waveshare's module schematic V1.1 and Espressif's ESP32-P4 documents, stored in `datasheets/esp32-p4`.

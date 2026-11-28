@@ -6,6 +6,8 @@ So far this holds the board's stackup and layout rules, and one footprint librar
 
 ## The board
 
+**Frozen November 28, 2026: this section describes the STM32N6 fork** (six layers around a 0.8 mm BGA). The active design moved to the Waveshare ESP32-P4-Module; its board rules are still to be written, and the layer count is open again. The dial and switch footprints below carry over unchanged.
+
 **Status: proposal, November 27. The fabricator is not chosen, and no fabricator page could be opened from the review environment: every fabricator figure below is from search summaries, third-party copies or recollection. Confirm each on the live quote page before layout.**
 
 Six layers, 1.6 mm, ENIG, every part on one side. The user chose six layers for the look of the back, which is the camera's user-facing face.

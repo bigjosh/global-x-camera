@@ -1,5 +1,7 @@
 # Beta board power tree
 
+**Frozen November 28, 2026: this is the STM32N6 fork's power tree.** The active design moved to the Waveshare ESP32-P4-Module, which takes a single 3.3 V supply; its power tree will be a separate document. Kept as it stood at commit `dd1bae63`.
+
 **Status: agreed with the user on November 25, 2026, subject to the open points below; ST's answer on the SD bank decides between this tree and the fallback.** It answers the user's idea for the beta board: one buck for 1.8 V, and a 3.3 V rail the MCU switches on for the SD card. The idea holds, with four changes. A researcher built this from the stored ST, sensor and regulator documents and a second reader re-opened the citations and re-derived the numbers. Nothing here has been measured, and distributor figures are search snippets, not live pages.
 
 Inputs settled with the user: a single LiPo, the Grepow GRP292434 (210 mAh, 2.9 mm cell, protection board unfolded flat beside it), and no charger; no USB on this revision, so the cell is the only source and the card is taken out to read the photos; an SD card on SDMMC2; unordered power-down accepted; the SPDT-and-capacitor start stays; ST-LINK is the only programming path.
