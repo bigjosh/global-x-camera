@@ -544,3 +544,11 @@ wiring change; target left in recovery with HIGH HOLD for the user's meter.
 **Deferred:** the user's answers on the translators, the cell's discharge rate, the latch kick, four layers, programming access, the radio, and who freezes the pin table.
 **Evidence:** study reports of November 28 and 29. Nothing was built or measured.
 
+## 2026-11-29  Camera control lines go directly to the 1.8 V pin bank, set from an early boot hook; the SD card moves to the second host
+
+**Why:** the user wants our own code to run very early in boot to start the long initialisations, and asked whether that code could set the chip's adjustable pin bank to 1.8 V so the processor talks to the sensor directly. It can: the GPIO39 to GPIO48 bank is fed by the chip's own regulator output VO4, which software sets, and Espressif's second-stage bootloader has user hooks that run before the application loads. The user adopted it. The sensor's I2C, XSHUTDOWN and strobe go straight to pins of that bank; the same hook asserts HOLD, releases XSHUTDOWN and starts configuring the sensor. The sensor's own rails and oscillator stay on hardware regulators, so nothing in the sensor's supply waits for firmware.
+**Reverses:** question 1 of the hardware questions as first written the same day, which chose two BSS138 translators, a divider on XSHUTDOWN and a buffer on the strobe, with the SD card on the chip's dedicated SD pins. Those pins are this same bank, and the card needs 3.3 V signalling, so the card moves to the second SD host on ordinary 3.3 V pins.
+**Rejected:** powering the sensor's 1.8 V rail and oscillator from VO4 as well (that would put a firmware step in front of the sensor's supply); pull-ups to the sensor's rail (they would back-feed the bank before the hook has switched it on; they go to the bank's own supply pad).
+**Not verified at the time of the decision:** the register sequence for VO4 from inside a bootloader hook; the second SD host at 3.3 V through general-purpose pins on this module; the hook's timing. A check of all three, and a rebuilt pin table, were started the same day.
+**Evidence:** direct user replies, November 29; the study of November 28 and 29 ([p4-hardware-questions.md](../custom-pcb/p4-hardware-questions.md)).
+
