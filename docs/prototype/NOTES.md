@@ -536,3 +536,11 @@ wiring change; target left in recovery with HIGH HOLD for the user's meter.
 **Still unverified on the confirmed parts:** the card socket's drawing has not been read, so its detect switch and setback are not fixed; the 22 uF line and the reviewer's added 100 nF for the boot flash were not checked by a second reader.
 **Evidence:** direct user replies, November 27; the kit file was cross-checked once against the parts list by a second reader, who found no errors.
 
+## 2026-11-29  Hardware questions for the ESP32-P4 board worked out on paper
+
+**Why:** the user asked what the move to the Waveshare ESP32-P4-Module opens up on the hardware side before layout and routing. Five researchers and a reviewer answered from the stored schematic, Espressif's documents and public sources. Result: [p4-hardware-questions.md](../custom-pcb/p4-hardware-questions.md).
+**Learned:** the module's enable pin (pad 87) has no pull-up or RC; the board supplies it. VO4 (pad 66) is 0 V until firmware sets it and feeds the SD pin bank, so the SD pull-ups go to pad 66 and nothing needed before firmware runs may sit on that bank. VBAT (pad 84) has a 3.6 V maximum and must not go on the cell. The radio chip starts by itself about 10 ms after power-up unless pad 82 is pulled down. The radio link consumes four ADC pins (GPIO16 to 19). Every other usable bank is 3.3 V, so the sensor's 1.8 V I2C, XSHUTDOWN and strobe need translation. The November 27 latch only holds while the shutter is pressed.
+**Rejected:** the camera on the VO4 bank at 1.8 V (a firmware step before the sensor's rail and clock); an LDO for 3.3 V (the 3.0 V floor, about 1 A peaks); Espressif's 10 k and 1 uF on the enable pin (about 12.5 ms of the 50 ms); a fixed pull-up on the HOLD gate (a hang holds the board on); a USB connector (height).
+**Deferred:** the user's answers on the translators, the cell's discharge rate, the latch kick, four layers, programming access, the radio, and who freezes the pin table.
+**Evidence:** study reports of November 28 and 29. Nothing was built or measured.
+
