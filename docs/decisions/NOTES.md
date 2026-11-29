@@ -170,3 +170,16 @@
 **Not proven:** cold-boot time against the 50 ms press-to-exposure rule; capture of a full 1124 x 1364 10-bit frame from this sensor into the module's RAM; holding the radio chip off needs the application running within about 10 ms. All existing firmware is STM32N6-specific and is rewritten.
 **Rejected:** staying on the STM32N6 in its 178-ball package STM32N657I0H3Q, of which DigiKey showed the user 1,000 in stock (same die and supply risk, still a BGA with a sequenced supply); the ESP32-P4-Core (limited quantity).
 **Evidence:** direct user replies, November 28; Waveshare's module schematic V1.1 and Espressif's ESP32-P4 documents, stored in `datasheets/esp32-p4`.
+
+## 2026-11-29  ESP32-P4 board: the user's answers to the hardware questions
+
+**Why:** the user answered the open questions in [p4-hardware-questions.md](../custom-pcb/p4-hardware-questions.md).
+- **No translator hedge.** The unfitted translator footprints and their links come off the first boards ("No translate needed"); the camera's control lines run on the 1.8 V bank only.
+- **Cell:** the Grepow 210 mAh cell stays. Pulses of about 1 A for about a second are accepted, and firmware is to stagger the loads so the peak is lower.
+- **Latch:** the existing shutter-held start network stays, with no self-timed hold added; its capacitors and resistors may be changed if the hold time has to be longer.
+- **Board:** four layers. No tracks on the back if possible; where they are needed they are allowed, laid out artfully, for example all running the same way.
+- **Programming:** pogo pads on the parts side and firmware updates from the SD card; no USB connector.
+- **Radio:** the user asked whether the second SD host's pins can be shared between the card and the radio chip by enabling only one device at a time. To be checked, with the antenna question it raises.
+- **Chip revision:** the user believes the module carries the newer ESP32-P4 "X" revision and asked for research, and for the design to accept either revision if that is practical.
+**Rejected:** the self-timed HOLD kick the study recommended (it holds the board on for about half a second per press whatever firmware does); six layers (chosen on November 27 for the STM32 BGA's escape tracks, which no longer exist); the translator hedge.
+**Evidence:** direct user reply, November 29.
