@@ -1,0 +1,273 @@
+"""Draft placement of the ESP32-P4 board, drawn from both faces.
+
+The back is the user's side (bare board); every part is on the front. Positions
+are kept in the back view, the view the user describes the camera in: origin
+at the top-left corner, x to the right, y down. The front view is the same
+data mirrored left to right.
+
+The control group is locked (docs/custom-pcb/control-cluster.json). The
+processor is the Waveshare ESP32-P4-Module, a 25 mm square whose castellated
+pads reach 26.5 mm. Its pad positions come from the land pattern as read in
+the hardware study (docs/custom-pcb/p4-hardware-questions.md): pad 1 at the
+top of the left edge seen from the module's top, numbered counter-clockwise,
+22 pads a side at 1 mm pitch, the corner pads 2 mm from each corner.
+
+Everything apart from the control group is a proposal to mark up. The script
+checks that no two parts overlap and prints the tight clearances.
+
+Run:  python tools/build_p4_placement_preview.py
+"""
+from pathlib import Path
+
+import build_control_cluster_preview as cluster
+import build_dial_footprint as dial
+import build_shutter_fit_preview as shutter
+
+OUT = Path(__file__).resolve().parents[1] / 'docs/custom-pcb/p4-placement-draft.svg'
+W, H, R = cluster.BOARD_W, cluster.BOARD_H, cluster.CORNER_R
+MID_Y = H / 2
+RIGHT_KEEPOUT = W - (cluster.EXPOSURE_X + cluster.KNOB_R)      # housing radius; stops at the exposure dial's rim
+
+# Camera module (ST data brief): 6.5 mm square head, 7.45 mm from optical centre to connector centre.
+HEAD, CONNECTOR_OFFSET, CUTOUT_CLEAR = 6.5, 7.45, 0.3
+CONNECTOR = (7.6, 2.0)                    # Hirose BM28 30-position receptacle, long side across the flex
+LENS_SHIFT = -3.0                         # lens moved this far from one third of the width, toward the card slot
+LENS = (W / 3 + LENS_SHIFT, MID_Y)
+
+# Waveshare ESP32-P4-Module.
+MOD_BODY, MOD_PADS, MOD_PITCH, MOD_CORNER = 25.0, 26.5, 1.0, 2.0
+MOD_CENTRE = (44.65, 29.45)               # back view
+PADS = {'RF': (2,), 'CSI': (41, 42, 43, 44, 45, 46), 'camera control': (73, 74, 75, 76), 'SD': (23, 24, 25, 26, 27, 28),
+        'dials and cell sense': (29, 30, 31), 'HOLD and LEDs': (55, 56, 57, 58), 'UART and boot': (62, 64, 65),
+        '3.3 V and enable': (84, 85, 86, 87)}
+
+# Cell: Grepow pack, upright, against the housing-radius keep-out.
+CELL_W, CELL_H = 24.1, 36.5
+CELL_X, CELL_Y = W - RIGHT_KEEPOUT - CELL_W, 15.5
+
+SD = (0.0, MID_Y - 14.05 / 2, 13.1, 14.05)       # Molex 503398-1892, centred on the left edge
+ANT_PRINTED, ANT_CHIP = (15.2, 5.7), (8.0, 4.0)  # keep-out of a small printed antenna; of a chip antenna
+
+# Proposed blocks: name, x, y, w, h (back view), style, label.
+PARTS = [
+    ('sd', *SD, 'conn', 'microSD'),
+    ('cell', CELL_X, CELL_Y, CELL_W, CELL_H, 'cell', 'LiPo 210 mAh'),
+    ('pcm', 32.5, 43.55, 20.1, 3.6, 'pcm', 'protection board'),
+    ('camconn', LENS[0] - CONNECTOR[0] / 2, LENS[1] - CONNECTOR_OFFSET - CONNECTOR[1] / 2, *CONNECTOR, 'conn', ''),
+    ('buckboost', 14.0, 3.0, 8.0, 6.0, 'pwr', '3.3 V'),
+    ('ldo28', 3.0, 11.0, 3.6, 3.4, 'pwr', ''),
+    ('ldo18', 7.4, 11.0, 3.6, 3.4, 'pwr', ''),
+    ('ldo12', 11.8, 11.0, 3.6, 3.4, 'pwr', ''),
+    ('osc', 16.6, 11.6, 2.5, 2.0, 'ic', ''),
+    ('latch', 33.0, 3.0, 6.0, 5.0, 'pwr', 'latch'),
+    ('pogo', 2.5, 3.0, 9.0, 5.0, 'pads', 'pogo pads'),
+    ('sdsw', 3.0, 36.6, 3.0, 2.6, 'pwr', ''),
+    ('rtc', 3.0, 42.5, 3.2, 1.5, 'ic', ''),
+    ('imu', 8.0, 42.2, 2.0, 2.0, 'ic', ''),
+    ('chg+', 21.0, 47.5, 3.0, 4.0, 'pad', '+'),
+    ('chg-', 25.5, 47.5, 3.0, 4.0, 'pad', '−'),
+]
+ANT_X = MOD_CENTRE[0] + MOD_PADS / 2 - ANT_PRINTED[0]      # under the module's RF corner, on the bottom edge
+ANTENNA = (ANT_X, H - ANT_PRINTED[1] - 0.3, *ANT_PRINTED)
+
+STYLE = {
+    'ic': ('#22262b', '#0d0f11', '#e6e6e6'), 'conn': ('#c9c2a8', '#6f6a55', '#2a2a2a'),
+    'cell': ('#b9bec6', '#6d727a', '#22262b'), 'pcm': ('#3d7f4f', '#1f4a2b', '#ffffff'),
+    'pwr': ('#33383f', '#0d0f11', '#e6e6e6'), 'pad': ('#d9a441', '#7a5a14', '#2a2a2a'),
+    'pads': ('#2f6b4f', '#d9a441', '#f3deb0'),
+}
+GROUP_COLOUR = {'RF': '#ff7a59', 'CSI': '#6fb7ff', 'camera control': '#b08cff', 'SD': '#f2c14e',
+                'dials and cell sense': '#7ad67a', 'HOLD and LEDs': '#ff9ecf', 'UART and boot': '#ffffff',
+                '3.3 V and enable': '#ff4d4d'}
+SCALE, PAD = 9.0, 7.0
+
+
+def n(v):
+    return f'{v:.2f}'.rstrip('0').rstrip('.')
+
+
+def pad_local(k):
+    """Pad centre in the module's own top view: origin at its centre, x right, y down."""
+    half, first = MOD_BODY / 2, MOD_BODY / 2 - MOD_CORNER
+    if k <= 22:
+        return -half, -first + (k - 1) * MOD_PITCH
+    if k <= 44:
+        return -first + (k - 23) * MOD_PITCH, half
+    if k <= 66:
+        return half, first - (k - 45) * MOD_PITCH
+    return first - (k - 67) * MOD_PITCH, -half
+
+
+def pad_back(k):
+    """Pad centre in the board's back view. The module is turned a quarter turn counter-clockwise as seen
+    from the parts side, so its CSI corner faces the camera connector; the back view mirrors x."""
+    u, v = pad_local(k)
+    xf, yf = v, -u                                   # quarter turn counter-clockwise, parts-side view
+    return MOD_CENTRE[0] - xf, MOD_CENTRE[1] + yf    # mirror x for the back view
+
+
+def solid_rects():
+    """Everything that occupies the parts side, as (name, x, y, w, h) in the back view."""
+    out = [(p[0], p[1], p[2], p[3], p[4]) for p in PARTS]
+    out.append(('module', MOD_CENTRE[0] - MOD_PADS / 2, MOD_CENTRE[1] - MOD_PADS / 2, MOD_PADS, MOD_PADS))
+    c = HEAD / 2 + CUTOUT_CLEAR
+    out.append(('camera head cut-out', LENS[0] - c, LENS[1] - c, 2 * c, 2 * c))
+    out.append(('antenna keep-out', *ANTENNA))
+    # Control group: dial bodies and pads, switch and its pads, the LED and FET row.
+    for name, cx in (('ASA dial', cluster.ASA_X), ('exposure dial', cluster.EXPOSURE_X)):
+        out.append((name, cx - dial.TAB_PAD_X[1], 0.0, 2 * dial.TAB_PAD_X[1], cluster.DIAL_Y - dial.PIN_PAD_Y[1]))
+    f = shutter.fets()
+    out.append(('switch, LED and FETs', f[0][0], 0.0, f[-1][0] + f[-1][2] - f[0][0], max(shutter.PAD_Y[1], f[0][1] + f[0][3])))
+    return out
+
+
+def checks():
+    """No overlaps, everything on the board and out of the housing-radius keep-out; returns the tight gaps."""
+    rects = solid_rects()
+    tight = []
+    for name, x, y, w, h in rects:
+        assert x >= -1e-6 and y >= -1e-6 and x + w <= W + 1e-6 and y + h <= H + 1e-6, f'{name} is off the board'
+        if name != 'exposure dial':
+            assert x + w <= W - RIGHT_KEEPOUT + 1e-6, f'{name} is in the housing-radius keep-out'
+    locked = {'ASA dial', 'exposure dial', 'switch, LED and FETs'}      # the control group is checked by its own scripts
+    for i, (na, ax, ay, aw, ah) in enumerate(rects):
+        for nb, bx, by, bw, bh in rects[i + 1:]:
+            if na in locked and nb in locked:
+                continue
+            dx = max(bx - (ax + aw), ax - (bx + bw))
+            dy = max(by - (ay + ah), ay - (by + bh))
+            assert dx > -1e-6 or dy > -1e-6, f'{na} overlaps {nb} by {-max(dx, dy):.2f} mm'
+            gap = max(dx, dy) if min(dx, dy) < 0 else (dx * dx + dy * dy) ** 0.5
+            if gap < 1.5:
+                tight.append((gap, na, nb))
+    return sorted(tight)
+
+
+def view(front, ox, oy, title):
+    """One face of the board at offset (ox, oy). front=True mirrors x."""
+    def X(x, w=0.0):
+        return ox + (W - x - w if front else x)
+    o = []
+    add = o.append
+
+    def text(x, y, s, size=1.4, fill='#222', anchor='middle', weight='normal'):
+        add(f'<text x="{n(ox + (W - x if front else x))}" y="{n(oy + y)}" font-size="{size}" text-anchor="{anchor}" fill="{fill}" font-weight="{weight}">{s}</text>')
+
+    def rect(x, y, w, h, style, extra=''):
+        add(f'<rect x="{n(X(x, w))}" y="{n(oy + y)}" width="{n(w)}" height="{n(h)}" {style} {extra}/>')
+
+    add(f'<text x="{n(ox + W / 2)}" y="{n(oy - 3.4)}" font-size="2.2" text-anchor="middle" font-weight="bold" fill="#222">{title}</text>')
+    for cx in (cluster.ASA_X, cluster.EXPOSURE_X):
+        add(f'<circle cx="{n(X(cx))}" cy="{n(oy + cluster.DIAL_Y)}" r="{cluster.KNOB_R}" fill="#1c1c1c"/>')
+    add(f'<rect x="{n(ox)}" y="{n(oy)}" width="{n(W)}" height="{n(H)}" rx="{n(R)}" fill="#2f6b4f" stroke="#17382a" stroke-width="0.2"/>')
+    hatch = 'fill="#f2c14e" fill-opacity="0.28" stroke="#f2c14e" stroke-width="0.12" stroke-dasharray="0.7 0.5"'
+    rect(W - RIGHT_KEEPOUT, 0, RIGHT_KEEPOUT, H, hatch)
+    axis = 'stroke="#9fd0b6" stroke-width="0.08" stroke-dasharray="1.2 0.8" opacity="0.7"'
+    add(f'<path d="M{n(ox + 1)} {n(oy + MID_Y)} H{n(ox + W - 1)}" {axis}/>')
+    ghost = 'fill="none" stroke="#bfe3d0" stroke-width="0.12" stroke-dasharray="0.6 0.4"'
+
+    # Control group, as locked.
+    for cx in (cluster.ASA_X, cluster.EXPOSURE_X):
+        if front:
+            add(f'<circle cx="{n(X(cx))}" cy="{n(oy + cluster.DIAL_Y)}" r="{cluster.KNOB_R}" fill="#1c1c1c" stroke="#555" stroke-width="0.1"/>')
+            rect(cx - dial.BODY_HALF_W, cluster.DIAL_Y - dial.BODY_TOP, 2 * dial.BODY_HALF_W, dial.BODY_TOP - dial.BODY_BOTTOM,
+                 'fill="#c9cdd3" stroke="#555" stroke-width="0.1"')
+        else:
+            add(f'<circle cx="{n(X(cx))}" cy="{n(oy + cluster.DIAL_Y)}" r="{cluster.KNOB_R}" {ghost}/>')
+        for _, px, py, pw, ph in dial.pads():
+            rect(cx + px - pw / 2, cluster.DIAL_Y - py - ph / 2, pw, ph, 'fill="#d9a441"' if front else ghost)
+        add(f'<circle cx="{n(X(cx))}" cy="{n(oy + cluster.DIAL_Y + cluster.WINDOW_R)}" r="{n(cluster.WINDOW_D / 2)}" fill="#e3cb9b" stroke="#0f2a1e" stroke-width="0.15"/>')
+    shutter.switch_svg(add, front, lambda x: X(x), oy, ghost=not front)
+    add(f'<circle cx="{n(X(shutter.SW_X))}" cy="{n(oy + shutter.LED_Y)}" r="{n(cluster.LED_HOLE_D / 2)}" fill="#fff6c9" stroke="#0f2a1e" stroke-width="0.15"/>')
+    for fx, fy, fw, fh in shutter.fets():
+        rect(fx, fy, fw, fh, 'fill="#22262b" stroke="#0d0f11" stroke-width="0.08"' if front else ghost)
+
+    # Antenna keep-out: no copper on any layer, so it shows on both faces.
+    ax, ay, aw, ah = ANTENNA
+    rect(ax, ay, aw, ah, 'fill="#3f7d60" stroke="#e8f3ec" stroke-width="0.1" stroke-dasharray="0.5 0.4"')
+    cw, ch = ANT_CHIP
+    rect(ax + aw - cw, ay + ah - ch, cw, ch, 'fill="none" stroke="#e8f3ec" stroke-width="0.08" stroke-dasharray="0.25 0.25"')
+    text(ax + aw / 2, ay + 2.6, 'antenna', 1.1, '#e8f3ec')
+    text(ax + aw / 2, ay + 4.2, 'no copper', 0.9, '#e8f3ec')
+
+    # Parts.
+    for name, x, y, w, h, kind, label in PARTS:
+        fill, stroke, ink = STYLE[kind]
+        rect(x, y, w, h, f'fill="{fill}" stroke="{stroke}" stroke-width="0.12"' if front else ghost, 'rx="0.4"')
+        if label and front:
+            text(x + w / 2, y + h / 2 + 0.5, label, 1.0 if w <= 10 or h <= 4 else 1.5, ink, weight='bold')
+
+    # Module: body, shield, and the pad groups that fix its orientation.
+    mx, my = MOD_CENTRE[0] - MOD_BODY / 2, MOD_CENTRE[1] - MOD_BODY / 2
+    rect(mx, my, MOD_BODY, MOD_BODY, 'fill="#20242a" stroke="#0d0f11" stroke-width="0.15"' if front else ghost, 'rx="0.3"')
+    if front:
+        rect(mx + 2.2, my + 2.2, MOD_BODY - 4.4, MOD_BODY - 4.4, 'fill="#aeb4bd" stroke="#6d727a" stroke-width="0.1"', 'rx="0.6"')
+        text(MOD_CENTRE[0], MOD_CENTRE[1] - 0.6, 'ESP32-P4 module', 1.5, '#22262b', weight='bold')
+        text(MOD_CENTRE[0], MOD_CENTRE[1] + 1.6, '25 x 25 mm, 3.3 mm tall', 1.0, '#22262b')
+    for k in range(1, 89):
+        px, py = pad_back(k)
+        group = next((g for g, ks in PADS.items() if k in ks), None)
+        colour = GROUP_COLOUR.get(group, '#d9a441')
+        vertical = abs(px - MOD_CENTRE[0]) > abs(py - MOD_CENTRE[1])
+        w, h = (1.5, 0.7) if vertical else (0.7, 1.5)
+        rect(px - w / 2, py - h / 2, w, h, (f'fill="{colour}"' if front else ghost) + (' fill-opacity="0.55"' if front and not group else ''))
+    # Camera: cut-out through the board, head in it, flex up to the connector.
+    c = HEAD / 2 + CUTOUT_CLEAR
+    rect(LENS[0] - c, LENS[1] - c, 2 * c, 2 * c, 'fill="#f6f5f1" stroke="#0f2a1e" stroke-width="0.2"')
+    rect(LENS[0] - 3.0, LENS[1] - CONNECTOR_OFFSET - 0.4, 6.0, CONNECTOR_OFFSET - HEAD / 2 + 0.4, 'fill="#c98a2b" fill-opacity="0.8" stroke="#7a4d0c" stroke-width="0.08"')
+    rect(LENS[0] - HEAD / 2, LENS[1] - HEAD / 2, HEAD, HEAD, 'fill="#1c1c1c" stroke="#000" stroke-width="0.1"')
+    if front:
+        add(f'<circle cx="{n(X(LENS[0]))}" cy="{n(oy + LENS[1])}" r="2.4" fill="#3a4a66" stroke="#9db4d6" stroke-width="0.25"/>')
+        add(f'<circle cx="{n(X(LENS[0]))}" cy="{n(oy + LENS[1])}" r="1.0" fill="#0b0f18"/>')
+        text(LENS[0], LENS[1] + c + 1.8, 'lens', 1.2, '#ffffff')
+        text(9.5, 16.2, 'sensor regulators', 0.95, '#cfe9dc')
+    else:
+        text(LENS[0], LENS[1] + c + 1.8, 'module back, flush', 1.1, '#ffffff')
+        text(6.5, MID_Y + 0.5, 'SD', 1.5, '#ffffff', weight='bold')
+        text(MOD_CENTRE[0], MOD_CENTRE[1] + 0.5, 'module', 1.2, '#bfe3d0')
+        text(CELL_X + CELL_W / 2, CELL_Y + CELL_H / 2, 'cell', 1.2, '#bfe3d0')
+    add(f'<path d="M{n(X(0))} {n(oy + MID_Y - 5.6)} V{n(oy + MID_Y + 5.6)}" stroke="#ffffff" stroke-width="0.5"/>')
+    return '\n'.join(o)
+
+
+def build():
+    width, height = 2 * W + 3 * PAD, H + 2 * PAD + 18.6
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{n(width * SCALE)}" height="{n(height * SCALE)}" viewBox="0 0 {n(width)} {n(height)}" '
+           f'font-family="Helvetica, Arial, sans-serif">',
+           f'<rect width="{n(width)}" height="{n(height)}" fill="#f6f5f1"/>',
+           view(False, PAD, PAD + 4, 'Back (user side)'),
+           view(True, W + 2 * PAD, PAD + 4, 'Front (parts side, as seen through a clear case)')]
+    # Legend for the module's pad groups, under the front view.
+    lx, ly = W + 2 * PAD + 1.0, PAD + 4 + H + 2.3
+    for group, colour in GROUP_COLOUR.items():
+        out.append(f'<rect x="{n(lx)}" y="{n(ly - 1.0)}" width="1.5" height="1.1" fill="{colour}" stroke="#555" stroke-width="0.06"/>')
+        out.append(f'<text x="{n(lx + 2.0)}" y="{n(ly)}" font-size="1.15" fill="#333">{group}</text>')
+        lx += 3.4 + 0.62 * len(group)
+    y = H + PAD + 11.5
+    notes = ['First draft around the ESP32-P4 module, for mark-up. Locked: the control group. From the user: SD slot, housing-radius keep-out, four layers, a minimal antenna.',
+             f'Changed to make the module fit: the cell stands upright under the controls, and the lens sits {n(-LENS_SHIFT)} mm nearer the card slot than one third of the width ({n(LENS[0])} mm from the left edge).',
+             'Cell, module, lens and card slot share the horizontal centre line. The module is turned so its camera pads face the connector and its radio pad faces the antenna at the bottom edge.',
+             'The antenna patch has no copper on any layer, so it shows on the back. Its dotted inset is the smaller patch a chip antenna would need. Everything not locked is proposed.']
+    for i, s in enumerate(notes):
+        out.append(f'<text x="{n(width / 2)}" y="{n(y + i * 2.6)}" font-size="1.45" text-anchor="middle" fill="#333">{s}</text>')
+    out.append('</svg>')
+    return '\n'.join(out) + '\n'
+
+
+def main():
+    tight = checks()
+    OUT.write_text(build())
+    mx0, mx1 = MOD_CENTRE[0] - MOD_PADS / 2, MOD_CENTRE[0] + MOD_PADS / 2
+    print(f'lens at ({LENS[0]:.2f}, {LENS[1]:.2f}), {LENS[0] / W:.1%} of the width; module pads x {mx0:.2f}-{mx1:.2f}, '
+          f'y {MOD_CENTRE[1] - MOD_PADS / 2:.2f}-{MOD_CENTRE[1] + MOD_PADS / 2:.2f}; cell x {CELL_X:.2f}-{CELL_X + CELL_W:.2f}, y {CELL_Y:.1f}-{CELL_Y + CELL_H:.1f}')
+    for group in ('RF', 'CSI', 'camera control', 'SD', 'HOLD and LEDs', '3.3 V and enable'):
+        pts = [pad_back(k) for k in PADS[group]]
+        print(f'  {group:18} pads {PADS[group][0]}-{PADS[group][-1]}: back view x {min(p[0] for p in pts):.2f}-{max(p[0] for p in pts):.2f}, '
+              f'y {min(p[1] for p in pts):.2f}-{max(p[1] for p in pts):.2f}')
+    print('gaps under 1.5 mm:')
+    for gap, a, b in tight:
+        print(f'  {gap:5.2f} mm  {a} / {b}')
+
+
+if __name__ == '__main__':
+    main()
