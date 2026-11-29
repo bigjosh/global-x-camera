@@ -1,10 +1,10 @@
 # ESP32-P4 board: hardware questions before layout
 
-**Status: written November 29, 2026 from a study of the stored module schematic, Espressif's documents and public sources. Nothing was built or measured. There is no ESP32-P4 hardware in hand. The STM32N6 design is frozen (see the [decision notes](../decisions/NOTES.md)). Figures marked as assumptions are assumptions.**
+**Status: written November 29, 2026 from a study of the stored module schematic, Espressif's documents and public sources. On November 29 the owner chose to run the camera's control lines directly on the 1.8 V pin bank, set from an early boot hook, with the SD card on the second host; question 1, the pin table and the parts lists were rebuilt for that from two further paper checks and checked once. Nothing was built or measured. There is no ESP32-P4 hardware in hand. The STM32N6 design is frozen (see the [decision notes](../decisions/NOTES.md)). Figures marked as assumptions are assumptions.**
 
-Five researchers each took one area and a reviewer checked them against each other and the stored documents. Where they disagreed, the reviewer's ruling is used and the other option is named as the alternative.
+Five researchers each took one area and a reviewer checked them against each other and the stored documents. Where they disagreed, the reviewer's ruling is used and the other option is named as the alternative. Two further reports followed the owner's decision on question 1: one on the 1.8 V bank and the bootloader hook, one on the second SD host. A checker then read the rebuilt question 1 and pin table against the stored documents, and its corrections are applied.
 
-References: "DS" is Espressif's datasheet v0.7. "HDG" is its hardware design guidelines, printed page numbers. "TRM" is the technical reference manual, a pre-release v0.1 copy. "DS12968" is the sensor datasheet. "Schematic" is Waveshare's module schematic V1.1.
+References: "DS" is Espressif's datasheet v0.7. "HDG" is its hardware design guidelines, printed page numbers. "TRM" is the technical reference manual, a pre-release v0.1 copy. "DS12968" is the sensor datasheet. "Schematic" is Waveshare's module schematic V1.1. "ESP-IDF source" is Espressif's master branch as fetched on November 28 and 29, 2026 (commit 63cfb033). Its file paths have moved recently, so a pinned release may differ.
 
 ## What the module is
 
@@ -17,7 +17,10 @@ References: "DS" is Espressif's datasheet v0.7. "HDG" is its hardware design gui
 - On the module: 16 MB flash, RAM in the chip package, both crystals, the core buck, the CSI reference resistor, and about 42 uF on the 3.3 V input.
 - Not on the module: any protection on the 3.3 V input, any LED.
 - Used up inside the module: GPIO14 to 19 (link to the radio chip, no pads), GPIO6, GPIO54 (radio enable), GPIO0 and GPIO1 (crystal).
-- GPIO39 to 48, the SD slot 0 bank, are powered from the chip's own VO4 regulator, brought out on pad 66. Every other usable bank is wired to 3.3 V.
+- The radio link on GPIO14 to 19 is a board convention; they are not the chip's slot 1 pins. With the card on host slot 1, this link has no SD host left (question 7).
+- GPIO39 to 48 are powered from the chip's own VO4 regulator, brought out on pad 66, with 11.1 uF on the module (C36 10 uF, C35 100 nF, C48 1 uF; schematic).
+- They are SD slot 0's pins. This board sets the bank to 1.8 V and gives it to the camera's control lines.
+- Every other usable bank is wired to 3.3 V.
 
 The board must supply:
 
@@ -32,21 +35,48 @@ The board must supply:
 
 The sensor's I2C, XSHUTDOWN and strobe are 1.8 V signals. Every usable bank is 3.3 V except GPIO39 to 48, which is also SD slot 0. Translate the camera lines, or give that bank to the camera?
 
-**Documents:** a 3.3 V pin needs 2.475 V to read high (DS p.89). VO4 gives 0 V until firmware sets it (HDG p.9); Waveshare's wiki says 1.8 V. Slot 0 wants its pull-ups on VO4 and the card on 3.3 V (HDG p.17). Neither slot gives UHS speeds at 3.3 V.
+**Decided by the owner on November 29:** give the bank to the camera. Our own code sets it to 1.8 V from a bootloader hook, the camera lines go straight to its pins with no translators, and the card moves to the second SD host (ESP-IDF's SDMMC_HOST_SLOT_1) on 3.3 V pins. This reverses the first answer of the same day, which chose translators and the card on slot 0. Two further reports then checked the plan on paper. It works on paper. Nothing was measured.
 
-**Default:** keep SD on slot 0 and translate the camera lines.
+**Documents:**
 
-- I2C: two BSS138, with 1.8 k to 1.8 V and 2.7 k to 3.3 V, at 400 kHz. This circuit ran on the prototype's ST adapter.
-- XSHUTDOWN: 1.0 k in series and 1.2 k to ground at the connector. It reads low while the pin floats.
-- Strobe: SN74LV1T34 on 3.3 V. Alternate 74LVC1T45 on a compatible footprint.
-- SD: 10 k pull-ups on CMD and D0 to D3 to pad 66. A pull-up to a 3.3 V rail would back-feed the unpowered bank.
-- Firmware sets VO4 to 3.3 V before it turns the card's power switch on.
-- Nothing needed before firmware runs may depend on pad 66 or GPIO39 to 48.
-- The alternative is the camera on the VO4 bank at 1.8 V and SD on the other host slot (ESP-IDF's SDMMC_HOST_SLOT_1). It puts a firmware step before the sensor's rail and clock.
+- The bank's supply may be 1.65 to 3.6 V (DS p.88). VO4 regulates 0.5 to 2.7 V at up to 50 mA, or passes 3.3 V in bypass (DS pp.32-33, TRM p.858).
+- The module puts 11.1 uF on VO4: C36 10 uF and C35 100 nF at the bank's supply pin, C48 1 uF at the output (schematic). At 50 mA that charges to 1.8 V in about 0.4 ms (arithmetic from TRM p.859).
+- VO4's accuracy and start-up time are in no datasheet. ESP-IDF's documentation says "a deviation of approximately 50-100mV".
+- Pad 66 before software: 0 V (HDG p.9; ESP-IDF headers for both chip revisions), 1.8 V (Waveshare's wiki; the TRM's reset rows, which match VO1's) or about 1.1 V (a forum report, search snippet; the value of an enabled but unset VO4).
+- The chip's pin levels are tabulated at 3.3 V only: 0.75 and 0.25 x VDD, input at most VDD + 0.3 V (DS p.89). Scaled to 1.8 V they are 1.35 V and 0.45 V (assumption).
+- The sensor reads 0.7 and 0.3 x VDDIO, accepts up to VDDIO + 0.3 V, and must never see more than 2.5 V (DS12968 pp.31, 33). Its rails and clock may rise in any order while XSHUTDOWN is low (p.26).
+- The second-stage bootloader calls a user hook as its first statement, after only the mask ROM (ESP-IDF source, bootloader_start.c). The regulator's low-level header works there; the regulator driver and the I2C driver do not (ESP-IDF source).
+- ESP-IDF's own start-up code never touches VO3 or VO4 (report's search of part of the source). Its SD example does: it defaults to regulator 4 and sets 3300 mV (ESP-IDF source).
+- GPIO39 to 48 are high impedance with inputs off at reset, are not strapping pins, and carry no part on the module (TRM p.439, DS p.16, schematic).
+- Slot 1 reaches any pin through the GPIO matrix: 3.3 V, 4-bit, 20 or 40 MHz. Slot 0 cannot leave GPIO39 to 48 (HDG p.17, ESP-IDF source). No timing is published for the matrix path.
 
-**Risk:** medium - the SN74LV1T34 thresholds come from a garbled search snippet, and VO4 is unmeasured.
+**Default:**
 
-**Needs the owner:** confirm the translators. Say whether the strobe is still wanted.
+- Camera: SCL GPIO45, SDA GPIO46, XSHUTDOWN GPIO47, strobe GPIO48 (pads 73 to 76). No translator.
+- I2C pull-ups: 2.2 k from SCL and SDA to pad 66. Never to the sensor's 1.8 V rail and never to 3.3 V. On the sensor rail they would hold pins of an unpowered bank at 1.8 V, about 0.55 mA per line (arithmetic, clamp diode assumed).
+- Pad 66 carries the two pull-ups, an optional 100 nF and a test pad. Nothing else.
+- XSHUTDOWN: 1.0 k in series at the module pad and 22 k to ground at the connector. The sensor stays in reset before the hook and after any processor reset.
+- Strobe: 1.0 k in series, and an unfitted 100 k pull-down footprint. It now costs one resistor, so it stays.
+- Every line between the bank and the sensor is open-drain with its pull-up on pad 66, or has at least 1 k in series.
+- Levels with VO4 at 1.7 to 1.9 V: bus high is at least 1.70 V against the 1.33 V the sensor needs, and at most 1.90 V against its 2.0 V limit (arithmetic).
+- XSHUTDOWN high is 1.63 V if the pin drives to its rail, which a 74 uA load should allow (arithmetic, assumption). The datasheet guarantees only 0.8 x VDD, and only at 3.3 V (DS p.89); that would give 1.30 V against 1.19 to 1.33 V needed. Measure it on the first board.
+- The hook, in order: HOLD high. For VO4: current limit on; bypass bit off; reference and multiplier for 1800 mV; mode control forced to software (FORCE_TIEH_SEL = 1, TIEH_SEL = 0); only then XPD = 1. Wait at least 1 ms, limit off, select the GPIO function on the four pins, XSHUTDOWN high. It uses local variables only: the bootloader clears its static memory afterwards (ESP-IDF source).
+- The order matters. VO4's bypass select comes through a multiplexer whose selector is undefined until software forces it; two of its inputs are the SD hosts and one is a fixed bypass (TRM p.858, figure 13.4-4; ESP-IDF source, ldo_ll.h). Bypass is 3.3 V.
+- The sensor answers about 14 ms after XSHUTDOWN (earlier study). Its register writes therefore fall in the application, with the normal I2C driver. In the hook only bit-banged I2C is possible.
+- Firmware rule the hardware depends on: VO4 is only ever 1800 mV, regulated, with its mode control forced to software and TIEH_SEL left at 0. Never bypass, never 3300 mV, never TIEH_SEL 1, 2 or 3, and never handed to the SD driver. One slip puts 3.3 V on pins rated 2.5 V; the resistors hold the current to about 1 mA per line (arithmetic) but do not make it safe.
+- SD: slot 1, 4-bit, on GPIO8 to 13 (pads 23 to 28) in the order D1, D0, CLK, CMD, D3, D2, or its mirror. Card detect on GPIO7 (pad 22). Power enable stays on GPIO50 (pad 78).
+- SD pull-ups: 10 k on CMD and D0 to D3, to the switched card rail. Series-resistor footprints on all six lines, the CLK one close to pad 25. Unfitted pull-up and capacitor footprints on CLK.
+- Firmware names slot 1, width 4 and all six pins itself. ESP-IDF's default pin set is GPIO39 to 48 (ESP-IDF source), which are now the camera's bank.
+- Start at 20 MHz. 40 MHz is a bench option after a sampling-phase sweep.
+- Nothing needed before the hook runs, or needed if it never runs, may sit on pads 66 to 76. HOLD stays on GPIO28.
+- Hedge for the first boards, unfitted: two BSS138 with their gates on the sensor's 1.8 V rail, two 2.7 k to 3.3 V, and a second pair of pull-up footprints from SCL and SDA to the sensor's 1.8 V rail.
+- For the hedge, SCL and SDA get a 0 ohm link or solder bridge in series at pads 73 and 74, closed in the direct build. In the hedge build those two links and the pad-66 pull-ups come off, so no pin of the VO4 bank touches the bus, and the links to GPIO49 and GPIO51 to 53 (pads 77, 79 to 81) go on.
+- In the hedge build the XSHUTDOWN footprints take 1.0 k and 1.2 k, fed from pad 80 instead of pad 75. The strobe needs a buffer in that build.
+- The alternative is the first answer: translators on 3.3 V pins and the card on slot 0. It is what the hedge falls back to for the camera; the card would need a new layout.
+
+**Risk:** medium - pad 66 before software, VO4's accuracy and the chip's thresholds at 1.8 V are in no document, and one firmware slip puts 3.3 V on the sensor's pins. A boot that skips the hook (download mode, a bootloader built without it) leaves the camera unreachable, which is safe.
+
+**Needs the owner:** say whether the unfitted translator footprints stay on the first boards. Accept that the radio's link has no SD host left on this revision (question 7).
 
 ### 2. Main 3.3 V supply, the enable pin and the cell
 
@@ -73,7 +103,7 @@ What makes 3.3 V from a 3.0 to 4.2 V cell, what releases the enable pin, and can
 
 The November 27 latch holds only while the shutter is pressed, and drops 10 to 23 ms after release. The press must outlast the time until firmware drives HOLD, and that time is unknown on this chip.
 
-**Documents:** with the shutter held, the gate drive lasts about 170 ms at a 3.0 V cell (frozen parts list). Every GPIO floats at reset except GPIO35, the boot strap (DS Table 2-1). No pin holds the latch by default.
+**Documents:** with the shutter held, the gate drive lasts about 170 ms at a 3.0 V cell (frozen parts list). Every GPIO floats at reset except GPIO35, the boot strap (DS Table 2-1). No pin holds the latch by default. HOLD is the first thing our bootloader hook sets. The hook is the bootloader's first statement, after only the mask ROM (ESP-IDF source, bootloader_start.c). The time from reset to the hook is not documented for this chip.
 
 **Default:** lay out footprints that allow both options, and fit the self-timed kick.
 
@@ -97,9 +127,12 @@ The old 1.8 V rail is gone. Where do 2.8 V, 1.8 V and 1.2 V come from, and what 
 **Default:**
 
 - 2.8 V: TLV70028DDCR, now fed from 3.3 V, not the cell node.
-- 1.8 V: a new LDO from 3.3 V, TLV70018DDCR class, for the sensor I/O, the oscillator and the 1.8 V pull-ups. Never from pad 66.
+- 1.8 V: a new LDO from 3.3 V, TLV70018DDCR class, for the sensor I/O and the oscillator.
+- The I2C pull-ups are not on this rail: they go to pad 66, so the lines stay at 0 V while the bank is off.
+- The rail is never fed from pad 66, and pad 66 never from the rail.
+- The rail and VO4 are separate regulators. With VO4 at 1.7 to 1.9 V and the rail at 1.76 to 1.84 V (2% assumed), every line stays inside the sensor's VDDIO + 0.3 V limit (arithmetic).
 - 1.2 V: a new TLV70012DDCR from 3.3 V. The alternative is the kit's NCP115CMX120 fed from 1.8 V, if that LDO gives at least 200 mA.
-- All three enables tied to their inputs, so the rails start with the latch. A 0 ohm option moves the enable to a GPIO.
+- All three enables tied to their inputs, so the rails start with the latch. A 0 ohm option moves the enable to a 3.3 V GPIO, never to one on pads 67 to 76.
 - The 12 MHz oscillator stays, on 1.8 V, with 33 ohm at its output.
 
 **Risk:** medium - the 1.8 V part was picked from memory, and the oscillator's start-up time is unread.
@@ -110,7 +143,7 @@ The old 1.8 V rail is gone. Where do 2.8 V, 1.8 V and 1.2 V come from, and what 
 
 Does the 26.5 mm footprint fit with the cell, camera, SD socket, dials and switch, and on how many layers? No placement check has been made.
 
-**Documents:** CSI pads 41 to 44 end the bottom edge; 45 and 46 are round the corner (schematic). Pairs: 100 ohm +/-10%, 10 mil within a pair, 30 mil between pairs (HDG p.25). The chip documents no lane or polarity swap (TRM pp.1550-1551). The sensor can remap its data lanes (Linux driver).
+**Documents:** CSI pads 41 to 44 end the bottom edge; 45 and 46 are round the corner (schematic). Pairs: 100 ohm +/-10%, 10 mil within a pair, 30 mil between pairs (HDG p.25). The chip documents no lane or polarity swap (TRM pp.1550-1551). The sensor can remap its data lanes (Linux driver). By the pad order on the schematic symbol and the earlier study's reading of the land pattern, the camera's control lines leave pads 73 to 76 on the top edge, with pad 66 at the top of the right edge. The card's bus leaves pads 23 to 28 at the left end of the bottom edge, with card detect on pad 22 round the corner.
 
 **Default:** make a new placement draft before the schematic is frozen.
 
@@ -123,6 +156,9 @@ Does the 26.5 mm footprint fit with the cell, camera, SD socket, dials and switc
 - Four layers: signals, solid ground, signals with a 3.3 V pour, and the back as one ground pour. Order impedance control for the pairs.
 - Data lanes may swap order. No P/N swap on the clock; avoid one on data.
 - Match lengths on our board only: 0.25 mm within a pair, 0.76 mm between pairs.
+- The SD socket sits toward pads 22 to 28. Route its six lines on one layer over unbroken ground, CMD and data within 1.27 mm of the CLK length, under about 50 mm in all (HDG p.22).
+- Keep the SD route away from the CSI pairs at pads 41 to 46 and from the camera control lines.
+- The two I2C pull-ups sit beside pad 66.
 
 **Risk:** medium - the fit has not been drawn.
 
@@ -141,7 +177,9 @@ There is no USB connector and no charger. A flash takes tens of seconds to minut
 - Footprints: about 1 k in series on the UART pads, 22 ohm on the USB pads, a 10 k pull-up on GPIO35 with no capacitor.
 - The serial adapter runs at 3.3 V from the board's own 3.3 V test pad, so it cannot feed an unpowered board.
 - No USB connector: it adds about 3.2 mm and breaks the 5 mm stack.
-- Plan a bootloader that updates from a file on the SD card. The radio is held off, so there is no update over the air.
+- Plan a bootloader that updates from a file on the SD card. It must drive slot 1 on GPIO8 to 13. The radio is held off, so there is no update over the air.
+- Download mode and any bootloader built without our hook leave VO4 off and HOLD low. That is safe, but the camera is unreachable and only the fixture's force-on keeps the board up.
+- The hook lives in the bootloader image, so a bootloader update is the one flash that can lose it.
 
 **Risk:** low for the pads and straps. The fixture power and the closed-camera update were added by the reviewer and carry no rating.
 
@@ -151,24 +189,25 @@ There is no USB connector and no charger. A flash takes tens of seconds to minut
 
 Is the radio never used on this revision? A yes keeps the layout simple.
 
-**Documents:** pad 82 is GPIO54 and the radio chip's enable, with 10 k to 3.3 V and 1 uF on the module (schematic). GPIO54 floats at reset (DS p.16). The radio's RF output is on pad 2.
+**Documents:** pad 82 is GPIO54 and the radio chip's enable, with 10 k to 3.3 V and 1 uF on the module (schematic). GPIO54 floats at reset (DS p.16). The radio's RF output is on pad 2. The radio's link uses GPIO14 to 19, which reach no pad, each with 51 k to 3.3 V (schematic). One SD host serves one device. Slot 0 cannot be routed off GPIO39 to 48, now the camera's bank, and slot 1 now serves the card (ESP-IDF source).
 
 **Default:**
 
 - 1.5 k from pad 82 to ground: 0.43 V at the radio's enable, 0.29 mA, no firmware involved.
 - Pad 2 unconnected. No antenna keep-out. No series resistors on the CSI pairs.
 - Order the plain module: 16 MB, no antenna connector.
-- The alternative is to reserve a 50 ohm feed and an antenna keep-out at a board edge now. Adding them later moves parts.
+- Firmware leaves GPIO14 to 19 untouched.
+- The alternative, reserving a 50 ohm feed and an antenna keep-out, no longer gives a working radio by itself: the radio's link has no SD host on this revision.
 
 **Risk:** low - the radio chip's reset threshold is assumed (about 0.25 x VDD); its datasheet is not stored.
 
-**Needs the owner:** confirm the radio is never used on this revision. Confirm the module variant and a 4.90 to 5.00 mm stack.
+**Needs the owner:** confirm the radio is never used on this revision; the choice in question 1 already assumes it. Confirm the module variant and a 4.90 to 5.00 mm stack.
 
 ### 8. One frozen pin table
 
 The five reports put the same signals on different pads, and a double assignment is easy to miss.
 
-**Documents:** the card-detect switch's polarity and pad are in Molex drawing SD-503398-003, which is still unread.
+**Documents:** the card-detect switch's polarity and pad are in Molex drawing SD-503398-003, which is still unread. Until that drawing is read, the order of the six SD lines on pads 23 to 28 (as drawn, or mirrored) stays open. It is a firmware table, so it costs nothing to change before layout. The table was rebuilt on November 29 for the decision in question 1.
 
 **Default:** adopt the draft table below. One person freezes it before capture.
 
@@ -180,7 +219,7 @@ The five reports put the same signals on different pads, and a double assignment
 
 These do not block layout. The reviewer added the first six.
 
-- **ESD:** ground the dial and switch metal. Put the SD series resistors beside the socket. Add unfitted footprints for an ESD array at the socket and a TVS on the charge pads.
+- **ESD:** ground the dial and switch metal. The SD series resistors sit at the module end of each line, where the pin table puts them: they are there to tame the edges the chip drives, and the bus is short. Add unfitted footprints for an ESD array at the socket and a TVS on the charge pads.
 - **Assembly order:** hot-plate everything except the module. Power from the bench and check 3.3 V, power-good and the sensor rails. Then iron-solder the module, with the pads tinned thinly so it sits flat.
 - **Why that order:** an open feedback resistor would put about 5.7 V on a module rated 3.6 V. Waveshare also says the module should see reflow only once more.
 - **Hang with HOLD high:** it drains the cell in well under an hour. No hardware change: firmware keeps a watchdog and a maximum-on timer.
@@ -189,32 +228,39 @@ These do not block layout. The reviewer added the first six.
 - **RTC:** supply pin on 3.3 V, the cell on its backup pin through 1 k with 1 uF, as on the frozen design.
 - **Cell sense:** 1 M over 560 k on the latched node with 10 nF, on the 0 to 1.9 V range (1.51 V at 4.2 V).
 - **Dials:** top end on 3.3 V, 100 nF on each wiper, on the 0 to 3.3 V range.
-- **Test pads:** latched node, 3.3 V, pad 87, HOLD, XSHUTDOWN, the sensor clock, sensor-side SCL and SDA, the strobe, sensor GPIO0, the three sensor rails, one ground.
+- **Test pads:** latched node, 3.3 V, pad 87, HOLD, pad 66, XSHUTDOWN, the sensor clock, SCL and SDA, the strobe, sensor GPIO0, the three sensor rails, SD CLK, SD CMD, SD D0, the switched card rail, one ground. Pad 66 is there so the first board can show its level before the hook, its rise time and its settled voltage.
+- **VO4 in firmware:** only ever 1800 mV, regulated, with its mode control forced to software and TIEH_SEL left at 0. The application claims regulator channel 4 at 1800 mV at start, so a later conflicting request fails. The SD power-control driver is never given channel 4.
+- **SD in firmware:** slot 1, width 4 and all six pins named explicitly. Card switch on, wait at least 1 ms, then start the slot. On any transfer error, power-cycle the card.
+- **Card power:** fit the load switch's discharge link, so an off card rail really reaches 0 V.
+- **Power-off:** sensor to standby, XSHUTDOWN low, then release HOLD (DS12968 p.27).
 
 ## Proposed pin table (draft)
 
-**Draft. One owner must freeze it before schematic capture.** It starts from the module-pins researcher's table and applies the reviewer's changes.
+**Draft. One owner must freeze it before schematic capture.** Rebuilt on November 29 for the owner's decision in question 1: the camera's control lines sit on the VO4 bank at 1.8 V, and the card sits on host slot 1 at 3.3 V. Every pad number was read again from the schematic image, and an independent checker read the table against the schematic once. No GPIO and no pad appears twice.
 
 | Signal | GPIO | Pad | Bank, voltage | Reset or boot behaviour | Board parts |
 |---|---|---|---|---|---|
 | CSI lane 0 N / P | dedicated | 41 / 42 | MIPI PHY | analog | 100 ohm pair |
 | CSI clock P / N | dedicated | 43 / 44 | MIPI PHY | analog | 100 ohm pair |
 | CSI lane 1 N / P | dedicated | 45 / 46 | MIPI PHY | analog | 100 ohm pair, turns the corner |
-| Camera I2C SCL | GPIO10 | 25 | VDD_LP, 3.3 V | floats | BSS138, 1.8 k and 2.7 k |
-| Camera I2C SDA | GPIO11 | 26 | VDD_LP, 3.3 V | floats | BSS138, 1.8 k and 2.7 k |
-| Camera XSHUTDOWN | GPIO12 | 27 | VDD_LP, 3.3 V | floats | 1.0 k series, 1.2 k to ground |
-| Camera strobe (input) | GPIO13 | 28 | VDD_LP, 3.3 V | floats | SN74LV1T34 |
-| Test pads (exposure mirror, phase) | GPIO9, GPIO8 | 24, 23 | VDD_LP, 3.3 V | floats | pads only |
+| Camera I2C SCL | GPIO45 | 73 | VDD_IO_5 on VO4, 1.8 V from the hook | high impedance, input off; bank dead until the hook | 2.2 k to pad 66 |
+| Camera I2C SDA | GPIO46 | 74 | VDD_IO_5 on VO4, 1.8 V from the hook | high impedance, input off; bank dead until the hook | 2.2 k to pad 66 |
+| Camera XSHUTDOWN | GPIO47 | 75 | VDD_IO_5 on VO4, 1.8 V from the hook | high impedance; the pull-down holds the sensor in reset | 1.0 k series at the pad, 22 k to ground at the connector |
+| Camera strobe (input) | GPIO48 | 76 | VDD_IO_5 on VO4, 1.8 V from the hook | high impedance, input off; the sensor's pin is low in reset | 1.0 k series, unfitted 100 k pull-down |
+| Camera pull-up supply | VO4 | 66 | regulator output, 1.8 V from the hook | 0 V until the hook (disputed, see question 1) | the two 2.2 k, optional 100 nF, test pad |
+| SD D1 | GPIO8 | 23 | VDD_LP, 3.3 V | floats | 10 k to the card rail, series R |
+| SD D0 | GPIO9 | 24 | VDD_LP, 3.3 V | floats | 10 k to the card rail, series R |
+| SD CLK | GPIO10 | 25 | VDD_LP, 3.3 V | floats | series R close to the pad, unfitted pull-up, unfitted C |
+| SD CMD | GPIO11 | 26 | VDD_LP, 3.3 V | floats | 10 k to the card rail, series R |
+| SD D3 | GPIO12 | 27 | VDD_LP, 3.3 V | floats | 10 k to the card rail, series R |
+| SD D2 | GPIO13 | 28 | VDD_LP, 3.3 V | floats | 10 k to the card rail, series R |
+| SD card detect | GPIO7 | 22 | VDD_LP, 3.3 V | floats | about 100 k to the always-on 3.3 V |
+| SD power enable | GPIO50 | 78 | VDD_IO_6, 3.3 V | floats | 10 k pull-down |
 | Exposure dial | GPIO20 | 29 | VDD_IO_0, 3.3 V | floats | 100 nF |
 | ASA dial | GPIO21 | 30 | VDD_IO_0, 3.3 V | floats | 100 nF |
 | Cell sense | GPIO22 | 31 | VDD_IO_0, 3.3 V | floats | 1 M over 560 k, 10 nF |
 | Spare analog | GPIO23 | 32 | VDD_IO_0, 3.3 V | floats | optional |
-| SD D0 to D3 | GPIO39 to 42 | 67 to 70 | VO4 | bank unpowered until firmware | 10 k to pad 66, series R |
-| SD CLK | GPIO43 | 71 | VO4 | bank unpowered until firmware | series R, unfitted C |
-| SD CMD | GPIO44 | 72 | VO4 | bank unpowered until firmware | 10 k to pad 66, series R |
-| SD pull-up supply | VO4 | 66 | - | 0 V until firmware sets it | pull-ups only |
-| SD power enable | GPIO50 | 78 | VDD_IO_6, 3.3 V | floats | 10 k pull-down |
-| SD card detect | not assigned | - | any 3.3 V bank | - | pull-up to 3.3 V |
+| Test pads (exposure mirror, phase) | GPIO5, GPIO4 | 20, 19 | VDD_LP, 3.3 V | GPIO5 floats; GPIO4 is an input after reset | pads only |
 | HOLD | GPIO28 | 55 | VDD_IO_4, 3.3 V | floats, no pull | kick network |
 | LED red gate | GPIO29 | 56 | VDD_IO_4, 3.3 V | floats, no pull | 10 to 22 k pull-down |
 | LED green gate | GPIO30 | 57 | VDD_IO_4, 3.3 V | floats, no pull | 10 to 22 k pull-down |
@@ -227,6 +273,7 @@ These do not block layout. The reviewer added the first six.
 | UART0 RX | GPIO38 | 65 | VDD_IO_4, 3.3 V | input | pogo pad, 1 k series |
 | BOOT | GPIO35 | 62 | VDD_IO_4, 3.3 V | input, weak pull-up | pogo pad, 10 k footprint |
 | USB serial D- / D+ | GPIO24 / 25 | 50 / 51 | VDD_IO_4, 3.3 V | USB on; D+ pulled up | pogo pads, 22 ohm |
+| Translator hedge, unfitted (SCL, SDA, XSHUTDOWN, strobe) | GPIO49, GPIO51, GPIO52, GPIO53 | 77, 79, 80, 81 | VDD_IO_6, 3.3 V | floats | unfitted links, translator footprints and a second pull-up pair to the sensor's 1.8 V rail; series links at pads 73 and 74; only if the owner keeps the hedge |
 | EN | CHIP_PU | 87 | - | no RC on the module | power-good, 10 k, 100 nF |
 | VBAT | - | 84 | - | must not float | tie to 3.3 V |
 | 3.3 V | - | 85, 86 | - | - | 2 x 22 uF close by |
@@ -234,14 +281,24 @@ These do not block layout. The reviewer added the first six.
 
 Notes on the table:
 
-- **Card detect** has no pad yet. It goes on a 3.3 V pin outside GPIO39 to 48, so it reads before VO4 is on.
+- **Camera lines.** GPIO45 to 48 are slot 0's D4 to D7, which a 4-bit card never uses. GPIO39 to 42 (pads 67 to 70) are electrically equal and sit next to pad 66; the layout may swap to them. The module puts no part on any of the ten nets (schematic). At reset they are high impedance with inputs off, and the hook must select the GPIO function, function 1, before it drives one (TRM p.439).
+- **Pad 66** carries only the two pull-ups, an optional 100 nF and a test pad. It never powers the sensor, the oscillator or any other part, and no other regulator is tied to it. The module already has 11.1 uF on the net (schematic).
+- **No 3.3 V signal and no SD signal** on pads 66 to 76. Nothing needed before the hook runs, or needed if it never runs, sits there.
+- **SD order.** D1, D0, CLK, CMD, D3, D2 on pads 23 to 28 follows the microSD contact order (recollection). The mirror is equally valid. Slot 1 goes through the GPIO matrix, so the order is a firmware table until layout is frozen.
+- **Why GPIO8 to 13:** the only run of six free 3.3 V pads on one edge that displaces nothing. GPIO28 to 33 would move HOLD, the LED gates and the RTC bus.
+- **GPIO7 to 13** are on VDD_LP, which the module ties to 3.3 V (schematic). The datasheet's input-level footnote names the other banks only (DS p.90); treating VDD_LP the same is an assumption. No SD timing exists for these pads or for the matrix path.
+- **SD pull-ups** return to the switched card rail, after the load switch. The pins float and the card is unpowered until firmware turns the switch on, so the bus rests at 0 V through boot.
+- **Card detect** is read as a plain input, before the card is powered. Its pull-up goes to the always-on 3.3 V. The switch polarity waits for Molex drawing SD-503398-003.
+- **Pads 29 to 31** are the ADC inputs next to SD D2 on pad 28. Keep their capacitors at the pins, and read the dials while the card is idle.
+- **Test pads** move from GPIO8 and 9, which the card takes, to GPIO4 and 5. These are the pad-JTAG pins. With the eFuses as shipped, JTAG runs over USB on pads 50 and 51 and ignores them (DS p.39).
+- **Translator hedge.** Pads 77 and 79 to 81 sit beside the camera pads on the same edge, so the unfitted links stay short. In the hedge build the series links at pads 73 and 74 and the pad-66 pull-ups come off, so no pin of the VO4 bank touches the bus. The strobe needs a buffer in that build. If the owner drops the hedge, the four pins are spare.
 - **No SENSOR_EN pin:** the sensor regulators' enables are tied to their inputs.
 - **HOLD and the LED gates** stay off GPIO26 and 27, which default to the USB function (DS p.17). An input such as INT1 is acceptable there.
 - **GPIO37** is an input at reset (DS p.16). The ROM drives it once it starts printing.
-- **GPIO10 to 13** are on VDD_LP. The datasheet's input-level footnote names the other banks only; treating VDD_LP the same is an assumption.
-- **Sensor GPIO0** and a **shutter-state input** have no pin. Reserve a pad and an unfitted link for each.
-- **Spare 3.3 V pins:** GPIO2 to 5 (pads 17 to 20, the JTAG pins), GPIO7 (22), GPIO26 (53), GPIO49 (77), GPIO51 to 53 (79 to 81).
-- **Spare pins at the VO4 level:** GPIO45 to 48 (pads 73 to 76).
+- **GPIO14 to 19** have no pad. Firmware leaves them untouched, and pad 82 keeps the radio chip in reset.
+- **Sensor GPIO0** and a **shutter-state input** have no pin. Reserve a pad and an unfitted link for each. Sensor GPIO0 is a 1.8 V signal: it would take a spare pin of the VO4 bank through 1 k. The shutter-state input would take a spare 3.3 V pin.
+- **Spare 3.3 V pins:** GPIO2 and 3 (pads 17 and 18, pad-JTAG pins; GPIO2 is an input with a pull-up after reset, DS p.14), GPIO26 (pad 53). GPIO49 and GPIO51 to 53 as well if the hedge is dropped; those four are ADC2 inputs (DS p.25, HDG p.17). With the hedge fitted, GPIO23 is the only spare ADC input: SD power enable on GPIO50 already uses the fifth ADC2 pad as a plain output. The card, card detect and the test pads use touch-only pins, so they cost no ADC input (DS p.24).
+- **Spare pins at the VO4 level, 1.8 V:** GPIO39 to 44 (pads 67 to 72). These are slot 0's six card pins. ESP-IDF's default SD pin set is GPIO39 to 48 for either slot (ESP-IDF source), so firmware must name slot 1's pins itself.
 
 Module pads to leave unconnected:
 
@@ -253,6 +310,8 @@ Module pads to leave unconnected:
 - 48 and 49: high-speed USB.
 - 61 and 63: GPIO34 and GPIO36, boot straps.
 
+With the table and the spare pins in the notes, this accounts for all 88 pads.
+
 ## Can wait for the bench
 
 - The pull-down value on pad 82: 1 k, 1.5 k and 2.2 k fit one footprint.
@@ -261,11 +320,15 @@ Module pads to leave unconnected:
 - Burning the eFuse that silences the ROM's boot print. It is one-time. Do it after bring-up.
 - Measured press-to-HOLD and press-to-exposure times, and whether 50 to 70 ms is acceptable for the beta.
 - RAW10 byte order, line alignment and the capture fallback order. All firmware.
-- SD bus speed (20 or 40 MHz) and the fitted series-resistor and CLK-capacitor values.
-- Camera I2C at 400 kHz or 1 MHz, and the count of register writes in the start sequence.
+- SD bus speed (20 MHz first; 40 MHz only after a sampling-phase sweep) and the fitted series-resistor and CLK-capacitor values.
+- Camera I2C at 400 kHz or 1 MHz, the pull-up value (2.2 k or 1.8 k), and the count of register writes in the start sequence.
+- Pad 66 before the hook (0, 1.1 or 1.8 V), VO4's rise time on 11.1 uF and its settled voltage.
+- The XSHUTDOWN high level at the sensor, against the 1.19 to 1.33 V it needs (question 1).
+- The time from reset to the bootloader hook.
+- Whether the translator hedge is ever fitted.
 - The brown-out threshold and the low-cell lock-out voltage (about 3.3 V resting).
 - A scope check of HOLD and the LED gate pins for power-up glitches.
-- Strobe and frame-start trigger wiring. A pad and an unfitted 0 ohm link are enough for now.
+- Frame-start trigger wiring. The strobe now has its pin and resistor; a pad and an unfitted 0 ohm link are enough for the trigger.
 - The optional shutter-state input divider. Reserve a pad; do not fit.
 - Fitting the ESD array at the SD socket and the TVS on the charge pads. Footprints only for now.
 - Radio chip test pads for reflashing it. Only if the radio is ever used.
@@ -305,11 +368,11 @@ The verdicts are the power researcher's, for every row of the frozen [parts list
 | 2.2 nF snubber | CC0402KRX7R9BB222 | DROP | |
 | 10 nF 0402 | CC0402KRX7R9BB103 | KEEP WITH CHANGE | cell-sense filter only, 1 |
 | Ferrite | LSMCA160808T180NGR | DROP | |
-| 10 k 1% | RC0402FR-0710KL | KEEP WITH CHANGE | new places, see below |
+| 10 k 1% | RC0402FR-0710KL | KEEP WITH CHANGE | new places, see below; the SD pull-ups go to the switched card rail, not pad 66 |
 | 47 k 1% | RC0402FR-0747KL | KEEP | latch pull-up; second piece spare |
-| 1.0 k 1% | RC0402FR-071KL | KEEP WITH CHANGE | more places, see below |
+| 1.0 k 1% | RC0402FR-071KL | KEEP WITH CHANGE | more places: XSHUTDOWN series, strobe series, kick, UART pads |
 | 510 ohm 1% | RC0402FR-07510RL | KEEP | |
-| 2.2 k I2C pull-ups | RC0402FR-072K2L | DROP | camera bus uses 1.8 k and 2.7 k (corrected) |
+| 2.2 k I2C pull-ups | RC0402FR-072K2L | KEEP | camera SCL and SDA to pad 66, 2 per board (corrected November 29) |
 | 4.7 k RTC bus | RC0402FR-074K7L | KEEP | bus shared with the orientation sensor |
 | RTC backup series 1 k | RC0402FR-071KL | KEEP | |
 | 200 ohm and 2 ohm | RC0402FR-07200RL, RC0402FR-072RL | DROP | the CSI resistor is on the module |
@@ -330,14 +393,16 @@ The verdicts are the power researcher's, for every row of the frozen [parts list
 | ST-LINK header | FTSH-107 pads | DROP | pogo pads replace it |
 | Debug probe | STLINK-V3MINIE | DROP | a 3.3 V serial adapter instead |
 | Pogo fixture | none | KEEP WITH CHANGE | new pad set |
-| 100 k 1% | RC0402FR-07100KL | KEEP WITH CHANGE | TPS63802 feedback bottom (corrected) |
+| 100 k 1% | RC0402FR-07100KL | KEEP WITH CHANGE | TPS63802 feedback bottom; also the card-detect pull-up, and an unfitted strobe pull-down |
 | Remaining pulls and series | not set | KEEP WITH CHANGE | now SD parts, see new parts |
 | Pads with no part | charge, force-on and others | KEEP WITH CHANGE | keep charge and force-on; drop the rest; add the pogo cluster |
 
 Counts and the fallback kit:
 
 - The power researcher counted about 11 of the 10 uF, 5 of the 1 uF and 16 of the 10 k per board. Recount at capture: the reviewer's changes move several places.
-- The 1.0 k line gains the XSHUTDOWN series part, the kick series part and the UART pad footprints.
+- The 1.0 k line gains the XSHUTDOWN series part, the strobe series part, the kick series part and the UART pad footprints.
+- The 2.2 k line returns: 2 per board. The 100 k line gains the card-detect pull-up.
+- The 100 nF line gains one optional place beside the pull-ups at pad 66.
 - TPS62825DMQR: not fitted. It is the alternate 3.3 V regulator, on its own footprint, good down to about a 3.2 V cell.
 - The kit's second coil, its 10 uF and 22 uF capacitors, its links and its 10 k: keep, pooled into the lines above.
 - The kit's 34.8 k, ERA-3AEB104V and 120 pF: drop.
@@ -351,17 +416,19 @@ Each line says how sure the study is.
 - **Murata DFE201612E-R47M=P2**, optional coil, 0 or 1. It is on TI's list. 1.2 mm high.
 - **750 k 1% 0402**, regulator enable divider bottom, 1. For example Yageo RC0402FR-07750KL: the number was formed from Yageo's code, not looked up.
 - **TI TLV70012DDCR**, sensor 1.2 V LDO, 1. Same footprint as the 2.8 V part. DigiKey product page 2353660.
-- **TI TLV70018DDCR**, sensor 1.8 V LDO, 1. Picked from memory. Not looked up.
-- **BSS138 x2**, camera I2C translator. Nexperia BSS138BK or onsemi BSS138. The variants were not looked up.
-- **1.8 k and 2.7 k 1% 0402**, camera I2C pull-ups, 2 each. Values from ST's adapter schematic.
-- **1.2 k 1% 0402**, XSHUTDOWN divider bottom, 1.
-- **TI SN74LV1T34DBVR**, strobe buffer, 1, only if the strobe is kept. Thresholds come from a garbled snippet: read its datasheet. Alternate SN74LVC1T45DBVR, as on ST's adapter.
+- **TI TLV70018DDCR**, sensor 1.8 V LDO, for the sensor I/O and the oscillator only, 1. Picked from memory. Not looked up.
+- **No new part for the camera bus:** the pull-ups are the frozen list's 2.2 k, and the series resistors are 1.0 k. 1.8 k pull-ups are equally acceptable (arithmetic: 76 ns rise at 50 pF, 1.06 mA).
+- **22 k 1% 0402**, XSHUTDOWN pull-down at the camera connector, 1. New value, no part number chosen.
+- The kit's 10 k works there only if the pin drives to its rail: 1.55 V against 1.33 V with VO4 100 mV low (arithmetic). On the guaranteed 0.8 x VDD it gives 1.24 V, so 22 k is the safer value.
+- The sensor's 10 uA input leakage lifts a 22 k pull-down by at most 0.22 V, under the 0.51 V low threshold (DS12968 p.33, arithmetic).
 - **1.5 k 1% 0402**, radio pull-down on pad 82, 1.
 - **1 uF X7R 16 V 0603 and 470 k**, the HOLD kick, 1 each.
 - **22 to 33 ohm 0402**, SD series resistors on CLK, CMD and data. For example Yageo RC0402FR-0722RL, not looked up.
 - **33 ohm**, oscillator output series, 1.
 - **No part number was chosen** for the lines above that give none.
-- **Unfitted footprints, no parts chosen:** the supervisor on pad 87, the 3.3 V bleed resistor, the SD CLK capacitor, the ESD array, the charge-pad TVS, a PCA9306.
+- **Unfitted footprints, no parts chosen:** the supervisor on pad 87, the 3.3 V bleed resistor, the SD CLK capacitor and CLK pull-up, the ESD array, the charge-pad TVS, the strobe pull-down, 100 nF at pad 66.
+- **Only if the owner keeps the hedge:** unfitted: two BSS138 footprints, two 2.7 k footprints, two pull-up footprints to the sensor's 1.8 V rail, 0 ohm selector links (RC0402JR-070RL) to GPIO49 and GPIO51 to 53, and a buffer footprint for the strobe. Fitted in the direct build: two 0 ohm links or solder bridges in series with SCL and SDA at pads 73 and 74.
+- **No longer fitted:** the two BSS138, the 1.8 k and 2.7 k pull-ups, the 1.2 k XSHUTDOWN resistor and the strobe buffer of the first answer. In the hedge build the XSHUTDOWN footprints take 1.0 k and 1.2 k.
 - **A 3.3 V USB serial adapter** replaces the ST-LINK probe. No part chosen.
 
 ## Boot time and the 50 ms rule
@@ -372,7 +439,7 @@ No ESP32-P4 timing was measured. No public boot-time measurement was found. All 
 |---|---|---|
 | Stock ESP-IDF, HOLD in the application | 0.3 s to several seconds | boot log at 115200 baud, application check, RAM test on 32 MB |
 | Tuned ESP-IDF, HOLD in the application | about 15 to 45 ms | ROM, bootloader load, RAM set-up, RTOS start |
-| HOLD from a bootloader hook or a custom bootloader | about 6 to 20 ms | rail rise, enable delay, ROM, bootloader size |
+| HOLD from a bootloader hook (the path chosen on November 29) or a custom bootloader | about 6 to 20 ms | rail rise, enable delay, ROM, bootloader size |
 
 - **Add 12.5 ms** if the enable pin uses Espressif's 10 k and 1 uF.
 - **Add 10 to 20 ms** while the ROM's boot print is on. Only a one-time eFuse turns it off.
@@ -388,7 +455,14 @@ Paper timeline, press to start of exposure:
 - **With a v3.0 double boot: about 375 to 445 ms.**
 - **Verdict: 50 ms is plausible but not assured.** The STM32N6 measured about 24 ms.
 
-The best case needs the 100 nF enable network, sensor rails that start with the latch, the ROM print off, and XSHUTDOWN released from a bootloader hook. An unfitted RC footprint on XSHUTDOWN is the hardware alternative to the hook.
+The best case needs the 100 nF enable network, sensor rails that start with the latch, the ROM print off, and the bootloader hook.
+
+- The hook sets HOLD, enables VO4, waits at least 1 ms and then releases XSHUTDOWN, so XSHUTDOWN follows HOLD by about 1 ms.
+- The hook is no longer optional: the camera's lines are dead until it has run.
+- The RC footprint on XSHUTDOWN is dropped. It would hold a pin of the unpowered bank at 1.8 V, and the bus cannot be used before VO4 is on. This is the rebuild's ruling, not either report's.
+- Espressif's hook example logs the hook at 24 ms and the end of bootloader set-up at 60 ms, with logging on, on an unnamed target (ESP-IDF source). It is not a figure for this chip.
+- Enabling a regulator this early is untested by Espressif. The fallback is the hook after bootloader set-up, which costs that set-up time.
+- The sensor answers about 14 ms after XSHUTDOWN (earlier study), so its register writes fall in the application.
 
 ## Camera capture
 
@@ -397,6 +471,7 @@ The best case needs the 100 nF enable network, sensor rails that start with the 
 - The receiver takes 2 lanes at 80 to 1500 Mbit/s each (TRM pp.1533-1534).
 - The image processor stops at 1920 x 1080 (TRM p.1363). Our frame is 1364 lines tall, so it must be bypassed.
 - Espressif's own drivers run a 2592 x 1944 sensor at 672 Mbit/s on two lanes. Our burst is about 20% above that.
+- The MIPI receiver's supply pin is on the chip's VO3 regulator (schematic), which is also off until software sets it. The application sets regulator channel 3 to 2500 mV before capture, as Espressif's camera example does (ESP-IDF source).
 
 If it fails, the fallback order is all firmware or sensor registers:
 
@@ -411,24 +486,48 @@ Excluded: capture in tiles to internal memory, and one lane.
 ## Not verified
 
 - **No hardware.** Boot time, peak and inrush current, capture, and behaviour under fast power cycling are unmeasured.
-- **VO4's default.** Espressif says 0 V, Waveshare's wiki says 1.8 V, and the TRM shows it enabled at reset. The design assumes 0 V or unknown.
+- **Pad 66 before software.** Espressif says 0 V (HDG p.9). The ESP-IDF register headers for both chip revisions agree: VO2, VO3 and VO4 reset with the enable bit 0, reference code 10 and multiplier code 0 (ESP-IDF source, pmu_reg.h, hw_ver1 and hw_ver3). The TRM's reset rows show enable 1, reference 0xb and multiplier 2 for all four regulators (TRM pp.915-922). Those are the headers' values for VO1 alone, so the rows for VO2 to VO4 look copied. Waveshare's wiki says 1.8 V. One forum report says about 1.1 V (search snippet; the page could not be fetched). 1.1 V is what reference code 10 with multiplier code 0 gives, so it fits a VO4 that was enabled but never set (arithmetic from ldo_ll.h). The wiring is safe in all three cases. The first board must record which is true.
+- **VO4.** Its accuracy (ESP-IDF says about 50 to 100 mV), start-up time, eFuse calibration on these modules, and whether it survives a watchdog reset. At 100 mV low the bank is 50 mV above its 1.65 V minimum.
+- **The chip at 1.8 V.** Thresholds, drive and leakage are tabulated at 3.3 V only. Its behaviour with a pin above an unpowered bank is undocumented.
+- **The hook.** Enabling a regulator before bootloader set-up is untested by Espressif. The search for other ESP-IDF code touching VO4 covered part of the source tree.
+- **The sensor's I2C pins.** SDA has a sink capability of 20 mA by default, reducible to 4 mA (DS12968 p.6), which reads as an open-drain driver. Whether SCL and SDA are clamped to VDDIO is not stated. Whether the strobe pin is driven or only pulled low in reset is not stated. The register manual is not stored.
+- **The camera module's own schematic** is not stored. Whether it carries pull-ups on SCL, SDA or XSHUTDOWN to its 1.8 V pin is unchecked. The stored schematic of the sibling CAM-5G0-079CLR shows capacitors only. A pull-up on the module would hold pins of the unpowered bank at 1.8 V.
+- **Slot 1.** No timing exists for the GPIO matrix path or for the VDD_LP pads. 40 MHz is unproven. The microSD contact order and the card's output delay are recollection.
+- **Download mode and the SD pins.** Joint download mode includes an SPI-slave method (TRM p.644). No stored document names its pins. The SPI2 dedicated pins are GPIO6 to 11 (DS p.20), which here are card detect and four SD lines. The card is unpowered in that mode.
+- **The ROM and the card's pins.** That a normal boot leaves GPIO7 to 13 and GPIO50 alone is recollection.
+- **The radio chip's link pins** are assumed high impedance while it is held in reset (recollection).
+- **The datasheet's power-up rule** asks for the bank supply to be stable before the enable pin rises (DS p.34). A software-enabled VO4 cannot meet it. Espressif's own SD reference circuit has the same property.
+- **The physical edge of each pad.** The stored land-pattern drawing has no pad numbers. The edge positions come from the earlier study's reading.
+- **Not read a second time:** the account of issue #19361, the search of the ESP-IDF tree and the sensor's 14 ms boot time.
+- **The camera bus capacitance.** The 50 pF behind the pull-up values is an assumption.
 - **The enable pin.** The schematic shows no pull-up; the wiki says there is one. A part on another page cannot be excluded.
 - **Chip revision** of the modules on sale, and whether resistor R1 is fitted on v3 modules.
 - **The module's core buck** is not on Espressif's verified list. Nothing changes on our board. Restart from deep sleep is untested.
 - **The radio chip's reset threshold** and its factory firmware. Its datasheet is not stored.
-- **Boot figures.** The 325 ms watchdog figure was not found. The bootloader-hook mechanism is from recollection.
+- **Boot figures.** The 325 ms watchdog figure was not found. The bootloader-hook mechanism is now read from ESP-IDF source, but the time from reset to the hook on this chip is in no document.
 - **TPS63802.** Whether power-good falls when enable falls or the output sags. Whether the output is actively discharged. The kit coil's saturation against the 4 to 5.75 A limit.
-- **Parts not looked up:** SN74LV1T34 thresholds, PCA9306, TLV70018DDCR, the BSS138 variants.
+- **Parts not looked up:** TLV70018DDCR, the 22 k part, and the BSS138 variants if the hedge is kept.
 - **LIS2DW12.** Its 3.3 V range is a recollection. Its land pattern is not stored.
 - **RV-3032.** Checked only in a third-party copy, which gives no limit on how fast its supply may fall.
 - **The 12 MHz oscillator's** start-up time and enable pin.
-- **The SD socket drawing:** detect polarity and pad.
+- **The SD socket drawing:** detect polarity and pad, and with them the order of the six SD lines (as drawn, or mirrored).
 - **Lane swaps.** The sensor's remap comes from the Linux driver. A P/N swap in low-power states is unverified.
 - **RAW10 byte order** in bypass, and whether 1405-byte lines are padded.
 - **Brown-out default.** The datasheet says 2.4 V (p.55), the older TRM 2.7 V.
 - **The module's bottom face**, its internal CSI lengths and its supply current. The 3D model was not opened.
 - **GPIO power-up glitches.** No data was found. The pull-downs are the protection until a scope check.
 - **Search snippets only:** the 430 mA figure, forum reports of an enable pin stuck near 1.2 V and of partial frames, the RAM bandwidth. esp32.com could not be reached.
-- **An open ESP-IDF issue** (#19361, title only) reports SD multi-sector timeouts on v3.2 chips.
+- **ESP-IDF issue #19361** (open; read only as a summary with short quotes). It is on slot 0's dedicated pins of a Waveshare board with a v3.2 chip, not on slot 1. Multi-sector writes time out for some data patterns at every clock; lowering the pad drive cured it for the reporter; Espressif has not reproduced it. A failed write can block about 5.4 s, which bears on the HOLD timer.
 - **Datasheet text extraction** lost minus signs. Read DS p.88 and p.90 as images before quoting them.
 - **Stock** for every part.
+
+Open points from the November 29 rebuild:
+
+- **The hedge.** The owner says whether the unfitted translator footprints stay on the first boards (question 1). If they go, GPIO49 and GPIO51 to 53 are spare.
+- **The radio.** Its link has no SD host left on this revision. Question 1 assumes the yes that question 7 asks for.
+- **Test pads on GPIO4 and 5.** The SD report put them on GPIO51 and 52, which the hedge now takes, so the rebuild moved them. Say if they should go elsewhere.
+- **Camera pins.** GPIO45 to 48 against GPIO39 to 42. No placement exists to decide it.
+- **SD line order and card-detect polarity** wait on the Molex drawing.
+- **XSHUTDOWN pull-down.** 22 k is a new value. The kit's 10 k would save a parts line, but only works if the pin drives to its rail (new parts).
+- **I2C pull-up value.** 2.2 k was chosen because the part is on the frozen list. 1.8 k is equal on paper.
+- **The RC on XSHUTDOWN** is dropped by the rebuild's own ruling. The sensor's boot then always starts from the hook, not from the rails.

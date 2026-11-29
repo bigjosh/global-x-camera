@@ -552,3 +552,10 @@ wiring change; target left in recovery with HIGH HOLD for the user's meter.
 **Not verified at the time of the decision:** the register sequence for VO4 from inside a bootloader hook; the second SD host at 3.3 V through general-purpose pins on this module; the hook's timing. A check of all three, and a rebuilt pin table, were started the same day.
 **Evidence:** direct user replies, November 29; the study of November 28 and 29 ([p4-hardware-questions.md](../custom-pcb/p4-hardware-questions.md)).
 
+## 2026-11-29  The 1.8 V bank plan checked: it works on paper; pin table rebuilt
+
+**Why:** the check the previous entry said was started has finished. Question 1 and the pin table in [p4-hardware-questions.md](../custom-pcb/p4-hardware-questions.md) were rebuilt and checked once.
+**Learned:** the hook must be `bootloader_before_init` and use local variables only: the bootloader clears its static memory afterwards. The regulator writes have an order: mode control forced to software before the enable bit, because the bypass select is shared with the SD hosts. Espressif's stock SD example sets this same regulator to 3.3 V, above the sensor's 2.5 V absolute maximum, so firmware must never give the SD power driver that channel. Documents disagree on pad 66 before software (0, about 1.1 or 1.8 V); the wiring is safe in every case. The regulator's stated accuracy is about 50 to 100 mV; the bank's minimum is 1.65 V. With the card on the second host the radio chip's link has no host left, so the radio cannot be used on this board revision. The card takes GPIO8 to 13 (pads 23 to 28). 40 MHz through the pin matrix is unproven; 20 MHz is the safe plan.
+**Rejected:** the unfitted RC on XSHUTDOWN (it would hold a pin of the unpowered bank at 1.8 V); a translator hedge sharing the pull-ups on pad 66 (it fails with the regulator it hedges against).
+**Deferred:** to the first board: pad 66 before the hook, the regulator's settled voltage, the XSHUTDOWN high level, 40 MHz. To the user: whether the unfitted translator footprints stay.
+**Evidence:** the reports of November 29. Nothing was built or measured.
