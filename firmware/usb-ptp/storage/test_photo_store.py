@@ -404,7 +404,7 @@ class PhotoTests(unittest.TestCase):
             _,comment=self.decode(png)
             self.assertIn(b'settings=applied' if applied else b'settings=configured',comment)
             self.assertIn(b'exposure_us=500004',comment)
-            self.assertIn(b'analog_gain=8x; ASA=800 (provisional)',comment)
+            self.assertIn(b'analog_gain=8x; ASA=800; asa_raw=',comment)
             self.assertIn(b'date/orientation unavailable',comment)
             self.assertLessEqual(len(comment),503)
         for offset,repair_crc in [(124,False),(65,True),(12,True),(84,True)]:
@@ -424,8 +424,8 @@ class PhotoTests(unittest.TestCase):
         info.read_errors=info.unreadable_sectors=info.slot_index=0xFFFFFFFF
         info.first_bad_lba=0xFFFFFFFE
         _,png=self.png(info,out);_,comment=self.decode(png)
-        self.assertLessEqual(len(comment),503)
-        self.assertIn(b'ASA=800 (provisional)',comment)
+        self.assertLessEqual(len(comment),503-5)  # the fixture's knob fields are 5 digits short of 4095/128/4095
+        self.assertIn(b'ASA=800; asa_raw=3840; knob_raw=0; knob_low=2; knob_high=3840;',comment)
         self.assertTrue(comment.endswith(b'Capture date/orientation unavailable.'))
 
     def test_png_recovered_exif_and_cancellation(self):

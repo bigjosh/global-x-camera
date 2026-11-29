@@ -147,6 +147,8 @@ default r2; any recognised image can be installed over any other:
 | `asa200-eighth-second-2026-11-16` | 1/1000–1/8 s | fixed 200 |
 | `asa100-eighth-second-2026-11-21` | 1/1000–1/8 s | fixed 100 |
 | `sixthousandth-asa100-2026-11-21` | 1/6000–1/8 s | fixed 100; rebuilt capture receiver and USB app, not independently reviewed |
+| `twentyfivethousandth-asa100-2026-11-21` | 1/25000–1/8 s | fixed 100; 5-line floor, same rebuild, not independently reviewed |
+| `knob-reading-asa100-2026-11-25` | 1/25000–1/8 s | fixed 100; same capture receiver, photo comment adds the raw exposure knob reading, not independently reviewed |
 
 Run `--help` for the options. Do not invoke ST's
 stock external loader from our normal-boot recovery park.

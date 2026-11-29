@@ -8,10 +8,11 @@ shutdown. See the [fix and qualification](evidence/2026-10-26-error-handler-fix/
 and the preserved [original fault diagnosis](evidence/2026-10-26-error-handler-overlap/README.md).
 
 The selected `--error-blinks` profile displays an error as a numbered set of
-red flashes, repeats that set five times, then turns all LEDs off and enters
+red flashes, shown once (five times before 2026-11-29), then turns all LEDs off and enters
 Standby. It applies to normal capture failures in the existing four-bit
-25 MHz startup profile. Successful capture keeps the existing red startup,
-blue acquisition, green storage and LEDs-off Standby sequence.
+25 MHz startup profile. Successful capture shows red startup and blue
+acquisition, keeps the LED dark while saving (green before 2026-11-29), then
+shows any exposure blinks and enters LEDs-off Standby.
 
 The option is explicit so historical firmware can still be rebuilt. The
 [canonical build commands](README.md#build-the-selected-profile-explicitly)
@@ -43,22 +44,20 @@ does not add a watchdog or an automatic retry.
 
 ## Timing
 
-Each pulse is **100 ms on**. Consecutive pulses within a set have **400 ms off**
-between them. After the last pulse of sets 1–4, the LED stays dark for a total
-of **2,000 ms** before the next set starts; this replaces the ordinary 400 ms
-gap rather than adding another 2,000 ms to it. After the final pulse of set 5,
-the LED stays off for 400 ms before shutdown.
+Since 2026-11-29 the code is shown **once**: each pulse is **100 ms on** with
+**150 ms off** after it, then shutdown. The camera stays powered and cannot
+shoot again until the display ends, so it is kept short. The earlier five-set
+100/400 ms timing with 2 s gaps (`2,500 × code + 6,400` ms) is in
+[NOTES.md](NOTES.md).
 
 For example, code 2 is:
 
 ```text
-ON 100 ms → OFF 400 ms → ON 100 ms → OFF 2,000 ms
-                       repeat for sets 1–4
-ON 100 ms → OFF 400 ms → ON 100 ms → OFF 400 ms → shutdown
+ON 100 ms → OFF 150 ms → ON 100 ms → OFF 150 ms → shutdown
 ```
 
-The nominal display time is `2,500 × code + 6,400` milliseconds: 11.4 seconds
-for code 2, 16.4 seconds for code 4 and 18.9 seconds for code 5. These totals
+The nominal display time is `250 × code` milliseconds: 0.5 seconds
+for code 2, 1.0 second for code 4 and 1.75 seconds for code 7. These totals
 exclude error detection, bounded cleanup and final shutdown preparation.
 Delays use the checked 400 MHz DWT counter, with wrap-safe intervals and a
 bounded stopped-counter escape; they do not depend on SysTick interrupts.

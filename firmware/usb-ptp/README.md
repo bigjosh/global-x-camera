@@ -141,8 +141,8 @@ enough), and clone ST's `x-cube-n6-camera-capture` at commit
 
 The exposure range is enforced in three places that must agree: the table in
 `capture_controls_map.c`, `knob_record_valid()` in `capture-raw/knob_capture.inc`
-and the metadata check in `storage/photo_store.c`. The floor is 167 µs, 21
-sensor lines.
+and the metadata check in `storage/photo_store.c`. The floor is 39 µs, 5 sensor
+lines (UM2602 Table 38, fast-boot silicon).
 
 ### Historical upstream reproduction only
 

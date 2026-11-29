@@ -315,3 +315,181 @@ backup matched `95c65f79...` / `17b5381b...`, readbacks match, the following
 4096 bytes are unchanged, post-install UART recovery identified the new prefix
 (log `global-x-camera-installs/20261121-021233-105583`, not committed). Photos
 on this image were not checked in this entry.
+
+## 2026-11-21  Seventh installer image: 1/25000-1/8 s (5-line floor), ASA 100
+
+`--target twentyfivethousandth-asa100-2026-11-21` (assets in
+`firmware-twentyfivethousandth-asa100`): sector0 `b57a840d...0a21`, sector1
+`cb0d52eb...8c59`, recovery prefix `784fc201...6376`. Same macOS rebuild as the
+sixth image with the exposure floor lowered from 167 µs to 39 µs
+(`firmware/usb-ptp/NOTES.md`, same date). Against the installed 1/6000 s image
+the 7160-byte prefix differs in 12 bytes. Not independently reviewed.
+`--check` passes.
+
+Installed with `--restart` over `sixthousandth-asa100-2026-11-21` at 200 kHz
+with the camera on USB: backup matched `98e1eb4e...` / `27205e4e...`,
+readbacks match, the following 4096 bytes are unchanged, post-install UART
+recovery passed (log `global-x-camera-installs/20261121-121653-473561`, not
+committed). The photo importer was paused for the write and restarted after.
+No photo taken on this image yet.
+
+## 2026-11-25  Eighth installer image built (raw knob reading in the photo comment); NOT installed, ST-LINK did not answer
+
+`knob-reading-asa100-2026-11-25`: same capture receiver as
+`twentyfivethousandth-asa100-2026-11-21`; the USB app's photo comment gains
+`knob_raw`, `knob_low`, `knob_high` (12-bit ADC counts of the exposure wiper
+and the two references sampled with it), to find where the knob's travel goes
+dead (`firmware/usb-ptp/NOTES.md`, same date). Only `storage/photo_store.c`
+changed, but sector 0 and the stage1 prefix change too because the boot hook
+and selector embed the USB app's size and CRC. `--check` passes.
+
+Two install attempts stopped at 5%. Each did the UART BREAK and stimulus, then
+the first SWD read failed (`cube_call` 1, return 1); no helper ran and no write
+was issued. Attempt 1: "Access port is not valid" with the camera off USB
+power. Attempt 2, camera on USB: `ST-LINK error (DEV_USB_COMM_ERR)`, and
+`STM32_Programmer_CLI -l stlink` then listed the probe with no serial, so the
+probe's debug interface is not answering the Mac at all. The camera still
+enumerates and lists its photos on the previous image. The first safety record
+was moved to
+`~/global-x-camera-installs/20261125-201222-711807/cleared-safety-record.json`
+with the operator's go-ahead; the second is still in place at
+`~/.global-x-camera/installer/`. Note the lock is taken as soon as the BREAK is
+sent, so a dead probe leaves a record even though nothing reached the MCU.
+
+## 2026-11-25  `knob-reading-asa100-2026-11-25` installed after replugging the ST-LINK
+
+Third attempt, after the operator unplugged and replugged the ST-LINK cable
+(`-l stlink` then showed serial and firmware V3J15M6 again): installer exit 0,
+both sections read back identical, neighbouring flash unchanged, post-install
+UART recovery passed. The backup matched the previous image (`b57a840d…`,
+`cb0d52eb…`). Log: `~/global-x-camera-installs/20261125-202530-105011`. The
+second safety record was moved to
+`~/global-x-camera-installs/20261125-201612-545049/cleared-safety-record.json`.
+The camera enumerated afterwards and 15 photos were downloaded from it; no new
+photo has been taken on this image.
+
+## 2026-11-28  `exposure-feedback-2026-11-28` installed
+
+The November 25 image with the capture receiver rebuilt to add post-save
+exposure feedback (3 quick green blinks = blown out, 3 slow blue blinks = too
+dark, none = OK; see `firmware/capture-raw/NOTES.md`). Same USB app (sector1
+`e3e0906f…`). Installed with `--restart` while the camera was idle on USB:
+exit 0, both sections read back identical, neighbouring flash unchanged,
+UART recovery passed. Log and backup of the previous image:
+`~/global-x-camera-installs/20261128-093652-exposure`. Rollback target:
+`knob-reading-asa100-2026-11-25`. No photo has been taken on this image yet.
+
+## 2026-11-28  `exposure-levels-2026-11-28` installed
+
+Graded exposure blinks (1-6 green by blown-out share, 1-3 blue by stops under),
+replacing `exposure-feedback-2026-11-28` about eight minutes after it went on.
+Same `--restart` path, exit 0, both sections read back identical, UART recovery
+passed. Log and backup: `~/global-x-camera-installs/20261128-094437-exposure-levels`.
+No photo has been taken on this image yet.
+
+## 2026-11-28  `exposure-fast-2026-11-28` installed
+
+Same graded exposure blinks at 50 ms on / 100 ms off. `--restart` path, exit 0,
+both sections read back identical, UART recovery passed. Log and backup:
+`~/global-x-camera-installs/20261128-103544-exposure-fast`. No photo taken yet.
+
+## 2026-11-28  `asa-reading-2026-11-28` built
+
+The `exposure-fast-2026-11-28` capture receiver with a USB app that adds
+`asa_raw` to the photo comment (`firmware/usb-ptp/NOTES.md`, same date).
+Sector0 `29cee4f4…`, sector1 `c9142ec2…`, stage1 prefix 7160 bytes
+`ac971188…` (8 bytes longer, since the hook embeds the USB app's size).
+`--check` passes. Rollback target: `exposure-fast-2026-11-28`.
+
+## 2026-11-28  `asa-reading-2026-11-28` installed
+
+`--restart` while idle on USB, exit 0, both sections read back identical,
+neighbouring flash unchanged, UART recovery passed. Log and backup of the
+`exposure-fast-2026-11-28` image: `~/global-x-camera-installs/20261128-104605-750477`.
+No photo taken yet.
+
+## 2026-11-28  `asa-knob-2026-11-28` built and installed
+
+`asa-reading-2026-11-28` with the ASA sector mapping restored
+(`firmware/usb-ptp/NOTES.md`, same date). Sector0 `7be602f2…`, sector1
+`c585848c…`, stage1 prefix 7160 bytes `d316678a…`. Installed with `--restart`
+while idle on USB: exit 0, both sections read back identical, neighbouring
+flash unchanged, UART recovery passed. Log and backup of `asa-reading-2026-11-28`:
+`~/global-x-camera-installs/20261128-112407-222549`. No photo taken yet.
+
+## 2026-11-28  `asa-knob-2026-11-28` shot across the ASA range
+
+Slots 1059-1070, all `settings=applied` at the 40 us exposure floor: ASA
+followed the knob through all four positions (asa_raw 0-150 -> 100, 671-1915
+-> 200, 2177-3062 -> 400, 3841 -> 800, gains 1x/2x/4x/8x), every shot saved.
+No top-end dropout was caught in this series.
+
+## 2026-11-29  `exposure-both-2026-11-29` built, not installed
+
+`asa-knob-2026-11-28` with the capture receiver from `tmp/exposure-both-capture`:
+a frame that is both blown out and dark now blinks green, pauses 400 ms, then
+blinks blue (`firmware/capture-raw/NOTES.md`, same date). USB app and sector1
+`c585848c…` are unchanged from asa-knob. Sector0 `92c4b1f0…`, stage1 prefix
+7160 bytes `31613a3a…`. Package `tmp/exposure-both-package`. Installer
+`--check` passes. The user asked to package only; nothing was written to the
+camera. Rollback target stays `asa-knob-2026-11-28`.
+
+## 2026-11-29  `fast-led-2026-11-29` built, not installed
+
+`exposure-both-2026-11-29` plus LED dark while saving and one fast red error
+set (`firmware/capture-raw/NOTES.md`, same date). This build changes the early
+error engine, which was re-pinned with user approval; the HOLD release bytes
+are identical, and the rest is not independently reviewed. USB app and sector1
+`c585848c…` are unchanged from asa-knob. Sector0 `fc38b95f…`, stage1 prefix
+7160 bytes `8fd61705…`. Package `tmp/fastled-package`. Installer `--check`
+passes. Rollback target stays `asa-knob-2026-11-28`.
+
+## 2026-11-29  `fast-led-2026-11-29` rebuilt at 100/150 ms red blinks
+
+Replaces the never-installed 150/250 ms assets of the same target. Sector0
+`6341a5ad…`, sector1 `c585848c…` (unchanged), stage1 prefix 7160 bytes
+`87eedeb1…`. Package `tmp/fastled2-package`. Installer `--check` passes.
+
+## 2026-11-29  `half-second-2026-11-29` built, not installed
+
+`fast-led-2026-11-29` plus the exposure knob to 1/2 s, with 2 s START and STOP
+deadlines (`firmware/usb-ptp/NOTES.md`, same date). The USB-side knob table
+changes, so sector1 is new: `2ca2f06b…`. Sector0 `37edb333…`, stage1 prefix
+7160 bytes `b45f9c01…`. Package `tmp/halfsec-package`. Installer `--check`
+passes. Rollback target stays `asa-knob-2026-11-28`.
+
+## 2026-11-29  `half-second-2026-11-29` installed
+
+Installed with `--restart --non-interactive --confirm-idle` while the camera
+was idle on USB: exit 0, both sections read back identical, neighbouring flash
+unchanged, UART recovery passed. The ST-LINK had to be replugged first ("No
+ST-Link detected"). Log and backup of the previous image (`asa-knob-2026-11-28`):
+`~/global-x-camera-installs/20261129-221551-887274`. No photo taken yet.
+
+## 2026-11-29  `led-mix-2026-11-29` built
+
+`half-second-2026-11-29` plus green/blue exposure blinks lit together and no
+green save light (`firmware/capture-raw/NOTES.md`, same date). Sector0
+`d58b3281…`, sector1 `2ca2f06b…` (unchanged from half-second), stage1 prefix
+7160 bytes `56a84d35…`. Package `tmp/ledmix-package`. Installer `--check` passes.
+
+## 2026-11-29  `led-mix-2026-11-29` installed
+
+`--restart --non-interactive --confirm-idle` while idle on USB: both sections
+read back identical, neighbouring flash unchanged, UART recovery passed. Log and
+backup of `half-second-2026-11-29`: `~/global-x-camera-installs/20261129-222825-820638`.
+On half-second (and so here too) the user reports the knob's long end still ends
+in red flashes with no photo; the code count is not yet known.
+
+## 2026-11-29  `quarter-second-2026-11-29` built
+
+`led-mix-2026-11-29` with the knob capped at 240 ms (`firmware/usb-ptp/NOTES.md`,
+same date). Sector0 `e67ac451…`, sector1 `0c83f1f8…`, stage1 prefix 7160 bytes
+`c2391f02…`. Package `tmp/quarter-package`. Installer `--check` passes.
+
+## 2026-11-29  `quarter-second-2026-11-29` installed
+
+`--restart --non-interactive --confirm-idle` while idle on USB: both sections
+read back identical, neighbouring flash unchanged, UART recovery passed. Log and
+backup of `led-mix-2026-11-29`: `~/global-x-camera-installs/20261129-223614-976851`.
+No photo taken yet; the first check is a knob-maximum (240 ms) shot that saves.

@@ -1,12 +1,16 @@
 #include "capture_controls.h"
-/* 64 log-spaced intervals, linear interpolation; <0.5% curve error including integer rounding (worst at the short end, where entries are small integers).
- * The 167 us floor (21 lines) is also enforced by the capture receiver (capture-raw/knob_capture.inc, error 0x7D) and by
+/* 64 log-spaced intervals, linear interpolation; <1.6% curve error including integer rounding (worst at the short end, where entries are small integers;
+ * the sensor then rounds up to whole 7.96 us lines, so the shortest settings are 5, 6, 7... lines).
+ * The 39 us floor (5 lines, UM2602 Table 38 for fast-boot silicon) is also enforced by the capture receiver (capture-raw/knob_capture.inc, error 0x7D) and by
  * the USB metadata check (storage/photo_store.c); all three must change together.
  * The label itself is logarithmic in seconds, including its conventional marks. */
 static const uint32_t exposure_lut[65]={
-167,185,205,228,253,280,311,344,382,424,470,521,578,641,710,788,874,969,1074,1191,1321,1465,1625,1801,1998,2215,2457,2724,3021,3350,3715,4120,4569,5067,5619,6231,6910,7662,8497,9423,10449,11588,12850,14250,15802,17524,19433,21550,23898,26502,29389,32590,36141,40078,44444,49286,54656,60610,67213,74536,82656,91660,101646,112720,125000};
+/* round(39*(240000/39)^(i/64)): 39 us to 240 ms. 240 ms is 30150 lines in a 32150-line frame; shots fail with
+ * code 2 once a frame needs more than ~32768 lines (inferred from 219 ms saving and 263 ms failing; UM2602 states
+ * no such limit). The other three checks still accept up to 500 ms. */
+39,45,51,59,67,77,88,101,116,133,152,175,200,229,263,301,345,396,454,520,596,683,783,897,1028,1178,1350,1547,1773,2032,2329,2670,3059,3506,4018,4605,5278,6049,6932,7945,9105,10435,11959,13706,15707,18001,20631,23644,27097,31055,35591,40789,46746,53574,61398,70366,80643,92422,105920,121390,139120,159439,182726,209414,240000};
 uint32_t capture_controls_exposure(uint32_t position) {
- if(position>=65535U)return 125000U;
+ if(position>=65535U)return 240000U;
  uint32_t scaled=position*64U,index=scaled/65535U,fraction=scaled%65535U;
  return exposure_lut[index]+(uint32_t)(((uint64_t)(exposure_lut[index+1]-exposure_lut[index])*fraction+32767U)/65535U);
 }
@@ -26,8 +30,8 @@ int capture_controls_map(capture_controls_t *p) {
  uint32_t coarse=(uint32_t)(((uint64_t)p->requested_us*160800000U+
    (uint64_t)p->line_length*1000000U-1U)/((uint64_t)p->line_length*1000000U));
  p->frame_length=coarse+2000U;if(p->frame_length<4336U)p->frame_length=4336U;
- if(coarse<21U || p->frame_length>65535U)return -2;
- unsigned sector=0; /* ASA fixed at 100: the prototype's ASA knob only ever read its end values (NOTES 2026-11-16), and daylight needs the headroom (NOTES 2026-11-20, 2026-11-21); asa_q16 is still recorded. */
+ if(coarse<5U || p->frame_length>65535U)return -2;
+ uint32_t q=p->asa_q16*6U;unsigned sector=q<65535U?0:(q<196605U?1:(q<327675U?2:3)); /* ASA 100/200/400/800 at 0-1/6, 1/6-1/2, 1/2-5/6, 5/6-1 of travel; re-enabled after the knob swept live (NOTES 2026-11-28) */
  static const uint8_t gains[4]={0,16,24,28};
  p->asa=100U<<sector;p->vt_hz=160800000U;
  p->manual[0]=2;p->manual[1]=gains[sector];p->manual[2]=(uint8_t)coarse;p->manual[3]=(uint8_t)(coarse>>8);

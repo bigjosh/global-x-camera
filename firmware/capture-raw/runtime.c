@@ -374,6 +374,37 @@ __attribute__((noreturn,noinline,used)) static void terminal(uint32_t result)
     __builtin_unreachable();
 }
 
+#if RAW_KNOB_CONTROLS
+#include "exposure_check.h"
+/* After a committed save and SD deinit, before Standby: green for blown-out
+ * share, blue for black share, 1-6 blinks each, lit together. Blink i lights
+ * green if i<bright and blue if i<dark, so a frame with lots of both flashes
+ * green+blue together and the larger count finishes alone. Nothing if OK.
+ * Red stays reserved for error codes. Assumes the checked 400 MHz CPU profile. */
+__attribute__((section(".raw_late_text"),noinline,noclone))
+static void exposure_feedback(void)
+{
+    uint32_t bright,dark;
+    exposure_check((const volatile uint8_t *)RAW_FRAME_ADDRESS,&bright,&dark);
+    const uint32_t on=50U*400000U, off=100U*400000U;
+    const uint32_t steps=2U*(bright>dark?bright:dark);
+    for(uint32_t i=0;i<steps;i++) {
+        const uint32_t n=i/2U;
+        const uint32_t lit=(i&1U)?0U:((n<bright?STATUS_LED_GREEN:0U)|(n<dark?STATUS_LED_BLUE:0U));
+        GPIOG->BSRR=(STATUS_LED_MASK&~lit)|(lit<<16U); /* active low, as status_led_set */
+        const uint32_t cycles=i&1U?off:on;
+        uint32_t start=DWT->CYCCNT,previous=start,stalled=0;
+        while((uint32_t)(DWT->CYCCNT-start)<cycles) {
+            uint32_t now=DWT->CYCCNT;
+            stalled=now==previous?stalled+1U:0U; previous=now;
+            if(stalled==100000U) goto off; /* stopped counter: never hang lit */
+        }
+    }
+off:
+    status_led_set(STATUS_LED_OFF);
+}
+#endif
+
 static void complete_storage(int result)
 {
     if(result) abort_camera((uint32_t)result);
@@ -393,6 +424,9 @@ static void complete_storage(int result)
      * stable BMCR and GPIO setup before an awake terminal. No SD call nests. */
     int phy_restore=power_phy_restore();
     if(phy_restore && !result) result=0x509U;
+#endif
+#if RAW_KNOB_CONTROLS
+    if(!result && operation==RAW_OP_CAPTURE) exposure_feedback();
 #endif
     terminal((uint32_t)result);
 }
@@ -712,7 +746,8 @@ void raw_storage_execute(void)
     if(r) complete_storage(0x320U|(uint32_t)r);
     P[RP_SLOT_BEGIN]=DWT->CYCCNT;
     raw_slots.write_payload=payload_transport;
-    status_led_set(STATUS_LED_NAND_WRITE); P[RP_STAGE]=5U;
+    /* Dark while saving: the next light is the exposure verdict or an error code. */
+    status_led_set(STATUS_LED_OFF); P[RP_STAGE]=5U;
 #if RAW_WHOLE_IMAGE_PREERASE
     /* No camera writes remain: validation checked the exact byte count,
      * original32-byte guard, receiver idle and data disable. Pad in place only

@@ -204,7 +204,7 @@ static int capture_settings(const photo_info_t *i,capture_controls_t *r) {
     memcpy(r,i->metadata,sizeof(*r));
     if(!capture_controls_valid(r) || (r->state!=CC_SENSOR_CONFIGURED && r->state!=CC_APPLIED_VERIFIED) ||
        r->flags!=(CC_REQUIRED_FLAGS|CC_F_SENSOR_CONFIGURED|(r->state==CC_APPLIED_VERIFIED?CC_F_APPLIED_VALID:0)) ||
-       r->reserved0 || r->reserved1 || r->requested_us<167 || r->requested_us>500000 ||
+       r->reserved0 || r->reserved1 || r->requested_us<39 || r->requested_us>500000 ||
        r->line_length!=1280 || r->vt_hz!=160800000 || r->manual[0]!=2 || r->margin>1993)return 0;
     uint32_t coarse=r->manual[2]|(uint32_t)r->manual[3]<<8;
     uint32_t expected=(uint32_t)(((uint64_t)r->requested_us*160800000U+1279999999U)/1280000000U);
@@ -244,10 +244,15 @@ static void exif(const photo_info_t *i,uint8_t *p) {
         n=append(comment,n,"; settings=");n=append(comment,n,settings.state==CC_APPLIED_VERIFIED?"applied":"configured");
         n=append(comment,n,"; exposure_us=");n=decimal(comment,n,us,1);
         n=append(comment,n,"; analog_gain=");n=decimal(comment,n,32U/(32U-settings.manual[1]),1);
-        n=append(comment,n,"x; ASA=");n=decimal(comment,n,settings.asa,1);n=append(comment,n," (provisional)");
+        n=append(comment,n,"x; ASA=");n=decimal(comment,n,settings.asa,1);
+        n=append(comment,n,"; asa_raw=");n=decimal(comment,n,settings.asa_raw,1); /* ASA wiper, 12-bit counts (reads only its ends, NOTES 2026-11-16) */
+        /* raw exposure wiper and the two references sampled with it (12-bit ADC counts), to find where the knob's travel goes dead */
+        n=append(comment,n,"; knob_raw=");n=decimal(comment,n,settings.exposure_raw,1);
+        n=append(comment,n,"; knob_low=");n=decimal(comment,n,settings.adc_low,1);
+        n=append(comment,n,"; knob_high=");n=decimal(comment,n,settings.exposure_high,1);
     } else n=append(comment,n,"; capture settings unavailable");
     n=append(comment,n,"; packed RAW10 to gray16 (sample<<6). No stored payload checksum; markers and SD transport checks do not prove pixel integrity. Capture date/orientation unavailable.");
-    (void)n; /* bounded literals + seven numeric fields fit504 bytes (worst-case test) */
+    (void)n; /* bounded literals + ten numeric fields fit504 bytes (worst-case test) */
 }
 int photo_store_png(const photo_info_t *i,const void *buffer,size_t bytes,
                     uint8_t *row,size_t row_bytes,photo_write_fn wr,void *u) {

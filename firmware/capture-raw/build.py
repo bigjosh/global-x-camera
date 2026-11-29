@@ -473,6 +473,7 @@ def main():
     if a.knob_controls:
         (out/'capture_controls.h').write_bytes((ROOT/'firmware/usb-ptp/capture_controls.h').read_bytes())
         (out/'knob_capture.inc').write_bytes((HERE/'knob_capture.inc').read_bytes())
+        (out/'exposure_check.h').write_bytes((HERE/'exposure_check.h').read_bytes())
     if a.cycle_trace:
         for name in ('cycle_trace.h','cycle_trace_events.h','cycle_trace_sd.h'):
             (out/name).write_bytes((HERE/name).read_bytes())

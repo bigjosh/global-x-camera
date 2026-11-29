@@ -649,3 +649,206 @@ committed; the installer assets carry the resulting sectors.
 On macOS two other tests in this folder fail with or without these changes
 (`test_knob` and `test_selector_hold` selector cases: the host compiler rejects
 an ELF section attribute for Mach-O).
+
+## 2026-11-21  The sensor's own exposure minimum is 5 lines on this silicon, not 21
+
+**Why:** the user asked whether 1/6000 s is the fastest possible. UM2602 Rev 8
+is now stored at `datasheets/camera/VD56G3_UM2602_integration_configuration.pdf`
+(downloaded from st.com on this date; no `.source.json` or manifest entry yet).
+Table 38 (section 14.7, page 38) gives minimum `MANUAL_COARSE_EXPOSURE` in
+10-bit ADC mode as 21 lines, and 5 lines "for VDxxGxCCA", with the note "Under
+21 lines, an extra delay is added once. Over 40 lines, an extra delay is added
+once." Page 1 defines VDxxGxCCA as the fast-boot version, and this camera is
+fast-boot silicon (top die 0x31; the capture code accepts nothing else).
+Table 15 (section 13.2, page 19) gives the minimum line length in 10-bit mode
+as 1236 (7.69 µs); the knob path uses 1280 (7.96 µs). Five lines is therefore
+about 40 µs at 1280, or 38 µs at 1236.
+
+**Not done:** nothing in the firmware changed. The floor is still 167 µs in
+the table, `knob_record_valid()` and the metadata check. ST's driver constant
+`VD6G_MIN_MANUAL_EXP_COARSE` is 21 for every variant.
+
+**Unknown:** what the "extra delay" under 21 lines does to strobe and readout
+timing, and whether the arm-to-readout margin (estimated 0.65 ms at 21 lines,
+never measured) survives it. Untested on hardware below 21 lines.
+
+## 2026-11-21  Exposure floor lowered to 39 µs (5 lines, 1/25000 s) and installed
+
+**Why:** the user asked for the image the previous entry describes. 39 µs is
+the largest request that rounds to 5 lines at line length 1280
+(`ceil(39*160.8/1280) = 5`; 40 µs gives 6), so the fast end of the knob is
+5 lines, 39.8 µs actual. Changed together: the table in
+`capture_controls_map.c` (`round(39*(125000/39)**(i/64))`, and `coarse<5`),
+`knob_record_valid()` in `capture-raw/knob_capture.inc` (`requested_us<39`,
+`coarse<5`), `capture-raw/knob_transform.py`, and the metadata check in
+`storage/photo_store.c`. Line length stays 1280, ASA stays 100, slow end stays
+125 ms. Against the 167 µs build the receiver differs in 6 bytes, the USB app
+in 2 and the stage1 prefix in 8. `package.py` admits the new pair as
+`FASTEST_CONTROLS_*`, not independently reviewed.
+
+Curve error against the ideal exponential is now up to 1.6% at the short end
+(small integer table entries). It matters less than the line rounding there:
+the shortest settings are 5, 6, 7... whole lines, about 20% apart.
+
+**Evidence:** `test_capture_controls.py` passes. Installed on the camera (see
+`release/NOTES.md`, same date). No photo has been taken on this image.
+
+**Unknown, to be answered by shooting at the fast end:** whether the sensor
+really applies fewer than 21 lines on this unit (if it clamps, the applied
+read-back differs and the photo fails), and whether the "extra delay" under 21
+lines or the shorter exposure loses the frame to a late arm (photo fails after
+the 3 s wait). Both fail safe: no photo, error blink. Roll back with
+`--target sixthousandth-asa100-2026-11-21`.
+
+## 2026-11-25 — 5-line exposures work on this camera; the exposure knob is not even over its travel
+
+Checked the EXIF comment of the 145 photos taken since the 39 µs image was
+installed (GX_0000640 to GX_0000784, read from the Photos library originals).
+All say `settings=applied` and slot numbers have no gaps. 11 are at
+`exposure_us=40` (5 lines) and 21 are shorter than the old 167 µs floor; the
+5-line frames taken before the test series hold a real picture (mean 95-230 of 1023, under 1%
+clipped), so the sensor accepts under 21 lines here and the frame still
+arrives. Not shown: that the light collected scales with the line count under
+21 lines. The one controlled series (GX_0000778-784, one scene, knob stepped
+"a quarter turn" per shot) was at the dark floor (mean 64-66) from 167 µs
+down, too dim to tell.
+
+That series read 125007, 124760, 124267, 63475, 1887, 167, 40 µs: the first
+two steps moved the exposure under 1%, the remaining four covered 1, 5.1, 3.5
+and 2.1 stops. So the knob voltage is not linear in rotation at the slow end
+(taper, or travel below `adc_low`); the raw ADC value is not in the photo
+comment, so which one is not known.
+
+## 2026-11-25  Exposure knob: about 3 stops per eighth turn in the middle, dead at both ends
+
+Second series, one scene, knob stepped "an eighth turn" per shot by hand
+(GX_0000785-792): 125007, 118583, 60577, 7626, 1099, 103, 40, 40 µs. Steps in
+stops: 0.08, 0.97, 2.99, 2.79, 3.42, 1.36, 0. The three middle steps agree, so
+the logarithmic curve holds where the wiper moves; the whole 11.7 stops sit in
+roughly half a turn, with about a quarter turn of little or no change at the
+slow end and an eighth at the fast end. `adc_low` and `exposure_high` are
+sampled on every shot, so this is not a stale calibration constant. Cause not
+established (pot track ends, taper or knob slipping on the shaft); the raw
+wiper value is in the capture record but not in the photo comment. The scene
+was again at the dark floor from 103 µs down, so exposure linearity under 21
+lines is still not shown.
+
+## 2026-11-25  The dead knob travel is at the pot, not in the firmware
+
+The photo comment is written at export time, so re-downloading the two test
+series (GX_0000778-792) on the new image gave their raw readings. References
+are steady on every shot: `knob_low` 0-5, `knob_high` 3840-3842. The eighth-turn
+series reads `knob_raw` 1, 29, 350, 1332, 2256, 3390, 3841, 3840, i.e. 0, 0.7,
+9, 35, 59, 88, 100, 100 % of the reference span; the quarter-turn series reads
+2, 2, 3, 326, 2000, 3169, 3842. So the wiper voltage itself sits at the low
+reference for the first part of the rotation, rises about 25 % per eighth turn
+through the middle and reaches the high reference before the end stop. The
+mapping from voltage to exposure is doing what it should; no table or
+calibration change can recover travel where the wiper does not move. Not
+established: whether the pot's electrical angle is that short, or the knob
+turns on the shaft, or the hand-judged eighth turns were larger than 45
+degrees. The pot's datasheet has not been read.
+
+## 2026-11-25  Third knob series: live within an eighth turn of each end
+
+Four shots from "an eighth turn in" to "an eighth turn before the end"
+(GX_0000793-796): `knob_raw` 495, 1303, 2022, 3400 of 3841 (12.8, 33.9, 52.6,
+88.5 %), exposures 44474, 8127, 1799, 103 µs. That is 8.8 of the 11.7 stops;
+1.5 stops at the slow end and 1.4 at the fast end lie outside it. An eighth
+turn from the slow stop read 0.7 % in the previous series and 12.8 % here, so
+hand-judged turns are not repeatable enough to size the dead travel; a marked
+knob or a protractor is needed for that.
+
+## 2026-11-25  Fourth knob series, stop to stop: full range, about one step in seven dead at each end
+
+Eight shots from the slow stop to the fast stop (GX_0000797-804): `knob_raw`
+19, 35, 581, 1331, 2046, 2812, 3738, 3841 (0.5, 0.9, 15.1, 34.6, 53.2, 73.2,
+97.3, 100 %), exposures 120565, 116370, 37071, 7650, 1703, 342, 56, 40 µs.
+Steps in stops: 0.05, 1.65, 2.28, 2.17, 2.32, 2.61, 0.49. The slow stop reads
+19 counts, not the reference, so the longest exposure reached was 120.6 ms,
+0.05 stop short of 125 ms. The first step moved the wiper 0.4 % and the last
+2.7 %; the five between are 14-24 % each. If the seven steps were equal in
+angle, about one seventh of the rotation at each end does little, which
+matches the second series. All eight were fetched by the importer in one run
+(catalog 804), the first plug-in since its `settle()` fix.
+
+## 2026-11-28  ASA wiper reading in the photo comment, to diagnose the ASA knob
+
+**Why:** the user wants the ASA knob working. It has read only its ends since
+November 16 (entry above), and the comment showed only the exposure wiper.
+`photo_store.c` now writes `asa_raw=` (12-bit ADC counts of the A5 wiper)
+after `ASA=`. ASA itself stays fixed at 100 until the readings sweep.
+**Removed:** the ` (provisional)` suffix after the ASA value, to keep the
+worst-case comment inside its 503 bytes (the new field is the same 14 chars).
+**Evidence:** `storage/test_photo_store.py` 19 tests pass; build
+`tmp/asaraw-usb` (usb `8fea513b…`), package `tmp/asaraw-package` with the
+`exposure-fast-capture` receiver, installer target `asa-reading-2026-11-28`.
+
+## 2026-11-28  ASA wiper reads 0-4 counts on every shot of the asa-reading image
+
+Photos at slots 984-992 (the user turned the ASA knob between shots) all record
+`asa_raw` 0-4 with `knob_high` 3840-3842 and adc_low 0-4, while the exposure
+wiper in the same shots reads 1482-3436. So A5/PG15 sits at ground whatever the
+knob does; the 3840 readings seen on November 16 have not recurred. The A4
+excitation reference itself reads full scale. Fault is between the A5 header
+pin and the pot's wiper (wrong lug, other track, or open wiper joint); not
+established until metered. ASA stays fixed at 100.
+
+## 2026-11-28  ASA photo sweep: the wiper reads its full range, then sticks at 3841
+
+Same asa-reading image, user's knob sweep. Slots 1020-1034 still read 0-3.
+Slots 1035-1043 sweep cleanly: 3841, 3841, 3040, 1896, 1043, 1044, 350, 14, 2.
+Slots 1044-1049 then read 3840-3841 on every shot. A4 reference stayed
+3840-3841 and adc_low 0-4 throughout. The sampling path therefore works
+(intermediate codes prove the A5 wiper reaches PG15); the sticking at one rail
+then the other matches an intermittent wiper joint, as on November 16.
+
+## 2026-11-28  Live A4/A5 read over ST-LINK: A5 flat at 0 with A4 high
+
+A debugger-only register script (scratchpad `asa_live.py`, not committed) drives
+PC12/A4 HIGH on the running USB app and reads ADC1 ch16 (A4 via PF3) and ch7
+(A5 via PG15), uncalibrated. 108 samples over 75 s, 11:19:37-11:20:52: A4
+4047-4095, A5 0-2 throughout. Non-obvious: in USB mode the CPU sleeps, so
+ADC12 needs its sleep clock (`RCC_AHB1LPENSR` bit 5); N6 ADC calibration is a
+software averaging loop and `ADCAL` never self-clears; the CLI's write verify
+fails on write-only registers and aborts the rest of that call.
+
+## 2026-11-28  Second live read: the ASA knob sweeps its full range
+
+User turning the knob, 11:22:14-11:22:58, 65 samples: A5 swept smoothly 0 to
+4072 and back about four times, with A4 4046-4095. Three single samples at
+the top of a sweep read 0-2 between ~4050 neighbours (11:22:21, 11:22:50) and
+recovered on the next sample. The first live run, 11:19:37-11:20:52, read 0
+throughout, so the connection is intermittent rather than broken; the brief
+drops at the top end look like the wiper losing contact at, or just past,
+the end of the track. An open wiper reads 0 through the board's ~1 Mohm
+divider, so a dropout maps to the lowest ASA, not the highest.
+
+## 2026-11-28  ASA knob re-enabled: 100/200/400/800 by sixths of the travel
+
+**Why:** the user chose to enable the knob after the second live read swept
+cleanly. `capture_controls_map.c` gets back the original sector line
+(0-1/6 ASA 100, 1/6-1/2 200, 1/2-5/6 400, 5/6-1 800, from f5a512f7);
+`test_capture_controls.py` and `test_controls_real_hal.py` expect it again.
+Host test passes; the real-HAL test skips on this Mac.
+**Known limit:** a top-end contact dropout reads 0 and gives ASA 100 for that
+shot; `asa_raw` in the comment shows it.
+**Evidence:** package `tmp/asa-on-package` (asaraw-usb app, exposure-fast
+capture), installer target `asa-knob-2026-11-28`.
+
+## 2026-11-29  Exposure knob back to 1/2 s, with longer START and STOP deadlines
+
+**Why:** the user asked for a 1/2 s maximum. The 2026-11-16 cap at 1/8 s followed shots that saved up to 219 ms exposure (about 235 ms frame) and failed with code 2 from 263 ms (about 279 ms frame). The START-acknowledge and streaming-state waits (`fail(0x75/0x76)`, both code 2) share one 500 ms `HAL_GetTick` deadline. The bracket fits that wait lasting about two frame times (470 ms passes, 558 ms fails). UM2602 §8 says only that the sensor clears a command register once the command has executed, with no timing relative to frames, so this cause is **inferred, not confirmed**.
+**Change:** the knob table is `round(39*(500000/39)^(i/64))`, 39 us to 500 ms. The receiver, `photo_store.c` and `knob_transform.py` already accepted 500 ms. `knob_transform.capture` now rewrites both waits to 2048 ms (a single-instruction compare immediate), for knob builds only. The autostop STOP deadline `AST[31]` goes from 1 s to 2 s (800M cycles), because a 1/2 s frame is about 516 ms (62,813 + 2,000 lines). The frame and storage waits (2 s, 3 s) already cover it. A real sensor hang now takes about 2 s, instead of 0.5 s, before it reports code 2.
+**Still to update:** the 15.5 mm knob label (`docs/prototype/knob-labels/design.json`) and the README range wording.
+**Evidence:** `test_capture_controls.py` passes; `test_controls_real_hal.py` was skipped (no HAL here). Build `tmp/halfsec-capture` (stage1 `d99d2070…`, sector0 `feaa894b…`), package `tmp/halfsec-package`, installer target `half-second-2026-11-29`, `--check` passes. Not installed. The first hardware test is a 1/2 s shot that saves with `settings=applied`.
+
+## 2026-11-29  1/2 s still fails with code 2; knob capped at 240 ms
+
+**Why:** on `half-second`/`led-mix` the user reports two red flashes at the knob's long end, so the 2048 ms START/streaming wait did not fix it. The earlier bracket (219 ms saves at 27,544 coarse / 29,544 frame lines; 263 ms fails at 33,016 / 35,016) straddles 32,768 lines. UM2602 gives FRAME_LENGTH and MANUAL_COARSE_EXPOSURE as 16-bit with no stated maximum (Tables 16 and 38, p. 37). It does list LONG_COARSE_MAX_ERROR (0xA00) and BAD_FRAME_LENGTH_ERROR (0xA02), which put the sensor into ERROR state and stop streaming (§9). A device in ERROR state would also never reach state 3, which would explain why the longer wait made no difference. The 15-bit limit is **inferred**, not documented. The user chose to cap the knob at 240 ms (30,150 coarse / 32,150 frame lines) rather than try a longer line time for long shots or a diagnostic build. The 2048 ms wait and 2 s STOP deadline are kept: a 256 ms frame is close to the old 500 ms wait if that wait spans two frames.
+**Rejected (for now):** a longer line length above about 1/5 s, which would reach 1/2 s in under 32,768 lines but touches all three checks and the sensor apply; a diagnostic that reads ERROR_CODE (0x001C) on failure.
+**Evidence:** `test_capture_controls.py` passes; package `tmp/quarter-package` (led-mix capture, new sector1 `0c83f1f8…`), installer target `quarter-second-2026-11-29`, `--check` passes.
+
+## 2026-11-29  240 ms saves on hardware
+
+The user reports that a knob-maximum shot on `quarter-second-2026-11-29` saved (240 ms; 30,150 coarse / 32,150 frame lines). This narrows the failure to frames between 32,150 lines (saves) and 35,016 lines (fails), consistent with the inferred ~32,768-line limit. The photo's `exposure_us`/`settings=applied` comment has not yet been read on the Mac.

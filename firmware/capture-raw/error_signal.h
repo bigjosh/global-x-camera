@@ -14,9 +14,10 @@ enum error_signal_code {
     ERROR_SIGNAL_INTERNAL = 8U
 };
 
-#define ERROR_SIGNAL_SETS 5U
+/* One fast set: the camera stays powered, and cannot shoot again, until it ends. */
+#define ERROR_SIGNAL_SETS 1U
 #define ERROR_SIGNAL_ON_MS 100U
-#define ERROR_SIGNAL_OFF_MS 400U
+#define ERROR_SIGNAL_OFF_MS 150U  /* 4 Hz: about the fastest a count of 7 stays readable */
 #define ERROR_SIGNAL_SET_GAP_MS 2000U
 
 /* Failure-only terminal policy, separate from successful-save qualification.

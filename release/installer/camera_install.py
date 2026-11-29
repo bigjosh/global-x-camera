@@ -42,6 +42,54 @@ TARGETS = {  # tag: (assets folder, sector hashes, prefix hash recovery reports 
         "98e1eb4ec591e2ea8994e46c3b916294f59638bfb39d146847c68d518f27c60d",
         "27205e4ee5b22eac6ce9a2f8b7014af87244d2e4f4acd6ed7e51fad8e008fadf",
     ), "509fd7969951d893fd2bc7c30162b7b0dbf857f63c16dd747af0bb8c356fd2e5"),
+    "twentyfivethousandth-asa100-2026-11-21": ("firmware-twentyfivethousandth-asa100", (
+        "b57a840d12214a415bd73fca88957b52c2468fb5062d69d49bf50003fcc70a21",
+        "cb0d52eb2fafe9ccddd3f06ce8e3aad979464bb3b0563f2c49ad9acc29978c59",
+    ), "784fc2014b0d748d9075984c3ceb9f3d9366033787ee6b68e874bdd3114f6376"),
+    "knob-reading-asa100-2026-11-25": ("firmware-knob-reading-asa100", (
+        "82305fb37e2e14358e3608c24e7b5375f97a136cc1edaac257f2467878b5ed98",
+        "e3e0906f7bc2cbc44a58e00271bb9ff8c4909b5c814b5170bc9da8f3dc0ca786",
+    ), "c1a5ba3f2462f787133759173d582110d00f2c11676074ac20b6501c814ab53e"),
+    "exposure-feedback-2026-11-28": ("firmware-exposure-feedback", (
+        "33dd10d35071cedee0e7b06a3abe1c9894ac4a68f47ed37333b38542d89692ad",
+        "e3e0906f7bc2cbc44a58e00271bb9ff8c4909b5c814b5170bc9da8f3dc0ca786",
+    ), "26ad5b25341d33f995825b2412693ecfdea8193105317c2f4b8c7d0e19410156"),
+    "exposure-levels-2026-11-28": ("firmware-exposure-levels", (
+        "550cecec4819652376268111bed27a8e9c78c4095496f6861debdfc6d499692e",
+        "e3e0906f7bc2cbc44a58e00271bb9ff8c4909b5c814b5170bc9da8f3dc0ca786",
+    ), "e383a2b0c0473d56d6b6a8cee15fd41f69d6426199508fe9a44be58cf0a9dd6e"),
+    "exposure-fast-2026-11-28": ("firmware-exposure-fast", (
+        "328574f2867657c2be1ff43c7635e78bbe90e1c5c046e02d34c29511ef8b7e60",
+        "e3e0906f7bc2cbc44a58e00271bb9ff8c4909b5c814b5170bc9da8f3dc0ca786",
+    ), "822067dce05689b18c292dd611ae3059b6cbf2a5278e105f6e62e50628547093"),
+    "asa-reading-2026-11-28": ("firmware-asa-reading", (
+        "29cee4f46de1d9538bea75a5e7010882897f0c6cd45439fe20789616f32ac08d",
+        "c9142ec29b0f6bfbf96b2cec19ff4957c7a0dba14db1727719c53eee1db4aa96",
+    ), "ac9711887003a116f2ba2ea95cfab69d989974b15886bb11ccbf604a41676a8d"),
+    "asa-knob-2026-11-28": ("firmware-asa-knob", (
+        "7be602f2a8f88dc88d10fcb2e7b604c47a2da4c6f7c4fe54240c5b7a467d53ba",
+        "c585848ca8a5f7e6f8e163419d32a1cea2718b1f3f06526e0a9b66d57c8bd552",
+    ), "d316678a042d715687be2ec1b49caeced2a18375fc8a0828ecd4661cd125baa0"),
+    "exposure-both-2026-11-29": ("firmware-exposure-both", (
+        "92c4b1f0be7804ff30f1ac53fb68e1079f3854b4017d8785b2ddca7fdbde550d",
+        "c585848ca8a5f7e6f8e163419d32a1cea2718b1f3f06526e0a9b66d57c8bd552",
+    ), "31613a3ab4eb1c07c7c884b99c6624109d96451de11b374194df574d00d842e3"),
+    "fast-led-2026-11-29": ("firmware-fast-led", (
+        "6341a5ad4dc1a93ffa28a46e9d7f60ab144a39a8e21b80f1b0894ebea277837e",
+        "c585848ca8a5f7e6f8e163419d32a1cea2718b1f3f06526e0a9b66d57c8bd552",
+    ), "87eedeb12d15e6a008f98140537b458a3e8ae3e527dcace8ea5039a07135e7f1"),
+    "half-second-2026-11-29": ("firmware-half-second", (
+        "37edb333f666b4586367992571edb41ac2deb8f825d166c92d225a45cabc2b12",
+        "2ca2f06b59f8ee3bf66a97761c75c2d49941d940e7c82d9a1a18f583b796c825",
+    ), "b45f9c010eb786c040e5ba3dca0f37a7d433d75c7d2d344efaf33a2df54a9473"),
+    "led-mix-2026-11-29": ("firmware-led-mix", (
+        "d58b3281f717b86520d99102282ebe1d88f1f2923623ef798ee12fd097316995",
+        "2ca2f06b59f8ee3bf66a97761c75c2d49941d940e7c82d9a1a18f583b796c825",
+    ), "56a84d35385e4e9585577fa1df1168837a20dfa808804d01d18939de7d662ecf"),
+    "quarter-second-2026-11-29": ("firmware-quarter-second", (
+        "e67ac451164dffa9fbaf01a8cd38746c6f0fdf5aff806d4b6e9f104de1bc2f7d",
+        "0c83f1f8bc2ad3d571f8172b0194f1c1f499a5bd10a793a0416b29e324835c0d",
+    ), "c2391f0210cf49fc671f984c7b25e03a6e1947b14e34df74f75ad502f81a03ef"),
 }
 TAG = "knobs-2026-11-14-r2"
 FIRMWARE, TARGET_HASHES, TARGET_PREFIX = TARGETS[TAG]

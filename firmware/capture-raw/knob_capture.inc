@@ -9,7 +9,7 @@ KNOB_LATE static int knob_record_valid(void)
      (p->state!=CC_SENSOR_CONFIGURED && p->state!=CC_APPLIED_VERIFIED) ||
      p->flags!=(CC_REQUIRED_FLAGS|CC_F_SENSOR_CONFIGURED|
        (p->state==CC_APPLIED_VERIFIED?CC_F_APPLIED_VALID:0U)) || p->vt_hz!=160800000U ||
-     p->requested_us<167U ||  /* 167 us is 21 lines at line length 1280, the sensor driver floor */ p->requested_us>500000U ||
+     p->requested_us<39U ||  /* 39 us is 5 lines at line length 1280: UM2602 Table 38 minimum for fast-boot (CCA) silicon */ p->requested_us>500000U ||
      p->line_length!=1280U ||
      p->manual[0]!=2U || p->margin>1993U || p->reserved0 || p->reserved1)
     return 0;
@@ -17,7 +17,7 @@ KNOB_LATE static int knob_record_valid(void)
   const uint32_t expected=(uint32_t)(((uint64_t)p->requested_us*160800000U+
       (uint64_t)p->line_length*1000000U-1U)/((uint64_t)p->line_length*1000000U));
   const uint32_t frame=coarse+2000U<4336U?4336U:coarse+2000U;
-  if(coarse!=expected || coarse<21U || frame>65535U || p->frame_length!=frame ||
+  if(coarse!=expected || coarse<5U || frame>65535U || p->frame_length!=frame ||
      coarse>frame-p->margin-7U) return 0;
   uint32_t gain=p->manual[1];
   if(!((p->asa==100U&&gain==0U)||(p->asa==200U&&gain==16U)||

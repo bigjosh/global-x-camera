@@ -84,6 +84,81 @@ APPROVED = {
         'sector0_sha256': '98e1eb4ec591e2ea8994e46c3b916294f59638bfb39d146847c68d518f27c60d',
         'sector1_sha256': '27205e4ee5b22eac6ce9a2f8b7014af87244d2e4f4acd6ed7e51fad8e008fadf',
     },
+    # Exposure 1/25000-1/8 s (39 us = 5 lines, UM2602 Table 38 minimum for fast-boot silicon), ASA 100.
+    # Not independently reviewed; behaviour under 21 lines ("an extra delay is added once") is untested.
+    '784fc2014b0d748d9075984c3ceb9f3d9366033787ee6b68e874bdd3114f6376': {
+        'prefix_bytes': 7160,
+        'sector0_sha256': 'b57a840d12214a415bd73fca88957b52c2468fb5062d69d49bf50003fcc70a21',
+        'sector1_sha256': 'cb0d52eb2fafe9ccddd3f06ce8e3aad979464bb3b0563f2c49ad9acc29978c59',
+    },
+    # Same capture receiver as the entry above (1/25000-1/8 s, ASA 100); the USB app also writes the raw exposure
+    # knob reading and its two references into each photo's comment. Not independently reviewed.
+    'c1a5ba3f2462f787133759173d582110d00f2c11676074ac20b6501c814ab53e': {
+        'prefix_bytes': 7152,
+        'sector0_sha256': '82305fb37e2e14358e3608c24e7b5375f97a136cc1edaac257f2467878b5ed98',
+        'sector1_sha256': 'e3e0906f7bc2cbc44a58e00271bb9ff8c4909b5c814b5170bc9da8f3dc0ca786',
+    },
+    # November 25 image plus post-save exposure feedback blinks (capture-raw runtime.c exposure_feedback).
+    # Same USB app; capture receiver rebuilt. Not independently reviewed or bench-tested.
+    '26ad5b25341d33f995825b2412693ecfdea8193105317c2f4b8c7d0e19410156': {
+        'prefix_bytes': 7152,
+        'sector0_sha256': '33dd10d35071cedee0e7b06a3abe1c9894ac4a68f47ed37333b38542d89692ad',
+        'sector1_sha256': 'e3e0906f7bc2cbc44a58e00271bb9ff8c4909b5c814b5170bc9da8f3dc0ca786',
+    },
+    # Graded exposure feedback blinks (1-6 green, 1-3 blue). Same USB app. Not reviewed or bench-tested.
+    'e383a2b0c0473d56d6b6a8cee15fd41f69d6426199508fe9a44be58cf0a9dd6e': {
+        'prefix_bytes': 7152,
+        'sector0_sha256': '550cecec4819652376268111bed27a8e9c78c4095496f6861debdfc6d499692e',
+        'sector1_sha256': 'e3e0906f7bc2cbc44a58e00271bb9ff8c4909b5c814b5170bc9da8f3dc0ca786',
+    },
+    # Graded exposure blinks, fast timing. Same USB app. Not reviewed or bench-tested.
+    '822067dce05689b18c292dd611ae3059b6cbf2a5278e105f6e62e50628547093': {
+        'prefix_bytes': 7152,
+        'sector0_sha256': '328574f2867657c2be1ff43c7635e78bbe90e1c5c046e02d34c29511ef8b7e60',
+        'sector1_sha256': 'e3e0906f7bc2cbc44a58e00271bb9ff8c4909b5c814b5170bc9da8f3dc0ca786',
+    },
+    # exposure-fast capture plus the ASA wiper reading (asa_raw) in the photo comment; ASA stays fixed at 100.
+    'ac9711887003a116f2ba2ea95cfab69d989974b15886bb11ccbf604a41676a8d': {
+        'prefix_bytes': 7160,
+        'sector0_sha256': '29cee4f46de1d9538bea75a5e7010882897f0c6cd45439fe20789616f32ac08d',
+        'sector1_sha256': 'c9142ec29b0f6bfbf96b2cec19ff4957c7a0dba14db1727719c53eee1db4aa96',
+    },
+    # asa-reading plus the ASA knob selecting 100/200/400/800 again.
+    'd316678a042d715687be2ec1b49caeced2a18375fc8a0828ecd4661cd125baa0': {
+        'prefix_bytes': 7160,
+        'sector0_sha256': '7be602f2a8f88dc88d10fcb2e7b604c47a2da4c6f7c4fe54240c5b7a467d53ba',
+        'sector1_sha256': 'c585848ca8a5f7e6f8e163419d32a1cea2718b1f3f06526e0a9b66d57c8bd552',
+    },
+    # asa-knob with green-then-blue exposure blinks when a frame is both blown out and dark.
+    '31613a3ab4eb1c07c7c884b99c6624109d96451de11b374194df574d00d842e3': {
+        'prefix_bytes': 7160,
+        'sector0_sha256': '92c4b1f0be7804ff30f1ac53fb68e1079f3854b4017d8785b2ddca7fdbde550d',
+        'sector1_sha256': 'c585848ca8a5f7e6f8e163419d32a1cea2718b1f3f06526e0a9b66d57c8bd552',
+    },
+    # exposure-both plus LED dark while saving and one fast red error set (re-pinned error engine).
+    '87eedeb12d15e6a008f98140537b458a3e8ae3e527dcace8ea5039a07135e7f1': {
+        'prefix_bytes': 7160,
+        'sector0_sha256': '6341a5ad4dc1a93ffa28a46e9d7f60ab144a39a8e21b80f1b0894ebea277837e',
+        'sector1_sha256': 'c585848ca8a5f7e6f8e163419d32a1cea2718b1f3f06526e0a9b66d57c8bd552',
+    },
+    # fast-led plus exposure knob to 1/2 s with 2 s START/STOP deadlines.
+    'b45f9c010eb786c040e5ba3dca0f37a7d433d75c7d2d344efaf33a2df54a9473': {
+        'prefix_bytes': 7160,
+        'sector0_sha256': '37edb333f666b4586367992571edb41ac2deb8f825d166c92d225a45cabc2b12',
+        'sector1_sha256': '2ca2f06b59f8ee3bf66a97761c75c2d49941d940e7c82d9a1a18f583b796c825',
+    },
+    # half-second plus green/blue exposure blinks lit together and no green save light.
+    '56a84d35385e4e9585577fa1df1168837a20dfa808804d01d18939de7d662ecf': {
+        'prefix_bytes': 7160,
+        'sector0_sha256': 'd58b3281f717b86520d99102282ebe1d88f1f2923623ef798ee12fd097316995',
+        'sector1_sha256': '2ca2f06b59f8ee3bf66a97761c75c2d49941d940e7c82d9a1a18f583b796c825',
+    },
+    # led-mix with the exposure knob capped at 240 ms (frame under 32768 lines).
+    'c2391f0210cf49fc671f984c7b25e03a6e1947b14e34df74f75ad502f81a03ef': {
+        'prefix_bytes': 7160,
+        'sector0_sha256': 'e67ac451164dffa9fbaf01a8cd38746c6f0fdf5aff806d4b6e9f104de1bc2f7d',
+        'sector1_sha256': '0c83f1f8bc2ad3d571f8172b0194f1c1f499a5bd10a793a0416b29e324835c0d',
+    },
 }
 
 
