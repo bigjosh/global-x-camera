@@ -559,3 +559,11 @@ wiring change; target left in recovery with HIGH HOLD for the user's meter.
 **Rejected:** the unfitted RC on XSHUTDOWN (it would hold a pin of the unpowered bank at 1.8 V); a translator hedge sharing the pull-ups on pad 66 (it fails with the regulator it hedges against).
 **Deferred:** to the first board: pad 66 before the hook, the regulator's settled voltage, the XSHUTDOWN high level, 40 MHz. To the user: whether the unfitted translator footprints stay.
 **Evidence:** the reports of November 29. Nothing was built or measured.
+
+## 2026-11-29  ESP32-P4 board: chip revision, shared SD host and the kept latch researched and checked
+
+**Why:** the user's answers of November 29 left three things to research. Result: [p4-hardware-questions.md](../custom-pcb/p4-hardware-questions.md).
+**Learned:** expect an ESP32-P4NRW32X, revision v3.0, v3.1 or v3.2; old v1.3 stock is possible. Every hardware difference between the families is inside the module, so the carrier does not depend on the revision; firmware is built per family. A failed first boot costs about 0.65 s by the watchdog's reset values, not 325 ms. The card and the radio sit on separate pins; firmware can move the second SD host between them one at a time with no hardware change. Traps: a radio call while the card is mounted crashes and cuts power; esp-hosted's restart-on-failure option must be off; its SD power option would take regulator 4, the camera's bank; the driver leaves pull-ups on the card pins. Pad 2 is the live RF output on the plain module; the connector variants were shown as not purchasable. The latch's present values give 0.17 s of full gate drive at a 3.0 V cell and do not cover a failed first boot. Proposed starting values on the same footprints, 100 k, 22 uF and 470 nF, give about 0.95 s; power-off then takes 45 to 80 ms, and a held shutter leaves a 2 to 3.5 s tail.
+**Rejected:** the earlier finding that the radio has no host on this board (wrong); planning on the "-U" module; a 100 ms HOLD ride-through target (unsourced; the proposed values tolerate 35 to 75 ms).
+**Deferred:** to the user: any antenna provision; which latch values to fit. To the first module: reading its revision with esptool before soldering.
+**Evidence:** three reports and one check, November 29. Nothing was built or measured.
