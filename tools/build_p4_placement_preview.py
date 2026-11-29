@@ -41,9 +41,13 @@ PADS = {'RF': (2,), 'CSI': (41, 42, 43, 44, 45, 46), 'camera control': (73, 74, 
         'dials and cell sense': (29, 30, 31), 'HOLD and LEDs': (55, 56, 57, 58), 'UART and boot': (62, 64, 65),
         '3.3 V and enable': (84, 85, 86, 87)}
 
-# Cell: Grepow pack, upright, against the housing-radius keep-out.
+# Cell: Grepow pack, upright, against the housing-radius keep-out. The pack's 36.5 mm length includes its
+# protection board, which is welded to the tabs across one end (pack drawing, specification p.9) and cannot be
+# moved. Folded as delivered that end is 3.8 mm thick; laid flat it may add length, so room is left below it.
 CELL_W, CELL_H = 24.1, 36.5
 CELL_X, CELL_Y = W - RIGHT_KEEPOUT - CELL_W, 15.5
+PCM_END = 3.0                             # depth of the protection-board end of the pack, as drawn (pack minus cell)
+UNFOLD_ALLOWANCE = H - 0.3 - (CELL_Y + CELL_H)      # spare length below the pack for the board laid flat
 
 SD = (0.0, MID_Y - 14.05 / 2, 13.1, 14.05)       # Molex 503398-1892, centred on the left edge
 ANT_PRINTED, ANT_CHIP = (15.2, 5.7), (8.0, 4.0)  # keep-out of a small printed antenna; of a chip antenna
@@ -52,7 +56,6 @@ ANT_PRINTED, ANT_CHIP = (15.2, 5.7), (8.0, 4.0)  # keep-out of a small printed a
 PARTS = [
     ('sd', *SD, 'conn', 'microSD'),
     ('cell', CELL_X, CELL_Y, CELL_W, CELL_H, 'cell', 'LiPo 210 mAh'),
-    ('pcm', 32.5, 43.55, 20.1, 3.6, 'pcm', 'protection board'),
     ('camconn', LENS[0] - CONNECTOR[0] / 2, LENS[1] - CONNECTOR_OFFSET - CONNECTOR[1] / 2, *CONNECTOR, 'conn', ''),
     ('buckboost', 14.0, 3.0, 8.0, 6.0, 'pwr', '3.3 V'),
     ('ldo28', 3.0, 11.0, 3.6, 3.4, 'pwr', ''),
@@ -64,8 +67,8 @@ PARTS = [
     ('sdsw', 3.0, 36.6, 3.0, 2.6, 'pwr', ''),
     ('rtc', 3.0, 42.5, 3.2, 1.5, 'ic', ''),
     ('imu', 8.0, 42.2, 2.0, 2.0, 'ic', ''),
-    ('chg+', 21.0, 47.5, 3.0, 4.0, 'pad', '+'),
-    ('chg-', 25.5, 47.5, 3.0, 4.0, 'pad', '−'),
+    ('bat+', 44.0, 43.6, 3.0, 3.6, 'pad', '+'),
+    ('bat-', 48.0, 43.6, 3.0, 3.6, 'pad', '−'),
 ]
 ANT_X = MOD_CENTRE[0] + MOD_PADS / 2 - ANT_PRINTED[0]      # under the module's RF corner, on the bottom edge
 ANTENNA = (ANT_X, H - ANT_PRINTED[1] - 0.3, *ANT_PRINTED)
@@ -113,6 +116,7 @@ def solid_rects():
     c = HEAD / 2 + CUTOUT_CLEAR
     out.append(('camera head cut-out', LENS[0] - c, LENS[1] - c, 2 * c, 2 * c))
     out.append(('antenna keep-out', *ANTENNA))
+    out.append(('room for the unfolded protection board', CELL_X, CELL_Y + CELL_H, CELL_W, UNFOLD_ALLOWANCE))
     # Control group: dial bodies and pads, switch and its pads, the LED and FET row.
     for name, cx in (('ASA dial', cluster.ASA_X), ('exposure dial', cluster.EXPOSURE_X)):
         out.append((name, cx - dial.TAB_PAD_X[1], 0.0, 2 * dial.TAB_PAD_X[1], cluster.DIAL_Y - dial.PIN_PAD_Y[1]))
@@ -197,6 +201,13 @@ def view(front, ox, oy, title):
         if label and front:
             text(x + w / 2, y + h / 2 + 0.5, label, 1.0 if w <= 10 or h <= 4 else 1.5, ink, weight='bold')
 
+    # The pack's protection-board end, and the room left for the board laid flat.
+    rect(CELL_X, CELL_Y + CELL_H - PCM_END, CELL_W, PCM_END, 'fill="#3d7f4f" stroke="#1f4a2b" stroke-width="0.1"' if front else ghost)
+    rect(CELL_X, CELL_Y + CELL_H, CELL_W, UNFOLD_ALLOWANCE, 'fill="none" stroke="#e8f3ec" stroke-width="0.08" stroke-dasharray="0.3 0.3"')
+    if front:
+        text(CELL_X + CELL_W / 2, CELL_Y + CELL_H - PCM_END / 2 + 0.35, 'protection board (on the tabs)', 0.9, '#ffffff')
+        text(46.0, 49.2 - 0.9, 'cell pads', 0.9, '#cfe9dc')
+
     # Module: body, shield, and the pad groups that fix its orientation.
     mx, my = MOD_CENTRE[0] - MOD_BODY / 2, MOD_CENTRE[1] - MOD_BODY / 2
     rect(mx, my, MOD_BODY, MOD_BODY, 'fill="#20242a" stroke="#0d0f11" stroke-width="0.15"' if front else ghost, 'rx="0.3"')
@@ -244,10 +255,10 @@ def build():
         out.append(f'<text x="{n(lx + 2.0)}" y="{n(ly)}" font-size="1.15" fill="#333">{group}</text>')
         lx += 3.4 + 0.62 * len(group)
     y = H + PAD + 11.5
-    notes = ['First draft around the ESP32-P4 module, for mark-up. Locked: the control group. From the user: SD slot, housing-radius keep-out, four layers, a minimal antenna.',
-             f'Changed to make the module fit: the cell stands upright under the controls, and the lens sits {n(-LENS_SHIFT)} mm nearer the card slot than one third of the width ({n(LENS[0])} mm from the left edge).',
-             'Cell, module, lens and card slot share the horizontal centre line. The module is turned so its camera pads face the connector and its radio pad faces the antenna at the bottom edge.',
-             'The antenna patch has no copper on any layer, so it shows on the back. Its dotted inset is the smaller patch a chip antenna would need. Everything not locked is proposed.']
+    notes = ['Second draft around the ESP32-P4 module, for mark-up. Locked: the control group. From the user: SD slot, housing-radius keep-out, four layers, a minimal antenna, the lens position.',
+             f'To make the module fit, the cell stands upright under the controls and the lens sits {n(-LENS_SHIFT)} mm nearer the card slot than one third of the width ({n(LENS[0])} mm from the left edge; accepted).',
+             f'The cell\'s protection board stays on its tabs at the lower end of the pack. Laid flat it may lengthen the pack: {n(UNFOLD_ALLOWANCE)} mm is left below it (dotted). Its wires go to the two pads beside it.',
+             'Cell, module, lens and card slot share the horizontal centre line. The printed-antenna patch has no copper on any layer, so it shows on the back. Everything not locked is proposed.']
     for i, s in enumerate(notes):
         out.append(f'<text x="{n(width / 2)}" y="{n(y + i * 2.6)}" font-size="1.45" text-anchor="middle" fill="#333">{s}</text>')
     out.append('</svg>')
