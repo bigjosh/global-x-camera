@@ -35,11 +35,11 @@ Where the eight questions stand after the owner's answers of November 29:
 
 - **1. Camera lines:** decided. Direct on the 1.8 V bank, no translator hedge.
 - **2. Supply and cell:** decided. The 210 mAh cell stays; pulses of about 1 A are accepted; firmware staggers the loads.
-- **3. Latch:** decided. The shutter-held network stays, with no self-timed hold. Open: which values to fit.
+- **3. Latch:** decided. The shutter-held network stays with its present values (47 k, 10 uF, 220 nF); the longer set is a bench change.
 - **4. Sensor rails:** unchanged.
-- **5. Layers:** decided. Four layers, the back kept free of tracks if possible.
+- **5. Layers:** decided. Four layers, the back kept free of tracks if possible, ordinary covered vias, placed in a tidy pattern where routing allows.
 - **6. Programming:** decided. Pogo pads, updates from the SD card, no USB connector.
-- **7. Radio:** researched. Off by default but usable, taking turns with the card on the second SD host. Open: any antenna provision.
+- **7. Radio:** researched. Off by default but usable, taking turns with the card on the second SD host. A minimal antenna goes on the board for close-range use; its form and place are set with the placement draft.
 - **8. Pin table:** rebuilt without the hedge. Still to be frozen by one person.
 
 ### 1. Camera control signals and the SD slot
@@ -216,7 +216,7 @@ The November 27 latch holds only while the shutter is pressed. The press must ou
 
 **Risk:** not rated by the latch study. It stays open until a module is timed: the 0.67 s is a paper figure, and the proposed values' margin over it is thin.
 
-**Needs the owner:** which set to fit on the first boards: the proposed 100 k, 22 uF and 470 nF, or the present 47 k, 10 uF and 220 nF. With the proposed set, accept the 2 to 3.5 s tail when the shutter is held past the end of a shot. With either set, accept that a 1 ms contact closure can take a photo.
+**Needs the owner:** no. Decided on November 29: fit the present 47 k, 10 uF and 220 nF ("Keep latch values, we can always swap passives if we need to extend time"). The proposed 100 k, 22 uF and 470 nF fit the same pads if a chip that fails its first boot attempt turns up. With the present values such a press is lost and the user presses again. With either set a 1 ms contact closure can take a photo.
 
 ### 4. Sensor rails
 
@@ -268,7 +268,7 @@ Does the 26.5 mm footprint fit with the cell, camera, SD socket, dials and switc
 
 **Risk:** medium - the fit has not been drawn.
 
-**Needs the owner:** four layers and the rule for the back are decided. Still open: whether via dots on the back must be plugged and capped (extra cost).
+**Needs the owner:** no. Decided on November 29: four layers; no tracks on the back if possible, and any that are needed run the same direction; ordinary covered vias, not plugged, for this revision. The owner would like the vias placed artfully if that does not constrain routing. Rule adopted: ground-stitching vias, which are free to place, go on a regular pattern; signal vias are aligned to it where that costs nothing; no fast signal gains a via and no decoupling via moves away from its capacitor for the sake of the pattern.
 
 ### 6. Programming and recovery access
 
@@ -362,7 +362,7 @@ The card now has the second SD host. Can the radio still be used, and what does 
 
 **Risk:** low for the hold-off, as first rated: it needs no firmware, and the threshold is now read from the radio chip's datasheet. The sharing carries no rating. It rests on a reading of source code, and a firmware slip cuts power.
 
-**Needs the owner:** whether to add any antenna provision on the carrier: the clearance and test pads above, a routed 50 ohm feed with its keep-out, or nothing beyond the isolated land. Still open from the first study: confirm a 4.90 to 5.00 mm stack.
+**Needs the owner:** the antenna's form, once the placement draft shows the choices. Decided on November 29: the board carries a minimal antenna, good enough for a close-range link ("just good enough to do a close range connection"). That means a 50 ohm feed from pad 2, a three-part matching footprint, and either a small printed antenna or a chip antenna at a board edge, with no copper on any layer in its keep-out. The keep-out will show on the back as a bare patch in the ground pour. Still open from the first study: confirm a 4.90 to 5.00 mm stack.
 
 ### 8. One frozen pin table
 

@@ -183,3 +183,13 @@
 - **Chip revision:** the user believes the module carries the newer ESP32-P4 "X" revision and asked for research, and for the design to accept either revision if that is practical.
 **Rejected:** the self-timed HOLD kick the study recommended (it holds the board on for about half a second per press whatever firmware does); six layers (chosen on November 27 for the STM32 BGA's escape tracks, which no longer exist); the translator hedge.
 **Evidence:** direct user reply, November 29.
+
+## 2026-11-29  ESP32-P4 board: latch values kept, a minimal antenna added, ordinary vias
+
+**Why:** the user answered the three remaining questions.
+- **Latch:** the present values stay (47 k, 10 uF, 220 nF): "we can always swap passives if we need to extend time". The longer set (100 k, 22 uF, 470 nF) fits the same pads and covers a chip whose first boot attempt fails; with the present values that press is lost and the user presses again.
+- **Antenna:** the board is to carry a minimally functional antenna, good enough for a close-range connection. This reverses "pad 2 unconnected". Its form (a small printed antenna or a chip antenna) and its place are to be set with the placement draft; it needs a 50 ohm feed from module pad 2, a matching footprint, and a keep-out with no copper on any layer, which will show on the back.
+- **Vias:** ordinary covered vias for this revision, not plugged. The user would like them placed artfully if that does not constrain routing. Rule adopted: ground-stitching vias go on a regular pattern; signal vias follow it only where that is free.
+**Rejected:** fitting the longer latch values now; plugged or filled vias; leaving the radio without any antenna.
+**Not checked:** the module's radio approvals cover only the antennas tested with it, so a board antenna of our own is unapproved; this is a hand-built prototype.
+**Evidence:** direct user reply, November 29; [p4-hardware-questions.md](../custom-pcb/p4-hardware-questions.md).
