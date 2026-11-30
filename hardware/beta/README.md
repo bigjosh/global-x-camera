@@ -86,3 +86,6 @@ Points the check raised, none of them errors in the footprint:
 - Whether a 1 mm joggle can be formed in a 2.2 mm stub that carries a 1.3 mm barb has to be tried on a part.
 - Omron cautions against solder and flux reaching the case; the pads start 0.1 mm from it.
 
+## Logo candidates
+
+`logo/candidates` holds candidate "Global X" wordmarks for the back of the board as outline paths in millimetres, with `candidates.json` listing each one and where its lettering came from. The logo will be openings in the matte black solder mask over the plated ground pour. None is chosen yet. `python tools/build_logo_candidates.py` draws them all in [logo-candidates.svg](../../docs/custom-pcb/logo-candidates.svg) and a shortlist at true size on the back of the board in [logo-placement-draft.svg](../../docs/custom-pcb/logo-placement-draft.svg).
