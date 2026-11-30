@@ -27,7 +27,9 @@ LOGO_WIDTH = 28.0                                  # overall width as made
 KEEPOUT = 1.0                                      # beyond the logo's box: no via, no break in the back copper
 NAME = f'GLOBAL_X_Logo_{LOGO_WIDTH:g}mm'
 CHORD = 0.002                                      # largest gap allowed between a curve and its straight segments, mm
-MIN_FEATURE = 0.25                                 # no stroke of gold and no web of mask may be thinner, mm
+MIN_GOLD, MIN_WEB = 0.30, 0.35                     # thinnest stroke of gold and thinnest web of mask allowed, mm.
+# PCBWay's figure for matte black could not be read on its own page (0.22 and 0.35 mm were both reported for
+# the web), so the worse one is used. Sharp corner tips are exempt: they round off in manufacture.
 
 
 def outline(name):
@@ -144,9 +146,38 @@ def slit(outer, holes):
                 if x > m[0] and (best is None or x < best[0]):
                     best = (x, e)
         assert best, 'a counter with nothing to its right'
-        p = (best[0], m[1])
-        ring = ring[:best[1] + 1] + [p, m] + hole[j + 1:] + hole[:j] + [m, p] + ring[best[1] + 1:]
+        p, e = (best[0], m[1]), best[1]
+        a, b = ring[e], ring[(e + 1) % len(ring)]
+        close = lambda u, v: abs(u[0] - v[0]) + abs(u[1] - v[1]) < 1e-6
+        walk = [m] + hole[j + 1:] + hole[:j] + [m]
+        if close(p, a):                       # the slit lands on an existing corner: reuse it, add no doubled point
+            ring = ring[:e + 1] + walk + [a] + ring[e + 1:]
+        elif close(p, b):
+            ring = ring[:e + 1] + [b] + walk + ring[e + 1:]
+        else:
+            ring = ring[:e + 1] + [p] + walk + [p] + ring[e + 1:]
     return ring
+
+
+def check_features(name=LOGO_FILE, width=LOGO_WIDTH):
+    """Thin-feature check: shrinking the gold by half the minimum stroke must not break or lose a letter, and
+    growing it by half the minimum web must not join two letters or close a counter or an aperture."""
+    try:
+        from shapely.geometry import Polygon
+        from shapely.ops import unary_union
+    except ImportError:
+        return 'thin features not checked (shapely is not installed)'
+    gold = unary_union([Polygon(outer, holes) for outer, holes in shapes(rings(name, width))])
+    parts = len(gold.geoms) if hasattr(gold, 'geoms') else 1
+    counters = sum(len(g.interiors) for g in getattr(gold, 'geoms', [gold]))
+    thin = gold.buffer(-MIN_GOLD / 2 + 1e-4)
+    assert (len(thin.geoms) if hasattr(thin, 'geoms') else 1) == parts and not thin.is_empty, f'a gold stroke is thinner than {MIN_GOLD} mm'
+    fat = gold.buffer(MIN_WEB / 2 - 1e-4)
+    fat_parts = len(fat.geoms) if hasattr(fat, 'geoms') else 1
+    fat_counters = sum(len(g.interiors) for g in getattr(fat, 'geoms', [fat]))
+    assert fat_parts == parts, f'two letters are closer than {MIN_WEB} mm'
+    assert fat_counters == counters, f'a counter or an aperture is narrower than {MIN_WEB} mm'
+    return f'thin features: every gold stroke is at least {MIN_GOLD} mm and every mask web at least {MIN_WEB} mm (corner tips aside)'
 
 
 def polygons(name=LOGO_FILE, width=LOGO_WIDTH):
@@ -170,7 +201,9 @@ def footprint():
          f'\t(property "Value" "{NAME}" (at 0 {num(kh + 1.2)} 0) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15))))',
          '\t(attr board_only exclude_from_pos_files exclude_from_bom)']
     for poly in polygons():
-        pts = ' '.join(f'(xy {num(x)} {num(y)})' for x, y in poly)
+        text_pts = [(num(x), num(y)) for x, y in poly]
+        text_pts = [q for j, q in enumerate(text_pts) if q != text_pts[j - 1]]      # no doubled points after rounding
+        pts = ' '.join(f'(xy {x} {y})' for x, y in text_pts)
         o.append(f'\t(fp_poly (pts {pts}) (stroke (width 0) (type solid)) (fill yes) (layer "F.Mask"))')
     o.append(f'\t(fp_rect (start {num(-kw)} {num(-kh)}) (end {num(kw)} {num(kh)}) (stroke (width 0.1) (type dash)) (fill no) (layer "Dwgs.User"))')
     o.append(f'\t(fp_text user "logo keep-out: no via, unbroken pour on this side" (at 0 {num(kh + 2.6)} 0) (layer "Dwgs.User") {text})')
@@ -186,6 +219,7 @@ def main():
     path.write_text(footprint())
     print(f'{path.name}: {len(polys)} polygons, {sum(len(p) for p in polys)} points, logo {w:.2f} x {h:.2f} mm, '
           f'keep-out {w + 2 * KEEPOUT:.2f} x {h + 2 * KEEPOUT:.2f} mm, gold area {sum(abs(area(p)) for p in polys):.1f} mm2')
+    print(check_features())
 
 
 if __name__ == '__main__':

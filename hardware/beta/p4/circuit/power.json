@@ -1,0 +1,1493 @@
+{
+  "block": "power",
+  "parts": [
+    {
+      "ref": "J101",
+      "value": "CELL+",
+      "mpn": "GRP292434-1C-3.7V-210mAh",
+      "manufacturer": "Grepow",
+      "description": "Cell + solder pad: the red wire (P+) of the Grepow pack",
+      "footprint": "TestPoint:TestPoint_Pad_3.0x3.0mm",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "VCELL",
+          "type": "power_out"
+        }
+      ],
+      "near": null,
+      "source": "datasheets/power/Grepow_GRP292434-1C_210mAh_specification.pdf p.9 (pack drawing: red 28 AWG P+, white 28 AWG NTC, black 28 AWG P-)",
+      "notes": "The pack is listed here once: 210 mAh LiPo with protection board, wires cut short and soldered by hand. The white NTC wire is not used: cut it and insulate the end. Pad size chosen by me (the placement draft drew 3.0 x 3.6 mm). Beside the pack's protection-board end, with J102."
+    },
+    {
+      "ref": "J102",
+      "value": "CELL-",
+      "mpn": "",
+      "manufacturer": "",
+      "description": "Cell - solder pad: the black wire (P-) of the Grepow pack",
+      "footprint": "TestPoint:TestPoint_Pad_3.0x3.0mm",
+      "fit": false,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "GND",
+          "type": "passive"
+        }
+      ],
+      "near": "J101.1",
+      "source": "datasheets/power/Grepow_GRP292434-1C_210mAh_specification.pdf p.9",
+      "notes": "Bare pad for the black wire of the pack listed at J101; no separate part."
+    },
+    {
+      "ref": "J103",
+      "value": "CHARGE+",
+      "mpn": "",
+      "manufacturer": "",
+      "description": "Charge + pad for an external charger; also the raw-cell test pad",
+      "footprint": "TestPoint:TestPoint_Pad_2.5x2.5mm",
+      "fit": false,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "VCELL",
+          "type": "passive"
+        }
+      ],
+      "near": null,
+      "source": "docs/custom-pcb/p4-hardware-questions.md question 3 (\"the raw cell at the charge + pad\") and the parts table (\"keep charge and force-on\"); docs/power/NOTES.md 2026-11-25",
+      "notes": "Bare pad. Near a board edge, with clearance round it if there is room (power notes, November 25). Pad size chosen by me."
+    },
+    {
+      "ref": "J104",
+      "value": "CHARGE-",
+      "mpn": "",
+      "manufacturer": "",
+      "description": "Charge - pad for an external charger",
+      "footprint": "TestPoint:TestPoint_Pad_2.5x2.5mm",
+      "fit": false,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "GND",
+          "type": "passive"
+        }
+      ],
+      "near": "J103.1",
+      "source": "docs/power/NOTES.md 2026-11-25",
+      "notes": "Bare pad, beside J103."
+    },
+    {
+      "ref": "D101",
+      "value": "TVS 5.5 V (not fitted)",
+      "mpn": "TPD1E10B06DYAR",
+      "manufacturer": "Texas Instruments",
+      "description": "Unfitted ESD/TVS footprint across the charge pads",
+      "footprint": "Diode_SMD:D_SOD-523",
+      "fit": false,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "VCELL",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "GND",
+          "type": "passive"
+        }
+      ],
+      "near": "J103.1",
+      "source": "TI TPD1E10B06 datasheet SLLSEB1G, fetched from ti.com on November 30, 2026 (not stored): p.3 (two-pin SOD-523, either pin to ground), p.5 (stand-off 5.5 V, leakage 100 nA maximum at 5 V, clamps 10 V at 1 A), p.17 (land pattern)",
+      "notes": "The documents ask for the footprint and choose no part. Part chosen by me and looked up: bidirectional, so it has no polarity, and its leakage is small enough to sit on the raw cell. TI draws two 0.67 x 0.4 mm pads 1.48 mm apart; KiCad's SOD-523 pads are 0.6 x 0.7 mm, 1.4 mm apart, which takes the part."
+    },
+    {
+      "ref": "Q101",
+      "value": "SI2333DDS",
+      "mpn": "SI2333DDS-T1-GE3",
+      "manufacturer": "Vishay",
+      "description": "Latch P-FET in the cell line: source on the cell, drain on the latched node",
+      "footprint": "Package_TO_SOT_SMD:SOT-23",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "G",
+          "net": "LATCH_GATE",
+          "type": "input"
+        },
+        {
+          "pad": "2",
+          "name": "S",
+          "net": "VCELL",
+          "type": "passive"
+        },
+        {
+          "pad": "3",
+          "name": "D",
+          "net": "VLATCH",
+          "type": "power_out"
+        }
+      ],
+      "near": null,
+      "source": "datasheets/discretes/Vishay_SI2333DDS_datasheet.pdf p.1 (SOT-23 top view: 1 G, 2 S, 3 D)",
+      "notes": "Order -T1-GE3, not SI2333DS or -T1-BE3 (frozen parts list). Reachable by an iron with the cell and the module fitted; not under either. Wide copper from J101 to pin 2 and from pin 3 to U101: about 1 A."
+    },
+    {
+      "ref": "R101",
+      "value": "47k",
+      "mpn": "RC0402FR-0747KL",
+      "manufacturer": "Yageo",
+      "description": "Latch gate to source",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "LATCH_GATE",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "VCELL",
+          "type": "passive"
+        }
+      ],
+      "near": "Q101.1",
+      "source": "docs/custom-pcb/p4-hardware-questions.md question 3 (\"The network\"); docs/custom-pcb/beta-parts-list.md rows \"Latch trigger network\" and \"Trigger network\" (Design values)",
+      "notes": "Present value, kept by the owner on November 29. 100 k fits the same pad (the longer set)."
+    },
+    {
+      "ref": "C101",
+      "value": "220nF",
+      "mpn": "GRM155R71C224KA12D",
+      "manufacturer": "Murata",
+      "description": "Latch gate to source, 16 V X7R",
+      "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "LATCH_GATE",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "VCELL",
+          "type": "passive"
+        }
+      ],
+      "near": "Q101.1",
+      "source": "docs/custom-pcb/p4-hardware-questions.md question 3 (\"The network\"); docs/custom-pcb/beta-parts-list.md rows \"Latch trigger network\" and \"Trigger network\" (Design values)",
+      "notes": "Present value. 470 nF fits the same pad (the longer set)."
+    },
+    {
+      "ref": "C102",
+      "value": "22nF",
+      "mpn": "GRM155R71H223KA12D",
+      "manufacturer": "Murata",
+      "description": "Latch gate to drain (soft start), 50 V X7R",
+      "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "LATCH_GATE",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "VLATCH",
+          "type": "passive"
+        }
+      ],
+      "near": "Q101.1",
+      "source": "docs/custom-pcb/p4-hardware-questions.md question 3 (\"The network\"); docs/custom-pcb/beta-parts-list.md rows \"Latch trigger network\" and \"Trigger network\" (Design values)",
+      "notes": "If 47 nF is ever fitted here, fit 470 nF at C101 with it."
+    },
+    {
+      "ref": "R102",
+      "value": "10k",
+      "mpn": "RC0402FR-0710KL",
+      "manufacturer": "Yageo",
+      "description": "Shutter NO contact to the latch gate",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "SHUTTER_NO",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "LATCH_GATE",
+          "type": "passive"
+        }
+      ],
+      "near": "Q101.1",
+      "source": "docs/custom-pcb/p4-hardware-questions.md question 3 (\"The network\"); docs/custom-pcb/beta-parts-list.md rows \"Latch trigger network\" and \"Trigger network\" (Design values)"
+    },
+    {
+      "ref": "R103",
+      "value": "10k",
+      "mpn": "RC0402FR-0710KL",
+      "manufacturer": "Yageo",
+      "description": "HOLD FET drain (force-on node) to the latch gate",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "FORCE_ON",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "LATCH_GATE",
+          "type": "passive"
+        }
+      ],
+      "near": "Q101.1",
+      "source": "docs/custom-pcb/p4-hardware-questions.md question 3 (\"The network\"); docs/custom-pcb/beta-parts-list.md rows \"Latch trigger network\" and \"Trigger network\" (Design values)"
+    },
+    {
+      "ref": "SW101",
+      "value": "D2MQ-4L-105-1",
+      "mpn": "D2MQ-4L-105-1",
+      "manufacturer": "Omron",
+      "description": "Shutter switch, SPDT, lying flat at the board edge",
+      "footprint": "GXB:OMRON_D2MQ-4L-105-1_Flat",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "COM",
+          "net": "SHUTTER_COM",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "NO",
+          "net": "SHUTTER_NO",
+          "type": "passive"
+        },
+        {
+          "pad": "3",
+          "name": "NC",
+          "net": "SHUTTER_NC",
+          "type": "passive"
+        }
+      ],
+      "near": null,
+      "source": "tools/build_shutter_footprint.py (pads 1 COM, 2 NO, 3 NC, read from datasheets/controls/Omron_D2MQ_datasheet.pdf pp.1-3)",
+      "notes": "Fitted by hand. Position fixed by the control group. The contact order is read from Omron's drawings and is to be confirmed with a meter; if COM is not pad 1 the board needs rework."
+    },
+    {
+      "ref": "C103",
+      "value": "10uF",
+      "mpn": "GRM188R61A106KE69J",
+      "manufacturer": "Murata",
+      "description": "Trigger capacitor, switch common to ground, 10 V X5R",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "SHUTTER_COM",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "GND",
+          "type": "passive"
+        }
+      ],
+      "near": "SW101.1",
+      "source": "docs/custom-pcb/p4-hardware-questions.md question 3 (\"The network\"); docs/custom-pcb/beta-parts-list.md rows \"Latch trigger network\" and \"Trigger network\" (Design values)",
+      "notes": "Present value. The 0603 pad also takes 22 or 47 uF."
+    },
+    {
+      "ref": "R104",
+      "value": "1k",
+      "mpn": "RC0402FR-071KL",
+      "manufacturer": "Yageo",
+      "description": "Trigger capacitor reset, switch NC contact to ground",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "SHUTTER_NC",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "GND",
+          "type": "passive"
+        }
+      ],
+      "near": "SW101.3",
+      "source": "docs/custom-pcb/p4-hardware-questions.md question 3 (\"The network\"); docs/custom-pcb/beta-parts-list.md rows \"Latch trigger network\" and \"Trigger network\" (Design values)",
+      "notes": "470 ohm fits the same pad."
+    },
+    {
+      "ref": "Q102",
+      "value": "SI2312CDS",
+      "mpn": "SI2312CDS-T1-GE3",
+      "manufacturer": "Vishay",
+      "description": "HOLD N-FET: pulls the latch gate low through R103 while firmware holds power on",
+      "footprint": "Package_TO_SOT_SMD:SOT-23",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "G",
+          "net": "HOLD",
+          "type": "input"
+        },
+        {
+          "pad": "2",
+          "name": "S",
+          "net": "GND",
+          "type": "passive"
+        },
+        {
+          "pad": "3",
+          "name": "D",
+          "net": "FORCE_ON",
+          "type": "passive"
+        }
+      ],
+      "near": "Q101.1",
+      "source": "datasheets/discretes/Vishay_SI2312CDS_datasheet.pdf p.1 (SOT-23 top view: 1 G, 2 S, 3 D)"
+    },
+    {
+      "ref": "R105",
+      "value": "10k",
+      "mpn": "RC0402FR-0710KL",
+      "manufacturer": "Yageo",
+      "description": "HOLD FET gate pull-down",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "HOLD",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "GND",
+          "type": "passive"
+        }
+      ],
+      "near": "Q102.1",
+      "source": "docs/custom-pcb/p4-hardware-questions.md question 3 (\"The schematic must carry\") and the pin table, HOLD row"
+    },
+    {
+      "ref": "R106",
+      "value": "1k",
+      "mpn": "RC0402FR-071KL",
+      "manufacturer": "Yageo",
+      "description": "Series position from module pad 55 (GPIO28) to the HOLD FET gate",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "HOLD_M",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "HOLD",
+          "type": "passive"
+        }
+      ],
+      "near": "Q102.1",
+      "source": "docs/custom-pcb/p4-hardware-questions.md question 3 (\"a 0402 series position from GPIO28 (0 ohm or 1 k)\") and the pin table, HOLD row",
+      "notes": "Fitted with 1 k, my choice of the two documented values: the gate still sees 3.0 V. 0 ohm (RC0402JR-070RL) is the other."
+    },
+    {
+      "ref": "U101",
+      "value": "TPS63802",
+      "mpn": "TPS63802DLAR",
+      "manufacturer": "Texas Instruments",
+      "description": "3.3 V buck-boost regulator, VLATCH to 3V3",
+      "footprint": "GXB:TI_DLA0010A_VSON-HR-10_2x3mm_P0.5mm",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "EN",
+          "net": "REG_EN",
+          "type": "input"
+        },
+        {
+          "pad": "2",
+          "name": "MODE",
+          "net": "GND",
+          "type": "input"
+        },
+        {
+          "pad": "3",
+          "name": "AGND",
+          "net": "GND",
+          "type": "power_in"
+        },
+        {
+          "pad": "4",
+          "name": "FB",
+          "net": "REG_FB",
+          "type": "input"
+        },
+        {
+          "pad": "5",
+          "name": "PG",
+          "net": "REG_PG",
+          "type": "open_collector"
+        },
+        {
+          "pad": "6",
+          "name": "VOUT",
+          "net": "3V3",
+          "type": "power_out"
+        },
+        {
+          "pad": "7",
+          "name": "L2",
+          "net": "REG_L2",
+          "type": "passive"
+        },
+        {
+          "pad": "8",
+          "name": "GND",
+          "net": "GND",
+          "type": "power_in"
+        },
+        {
+          "pad": "9",
+          "name": "L1",
+          "net": "REG_L1",
+          "type": "passive"
+        },
+        {
+          "pad": "10",
+          "name": "VIN",
+          "net": "VLATCH",
+          "type": "power_in"
+        }
+      ],
+      "near": "U201.85",
+      "source": "datasheets/power/TI_TPS63802_datasheet.pdf (SLVSEU9D) p.4 (Figure 7-1 and Table 7-1, pin functions), p.11 (9.3.3: MODE low is power save), p.12 and p.13 (power-good, Table 9-1), p.19 (capacitors, feedback), p.28 (layout), PDF pp.35-37 (package DLA0010A, land pattern, stencil); footprint by tools/build_tps63802_footprint.py",
+      "notes": "No standard KiCad footprint exists for this package, so it has its own. MODE is tied to ground: automatic power save, the datasheet's setting for light-load efficiency. Place it close to module pads 85 and 86, away from the CSI corner (pads 41 to 46) and from pad 2. C104, C105, C106 and L101 hug it; FB parts on the pin 4 side, away from L1 and L2. Hot-plate part: check 3.3 V before the module is soldered (an open R108 gives about 5.7 V)."
+    },
+    {
+      "ref": "L101",
+      "value": "0.47uH",
+      "mpn": "DFE201610E-R47M=P2",
+      "manufacturer": "Murata",
+      "description": "Buck-boost coil, 2.0 x 1.6 x 1.0 mm",
+      "footprint": "Inductor_SMD:L_Murata_DFE201610P",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "REG_L1",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "REG_L2",
+          "type": "passive"
+        }
+      ],
+      "near": "U101.9",
+      "source": "docs/custom-pcb/p4-hardware-questions.md question 2 (Default) (\"the kit's 0.47 uH coil\"); Murata DFE201610E data sheet, fetched from murata.com on November 30, 2026 (not stored): recommended pattern 2.0 mm over the pads, 0.9 mm gap, 1.6 mm wide, the same as KiCad's L_Murata_DFE201610P (two 0.55 x 1.6 mm pads at +/-0.725 mm)",
+      "notes": "Saturation 4.8 A maximum figure (5.3 A typical), 32 mohm maximum, read from the fetched sheet. The regulator's boost current limit is 4 to 5.75 A, so a limit event can pass the coil's figure. The optional DFE201612E-R47M=P2 (5.5 A, 1.2 mm high, on TI's list) takes the same pads."
+    },
+    {
+      "ref": "C104",
+      "value": "10uF",
+      "mpn": "GRM188R61A106KE69J",
+      "manufacturer": "Murata",
+      "description": "Buck-boost input capacitor, 10 V X5R",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "VLATCH",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "GND",
+          "type": "passive"
+        }
+      ],
+      "near": "U101.10",
+      "source": "docs/custom-pcb/p4-hardware-questions.md question 2 (Default) (\"two 10 uF in\"); datasheets/power/TI_TPS63802_datasheet.pdf (SLVSEU9D) p.19 (Table 10-4)",
+      "notes": "Between pins 10 and 8, as close as they go. These two are the 20 uF the latch study assumed on the latched node."
+    },
+    {
+      "ref": "C105",
+      "value": "10uF",
+      "mpn": "GRM188R61A106KE69J",
+      "manufacturer": "Murata",
+      "description": "Buck-boost input capacitor, 10 V X5R",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "VLATCH",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "GND",
+          "type": "passive"
+        }
+      ],
+      "near": "U101.10",
+      "source": "docs/custom-pcb/p4-hardware-questions.md question 2 (Default) (\"two 10 uF in\"); datasheets/power/TI_TPS63802_datasheet.pdf (SLVSEU9D) p.19 (Table 10-4)",
+      "notes": "Between pins 10 and 8, as close as they go. These two are the 20 uF the latch study assumed on the latched node."
+    },
+    {
+      "ref": "C106",
+      "value": "22uF",
+      "mpn": "GRM188R60J226MEA0J",
+      "manufacturer": "Murata",
+      "description": "Buck-boost output capacitor at the regulator, 6.3 V X5R",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "3V3",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "GND",
+          "type": "passive"
+        }
+      ],
+      "near": "U101.6",
+      "source": "docs/custom-pcb/p4-hardware-questions.md question 2 (Default) (\"two 22 uF out beside pads 85 and 86\"); datasheets/power/TI_TPS63802_datasheet.pdf (SLVSEU9D) p.19 (10.2.2.3: a single 22 uF for outputs up to 3.6 V, as close as possible to VOUT and ground; Table 10-3 names this part)",
+      "notes": "Between pins 6 and 8, as close as it goes. The document's two 22 uF are C201 and C202 in the module block, at pads 85 and 86. This third one is here because TI wants the output capacitor at the regulator and the placement is not yet known."
+    },
+    {
+      "ref": "R107",
+      "value": "560k",
+      "mpn": "RC0402FR-07560KL",
+      "manufacturer": "Yageo",
+      "description": "Feedback divider, top",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "3V3",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "REG_FB",
+          "type": "passive"
+        }
+      ],
+      "near": "U101.4",
+      "source": "docs/custom-pcb/p4-hardware-questions.md question 2 (Default); datasheets/power/TI_TPS63802_datasheet.pdf (SLVSEU9D) p.19 (equation 3, feedback 500 mV)",
+      "notes": "0.5 V x (1 + 560/100) = 3.30 V."
+    },
+    {
+      "ref": "R108",
+      "value": "100k",
+      "mpn": "RC0402FR-07100KL",
+      "manufacturer": "Yageo",
+      "description": "Feedback divider, bottom",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "REG_FB",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "GND",
+          "type": "passive"
+        }
+      ],
+      "near": "U101.4",
+      "source": "docs/custom-pcb/p4-hardware-questions.md question 2 (Default); datasheets/power/TI_TPS63802_datasheet.pdf (SLVSEU9D) p.19 (\"must not exceed 100 kohm\")",
+      "notes": "Open here means about 5.7 V on the rail (over-voltage limit): meter it before first power."
+    },
+    {
+      "ref": "R109",
+      "value": "1M",
+      "mpn": "RC0402FR-071ML",
+      "manufacturer": "Yageo",
+      "description": "Regulator enable divider, top",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "VLATCH",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "REG_EN",
+          "type": "passive"
+        }
+      ],
+      "near": "U101.1",
+      "source": "docs/custom-pcb/p4-hardware-questions.md question 2 (Default); datasheets/power/TI_TPS63802_datasheet.pdf (SLVSEU9D) p.6 (EN thresholds 1.1 V rising, 1.0 V falling), p.10",
+      "notes": "With R110: on at about 2.57 V on the latched node, off at about 2.33 V."
+    },
+    {
+      "ref": "R110",
+      "value": "750k",
+      "mpn": "RC0402FR-07750KL",
+      "manufacturer": "Yageo",
+      "description": "Regulator enable divider, bottom",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "REG_EN",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "GND",
+          "type": "passive"
+        }
+      ],
+      "near": "U101.1",
+      "source": "docs/custom-pcb/p4-hardware-questions.md question 2 (Default)",
+      "notes": "Part number formed from Yageo's code, not looked up (as the document says)."
+    },
+    {
+      "ref": "R111",
+      "value": "1k",
+      "mpn": "RC0402FR-071KL",
+      "manufacturer": "Yageo",
+      "description": "Unfitted bleed resistor on 3.3 V",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "fit": false,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "3V3",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "GND",
+          "type": "passive"
+        }
+      ],
+      "near": "C106.1",
+      "source": "docs/custom-pcb/p4-hardware-questions.md question 2 (Default) (\"a bleed resistor on 3.3 V (about 330 ohm to 1 k)\"); question 6",
+      "notes": "Fit only if the rail falls too slowly between power cycles. Value suggested by me from the documented range: 3.3 mA while on."
+    },
+    {
+      "ref": "LK101",
+      "value": "0R (not fitted)",
+      "mpn": "RC0402JR-070RL",
+      "manufacturer": "Yageo",
+      "description": "Unfitted link: regulator power-good to the module enable net",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "fit": false,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "REG_PG",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "EN",
+          "type": "passive"
+        }
+      ],
+      "near": "U101.5",
+      "source": "docs/custom-pcb/p4-hardware-questions.md question 6 (\"leave power-good off pad 87 behind an unfitted 0 ohm link\"); docs/decisions/NOTES.md 2026-11-30",
+      "notes": "Leave open. With it open, power-good has no pull-up and floats, which the datasheet allows."
+    },
+    {
+      "ref": "U102",
+      "value": "TPS3840DL29",
+      "mpn": "TPS3840DL29DBVR",
+      "manufacturer": "Texas Instruments",
+      "description": "Reset supervisor on 3.3 V, open drain, drives the module enable pin",
+      "footprint": "Package_TO_SOT_SMD:SOT-23-5",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "RESET",
+          "net": "EN",
+          "type": "open_collector"
+        },
+        {
+          "pad": "2",
+          "name": "VDD",
+          "net": "3V3",
+          "type": "power_in"
+        },
+        {
+          "pad": "3",
+          "name": "GND",
+          "net": "GND",
+          "type": "power_in"
+        },
+        {
+          "pad": "4",
+          "name": "MR",
+          "net": null,
+          "type": "no_connect"
+        },
+        {
+          "pad": "5",
+          "name": "CT",
+          "net": null,
+          "type": "no_connect"
+        }
+      ],
+      "near": "U201.87",
+      "source": "TI TPS3840 datasheet SNVSB03E, fetched from https://www.ti.com/lit/ds/symlink/tps3840.pdf on November 30, 2026 (not stored in the repository): p.4 (Figure 5-1 and Table 5-1: 1 RESET, 2 VDD, 3 GND, 4 MR, 5 CT), p.6 (threshold accuracy, hysteresis, output low), p.7 (timing), Table 9-2 (DL29: 2.9 V), packaging table (TPS3840DL29DBVR active)",
+      "notes": "Chosen by me from the datasheet I read; the documents ask only for an open-drain SOT-23 part near 2.9 to 3.0 V with a short delay. Trips at 2.9 V falling (2.86 to 2.94 V), releases at about 3.0 V (hysteresis 75 to 125 mV), which is the module's 3.0 V minimum. Start-up delay 220 us typical, 350 us maximum; reset delay 50 us with CT open; 0.3 uA. MR and CT may float (p.4): MR has its own pull-up. The 3.0 V version (DL30) releases at 3.1 V and leaves less room under the rail; it fits the same pads. Powered from 3V3, so it also works when the fixture feeds 3.3 V with the latch off. Place beside module pad 87."
+    },
+    {
+      "ref": "C115",
+      "value": "100nF",
+      "mpn": "GRM155R71C104KA88D",
+      "manufacturer": "Murata",
+      "description": "Supervisor supply capacitor, 16 V X7R",
+      "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "3V3",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "GND",
+          "type": "passive"
+        }
+      ],
+      "near": "U102.2",
+      "source": "TI TPS3840 datasheet SNVSB03E, fetched from https://www.ti.com/lit/ds/symlink/tps3840.pdf on November 30, 2026 (not stored in the repository) p.28 (8.3 and 8.4.1: a capacitor of 0.1 uF or more as near as possible to VDD)",
+      "notes": "TI recommends it; added by me. It is not in the project documents."
+    },
+    {
+      "ref": "R112",
+      "value": "10k",
+      "mpn": "RC0402FR-0710KL",
+      "manufacturer": "Yageo",
+      "description": "Module enable pull-up to 3.3 V",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "EN",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "3V3",
+          "type": "passive"
+        }
+      ],
+      "near": "U102.1",
+      "source": "docs/custom-pcb/p4-hardware-questions.md question 2 (Default) (\"10 k to 3.3 V and 100 nF: about 1.4 ms\"); HDG pp.10-11"
+    },
+    {
+      "ref": "C108",
+      "value": "100nF",
+      "mpn": "GRM155R71C104KA88D",
+      "manufacturer": "Murata",
+      "description": "Module enable capacitor, 16 V X7R",
+      "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "EN",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "GND",
+          "type": "passive"
+        }
+      ],
+      "near": "U102.1",
+      "source": "docs/custom-pcb/p4-hardware-questions.md question 2 (Default); \"Boot time and the 50 ms rule\" (\"The best case needs the 100 nF enable network\")",
+      "notes": "Fitted: the documented default. Beside module pad 87."
+    },
+    {
+      "ref": "C109",
+      "value": "1uF (not fitted)",
+      "mpn": "GRM155R61E105KA12D",
+      "manufacturer": "Murata",
+      "description": "Unfitted alternative enable capacitor, 25 V X5R",
+      "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "fit": false,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "EN",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "GND",
+          "type": "passive"
+        }
+      ],
+      "near": "U102.1",
+      "source": "docs/custom-pcb/p4-hardware-questions.md question 2 (Default) (\"Unfitted footprints: 1 uF on pad 87\"); \"Can wait for the bench\"",
+      "notes": "Espressif's own value: adds about 12.5 ms. If it is fitted, the supervisor discharges it through its output at every reset; its pin is rated 70 mA absolute."
+    },
+    {
+      "ref": "R113",
+      "value": "1M",
+      "mpn": "RC0402FR-071ML",
+      "manufacturer": "Yageo",
+      "description": "Cell-sense divider, top, from the latched node",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "VLATCH",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "CELL_SENSE",
+          "type": "passive"
+        }
+      ],
+      "near": "U201.31",
+      "source": "docs/custom-pcb/p4-hardware-questions.md \"Also to carry into the schematic\" (Cell sense) and the pin table, Cell sense row",
+      "notes": "1.51 V at a 4.2 V cell, 2.7 uA, only while the camera is on."
+    },
+    {
+      "ref": "R114",
+      "value": "560k",
+      "mpn": "RC0402FR-07560KL",
+      "manufacturer": "Yageo",
+      "description": "Cell-sense divider, bottom",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "CELL_SENSE",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "GND",
+          "type": "passive"
+        }
+      ],
+      "near": "U201.31",
+      "source": "docs/custom-pcb/p4-hardware-questions.md \"Also to carry into the schematic\" (Cell sense) and the pin table, Cell sense row"
+    },
+    {
+      "ref": "C110",
+      "value": "10nF",
+      "mpn": "CC0402KRX7R9BB103",
+      "manufacturer": "Yageo",
+      "description": "Cell-sense filter at the ADC pin, 50 V X7R",
+      "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "CELL_SENSE",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "GND",
+          "type": "passive"
+        }
+      ],
+      "near": "U201.31",
+      "source": "docs/custom-pcb/p4-hardware-questions.md \"Also to carry into the schematic\" (Cell sense) and the pin table, Cell sense row",
+      "notes": "At module pad 31 (GPIO22), with R113 and R114."
+    },
+    {
+      "ref": "TP101",
+      "value": "VLATCH",
+      "mpn": "",
+      "manufacturer": "",
+      "description": "Test pad: the latched node",
+      "footprint": "TestPoint:TestPoint_Pad_D1.0mm",
+      "fit": false,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "VLATCH",
+          "type": "passive"
+        }
+      ],
+      "near": "Q101.3",
+      "source": "docs/custom-pcb/p4-hardware-questions.md question 3 (\"Test pads\") and \"Also to carry into the schematic\" (Test pads)",
+      "notes": "Bare pad: nothing to fit."
+    },
+    {
+      "ref": "TP102",
+      "value": "3V3",
+      "mpn": "",
+      "manufacturer": "",
+      "description": "Test pad: 3.3 V",
+      "footprint": "TestPoint:TestPoint_Pad_D1.0mm",
+      "fit": false,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "3V3",
+          "type": "passive"
+        }
+      ],
+      "near": "C106.1",
+      "source": "docs/custom-pcb/p4-hardware-questions.md question 3 (\"Test pads\") and \"Also to carry into the schematic\" (Test pads)",
+      "notes": "Bare pad: nothing to fit."
+    },
+    {
+      "ref": "TP103",
+      "value": "HOLD",
+      "mpn": "",
+      "manufacturer": "",
+      "description": "Test pad: HOLD at the HOLD FET gate",
+      "footprint": "TestPoint:TestPoint_Pad_D1.0mm",
+      "fit": false,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "HOLD",
+          "type": "passive"
+        }
+      ],
+      "near": "Q102.1",
+      "source": "docs/custom-pcb/p4-hardware-questions.md question 3 (\"Test pads\") and \"Also to carry into the schematic\" (Test pads)",
+      "notes": "Bare pad: nothing to fit."
+    },
+    {
+      "ref": "TP104",
+      "value": "GATE",
+      "mpn": "",
+      "manufacturer": "",
+      "description": "Test pad: latch P-FET gate. Mark \"x10 probe only\"",
+      "footprint": "TestPoint:TestPoint_Pad_D1.0mm",
+      "fit": false,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "LATCH_GATE",
+          "type": "passive"
+        }
+      ],
+      "near": "Q101.1",
+      "source": "docs/custom-pcb/p4-hardware-questions.md question 3 (\"Test pads\") and \"Also to carry into the schematic\" (Test pads)",
+      "notes": "Bare pad. The board needs the text \"x10 probe only\" beside it: a 1 megohm probe can turn the FET on."
+    },
+    {
+      "ref": "TP105",
+      "value": "FORCE_ON",
+      "mpn": "",
+      "manufacturer": "",
+      "description": "Test pad: force-on, at the HOLD FET drain. Ground it to hold power on",
+      "footprint": "TestPoint:TestPoint_Pad_D1.0mm",
+      "fit": false,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "FORCE_ON",
+          "type": "passive"
+        }
+      ],
+      "near": "Q102.3",
+      "source": "docs/custom-pcb/p4-hardware-questions.md question 3 (\"Test pads\") and \"Also to carry into the schematic\" (Test pads)",
+      "notes": "Bare pad. Grounding it holds the latch on through R103, for bring-up with no firmware."
+    },
+    {
+      "ref": "TP106",
+      "value": "TRIG",
+      "mpn": "",
+      "manufacturer": "",
+      "description": "Test pad: top of the trigger capacitor, at the switch common",
+      "footprint": "TestPoint:TestPoint_Pad_D1.0mm",
+      "fit": false,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "SHUTTER_COM",
+          "type": "passive"
+        }
+      ],
+      "near": "SW101.1",
+      "source": "docs/custom-pcb/p4-hardware-questions.md question 3 (\"Test pads\") and \"Also to carry into the schematic\" (Test pads)",
+      "notes": "Bare pad. It is also the reserved shutter-state pad: if ever used, sense it through 4.7 megohm or more."
+    },
+    {
+      "ref": "TP107",
+      "value": "GND",
+      "mpn": "",
+      "manufacturer": "",
+      "description": "Test pad: ground, beside the latch test pads",
+      "footprint": "TestPoint:TestPoint_Pad_D1.0mm",
+      "fit": false,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "GND",
+          "type": "passive"
+        }
+      ],
+      "near": "TP101.1",
+      "source": "docs/custom-pcb/p4-hardware-questions.md question 3 (\"Test pads\") and \"Also to carry into the schematic\" (Test pads)",
+      "notes": "Bare pad: nothing to fit."
+    },
+    {
+      "ref": "U103",
+      "value": "TPS62825 (not fitted)",
+      "mpn": "TPS62825DMQR",
+      "manufacturer": "Texas Instruments",
+      "description": "Unfitted alternate 3.3 V buck regulator, VLATCH to 3V3",
+      "footprint": "GXB:TI_DMQ0006A_VSON-HR-6_1.5x1.5mm_P0.5mm",
+      "fit": false,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "EN",
+          "net": "VLATCH",
+          "type": "input"
+        },
+        {
+          "pad": "2",
+          "name": "PG",
+          "net": null,
+          "type": "no_connect"
+        },
+        {
+          "pad": "3",
+          "name": "FB",
+          "net": "REG_ALT_FB",
+          "type": "input"
+        },
+        {
+          "pad": "4",
+          "name": "GND",
+          "net": "GND",
+          "type": "power_in"
+        },
+        {
+          "pad": "5",
+          "name": "SW",
+          "net": "REG_ALT_SW",
+          "type": "passive"
+        },
+        {
+          "pad": "6",
+          "name": "VIN",
+          "net": "VLATCH",
+          "type": "power_in"
+        }
+      ],
+      "near": null,
+      "source": "docs/custom-pcb/p4-hardware-questions.md \"Counts and the fallback kit\" (\"TPS62825DMQR: not fitted. It is the alternate 3.3 V regulator, on its own footprint\"); datasheets/power/TI_TPS6282x_TPS62825_datasheet.pdf (SLVSEF9I) p.3 (Figure 5-1, a bottom view, and Table 5-1), p.5 (thresholds, feedback 0.6 V, output discharge), PDF pp.32-34 (package DMQ0006A, land pattern, stencil); footprint by tools/build_tps62825_footprint.py",
+      "notes": "Its own island: own coil, capacitors and feedback divider. It shares only VLATCH, 3V3 and GND with U101, and touches neither REG_FB nor REG_EN, so empty it cannot affect U101. Never fit both regulators: to use this one, leave U101 and L101 off. EN is tied to its input (starts with the latch; lock-out 2.2 V). It only steps down: the rail follows the cell below about 3.4 V. It discharges its output when disabled. Place it beside U101 but never between U101 and its capacitors C104 to C106."
+    },
+    {
+      "ref": "L102",
+      "value": "0.47uH (not fitted)",
+      "mpn": "DFE201610E-R47M=P2",
+      "manufacturer": "Murata",
+      "description": "Unfitted coil of the alternate regulator",
+      "footprint": "Inductor_SMD:L_Murata_DFE201610P",
+      "fit": false,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "REG_ALT_SW",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "3V3",
+          "type": "passive"
+        }
+      ],
+      "near": "U103.5",
+      "source": "docs/custom-pcb/p4-hardware-questions.md \"Counts and the fallback kit\" (\"TPS62825DMQR: not fitted. It is the alternate 3.3 V regulator, on its own footprint\"); datasheets/power/TI_TPS6282x_TPS62825_datasheet.pdf (SLVSEF9I) typical application (0.47 uH); Murata DFE201610E data sheet, fetched from murata.com on November 30, 2026 (not stored): recommended pattern 2.0 mm over the pads, 0.9 mm gap, 1.6 mm wide, the same as KiCad's L_Murata_DFE201610P (two 0.55 x 1.6 mm pads at +/-0.725 mm)"
+    },
+    {
+      "ref": "C111",
+      "value": "10uF (not fitted)",
+      "mpn": "GRM188R61A106KE69J",
+      "manufacturer": "Murata",
+      "description": "Unfitted input capacitor of the alternate regulator",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "fit": false,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "VLATCH",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "GND",
+          "type": "passive"
+        }
+      ],
+      "near": "U103.6",
+      "source": "docs/custom-pcb/p4-hardware-questions.md \"Counts and the fallback kit\" (\"TPS62825DMQR: not fitted. It is the alternate 3.3 V regulator, on its own footprint\"); datasheets/power/TI_TPS6282x_TPS62825_datasheet.pdf (SLVSEF9I) typical application (4.7 uF input)",
+      "notes": "If the alternate is built, fit this and only one of C104 and C105, to keep 20 uF on the latched node."
+    },
+    {
+      "ref": "C112",
+      "value": "10uF (not fitted)",
+      "mpn": "GRM188R61A106KE69J",
+      "manufacturer": "Murata",
+      "description": "Unfitted output capacitor of the alternate regulator",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "fit": false,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "3V3",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "GND",
+          "type": "passive"
+        }
+      ],
+      "near": "L102.2",
+      "source": "docs/custom-pcb/p4-hardware-questions.md \"Counts and the fallback kit\" (\"TPS62825DMQR: not fitted. It is the alternate 3.3 V regulator, on its own footprint\"); datasheets/power/TI_TPS6282x_TPS62825_datasheet.pdf (SLVSEF9I) typical application (2 x 10 uF output)"
+    },
+    {
+      "ref": "C113",
+      "value": "10uF (not fitted)",
+      "mpn": "GRM188R61A106KE69J",
+      "manufacturer": "Murata",
+      "description": "Unfitted output capacitor of the alternate regulator",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "fit": false,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "3V3",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "GND",
+          "type": "passive"
+        }
+      ],
+      "near": "L102.2",
+      "source": "docs/custom-pcb/p4-hardware-questions.md \"Counts and the fallback kit\" (\"TPS62825DMQR: not fitted. It is the alternate 3.3 V regulator, on its own footprint\"); datasheets/power/TI_TPS6282x_TPS62825_datasheet.pdf (SLVSEF9I) typical application (2 x 10 uF output)"
+    },
+    {
+      "ref": "R115",
+      "value": "453k",
+      "mpn": "RC0402FR-07453KL",
+      "manufacturer": "Yageo",
+      "description": "Unfitted feedback divider of the alternate regulator, top",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "fit": false,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "3V3",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "REG_ALT_FB",
+          "type": "passive"
+        }
+      ],
+      "near": "U103.3",
+      "source": "docs/custom-pcb/p4-hardware-questions.md \"Counts and the fallback kit\" (\"TPS62825DMQR: not fitted. It is the alternate 3.3 V regulator, on its own footprint\"); datasheets/power/TI_TPS6282x_TPS62825_datasheet.pdf (SLVSEF9I) section 8.2.2.2 (feedback 0.6 V, bottom resistor 100 kohm at most)",
+      "notes": "0.6 V x (1 + 453/100) = 3.32 V. Value worked out by me; the part number is formed from Yageo's code and not looked up. An open R116 puts the cell voltage on the rail: meter it before the module is fitted."
+    },
+    {
+      "ref": "R116",
+      "value": "100k",
+      "mpn": "RC0402FR-07100KL",
+      "manufacturer": "Yageo",
+      "description": "Unfitted feedback divider of the alternate regulator, bottom",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "fit": false,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "REG_ALT_FB",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "GND",
+          "type": "passive"
+        }
+      ],
+      "near": "U103.3",
+      "source": "docs/custom-pcb/p4-hardware-questions.md \"Counts and the fallback kit\" (\"TPS62825DMQR: not fitted. It is the alternate 3.3 V regulator, on its own footprint\"); datasheets/power/TI_TPS6282x_TPS62825_datasheet.pdf (SLVSEF9I) section 8.2.2.2"
+    },
+    {
+      "ref": "C114",
+      "value": "120pF (not fitted)",
+      "mpn": "GRM1555C1H121JA01D",
+      "manufacturer": "Murata",
+      "description": "Unfitted feed-forward capacitor of the alternate regulator, C0G",
+      "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "fit": false,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "3V3",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "REG_ALT_FB",
+          "type": "passive"
+        }
+      ],
+      "near": "U103.3",
+      "source": "docs/custom-pcb/p4-hardware-questions.md \"Counts and the fallback kit\" (\"TPS62825DMQR: not fitted. It is the alternate 3.3 V regulator, on its own footprint\"); datasheets/power/TI_TPS6282x_TPS62825_datasheet.pdf (SLVSEF9I) section 8.2.2.2 (120 pF with 100 kohm); part number from docs/custom-pcb/beta-parts-list.md (fallback kit)"
+    }
+  ],
+  "nets": [
+    {
+      "name": "GND",
+      "class": "power",
+      "description": "ground"
+    },
+    {
+      "name": "VCELL",
+      "class": "power",
+      "description": "the raw cell, ahead of the latch. In this block only: cell + pad, charge + pad, the unfitted TVS, the latch FET source, R101 and C101. About 1 A peak from J101 to Q101"
+    },
+    {
+      "name": "VLATCH",
+      "class": "power",
+      "description": "the latched node: cell voltage after the latch FET. Feeds the regulator, both dividers and the unfitted alternate regulator. About 1 A peak from Q101 to U101"
+    },
+    {
+      "name": "3V3",
+      "class": "power",
+      "description": "the 3.3 V rail, made by U101. 0.75 A peak"
+    },
+    {
+      "name": "LATCH_GATE",
+      "class": "signal",
+      "description": "local: latch P-FET gate. High impedance (47 k to the cell): keep it short and away from the coil"
+    },
+    {
+      "name": "FORCE_ON",
+      "class": "signal",
+      "description": "local: HOLD FET drain and the force-on pad; reaches the gate through R103. At cell voltage while the camera is off"
+    },
+    {
+      "name": "HOLD",
+      "class": "signal",
+      "description": "local: HOLD FET gate, after the series position"
+    },
+    {
+      "name": "HOLD_M",
+      "class": "signal",
+      "description": "module pad 55 (GPIO28), to the series position R106"
+    },
+    {
+      "name": "SHUTTER_COM",
+      "class": "signal",
+      "description": "local: switch common and the top of the trigger capacitor"
+    },
+    {
+      "name": "SHUTTER_NO",
+      "class": "signal",
+      "description": "local: switch NO contact, to the gate through R102"
+    },
+    {
+      "name": "SHUTTER_NC",
+      "class": "signal",
+      "description": "local: switch NC contact, to ground through R104"
+    },
+    {
+      "name": "REG_EN",
+      "class": "signal",
+      "description": "local: regulator enable, middle of the 1 M over 750 k divider. High impedance: keep it short"
+    },
+    {
+      "name": "REG_FB",
+      "class": "signal",
+      "description": "local: regulator feedback, middle of the 560 k over 100 k divider. High impedance: keep it short and away from REG_L1 and REG_L2"
+    },
+    {
+      "name": "REG_L1",
+      "class": "power",
+      "description": "local: switch node, coil to U101 pin 9. Up to 5 A peaks: short and wide, on the front only, no via"
+    },
+    {
+      "name": "REG_L2",
+      "class": "power",
+      "description": "local: switch node, coil to U101 pin 7. Up to 5 A peaks: short and wide, on the front only, no via"
+    },
+    {
+      "name": "REG_PG",
+      "class": "signal",
+      "description": "the regulator's power-good, open drain. Goes nowhere unless the unfitted link LK101 is fitted"
+    },
+    {
+      "name": "EN",
+      "class": "signal",
+      "description": "module pad 87 (enable). Driven by the supervisor U102, pulled up by R112, with C108"
+    },
+    {
+      "name": "CELL_SENSE",
+      "class": "signal",
+      "description": "module pad 31 (GPIO22, ADC): cell voltage x 0.359, 1.51 V at 4.2 V"
+    },
+    {
+      "name": "REG_ALT_SW",
+      "class": "power",
+      "description": "local: switch node of the unfitted alternate regulator"
+    },
+    {
+      "name": "REG_ALT_FB",
+      "class": "signal",
+      "description": "local: feedback node of the unfitted alternate regulator"
+    }
+  ],
+  "assumptions": [
+    "The latch is the network of the frozen parts list with the present values (47 k, 10 uF, 220 nF), as the owner decided on November 29. docs/power/pmos-latch-2026-09-05.md is an older two-FET proposal for coin cells and was not used for the connections.",
+    "Switch pads are 1 COM, 2 NO, 3 NC, as the footprint says; this is read from Omron's drawings and not yet confirmed with a meter.",
+    "The HOLD series position R106 is fitted with 1 k; the documents allow 0 ohm or 1 k.",
+    "The supervisor U102 is fitted (owner, November 30) and is a TPS3840DL29DBVR, chosen here from TI's datasheet, with the 100 nF supply capacitor TI recommends (C115). The 100 nF on EN is fitted and the 1 uF is not, as the document's default.",
+    "MODE is tied to ground (automatic power save), the datasheet's setting for light-load efficiency; the documents do not name a setting.",
+    "The document's two 22 uF output capacitors are C201 and C202 in the module block, at pads 85 and 86. This block adds one more 22 uF (C106) at the regulator's output pin, because TI wants the output capacitor at the regulator and one 22 uF is TI's figure for 3.3 V. The rail then carries three.",
+    "The module block carries no pull-up and no capacitor on EN (checked in module.json on November 30): R112, C108 and the unfitted C109 here are the only ones. The pad 87 test pad is TP201 in the module block.",
+    "Nothing in this block except C104 and C105 adds capacitance to the latched node, so it carries the 20 uF the latch timing assumed.",
+    "The charge + pad J103 is the raw-cell test pad, as question 3 says, so no further pad is added ahead of the latch. The trigger-capacitor pad TP106 is also the reserved shutter-state pad.",
+    "Bare pads (test pads, charge pads, the cell - pad) are written with \"fit\": false because nothing is fitted on them. The cell is listed once, at J101.",
+    "Pad sizes are my choice: 3.0 mm square for the cell wires (28 AWG), 2.5 mm square for the charge pads, 1.0 mm round test pads.",
+    "The alternate regulator TPS62825DMQR is included as an unfitted island (U103, L102, C111 to C114, R115, R116) with its own coil, capacitors and feedback nodes. Empty, it adds only bare pads to VLATCH, 3V3 and GND.",
+    "The switch-node nets REG_L1, REG_L2 and REG_ALT_SW are given class \"power\" only so that they get wide tracks; they are not supplies and get no pour.",
+    "KiCad's L_Murata_DFE201610P footprint is used for the DFE201610E coil: Murata's recommended pattern for the E series is the same.",
+    "The TVS footprint is SOD-523 with TI's TPD1E10B06DYAR as the suggested part; the documents choose none."
+  ],
+  "open": [
+    "Placement near the module: U101 beside pads 85 and 86 (its \"near\" is U201.85), U102 with R112 and C108 beside pad 87, R113, R114 and C110 beside pad 31. If U101 ends up touching C201 and C202, C106 can be left off.",
+    "Feeding 3.3 V into the rail with no cell (the programming fixture) is not covered by the regulator's datasheet. Measure the current and the voltage on the latched node before the module is fitted, as question 6 asks.",
+    "The kit coil saturates at 4.8 A and the regulator's current limit can reach 5.75 A. In normal use the coil peak is about 1.3 A (datasheet equation 2 at 0.75 A out and 2.7 V in), so this matters only in a limit event. The optional DFE201612E-R47M=P2 fits the same pads.",
+    "MODE is fixed at power save. Whether its burst ripple on 3.3 V shows in the image is unmeasured; forced PWM would need pin 2 lifted to VLATCH.",
+    "Four fetched datasheets are not stored in the repository: TI TPS3840 (SNVSB03E), TI TPD1E10B06 (SLLSEB1G), Murata DFE201610E and DFE201612E. Store them with the others.",
+    "The two TI no-lead footprints leave a 0.15 mm solder-mask web between pads. Check it against the fabricator's minimum for matte black.",
+    "The alternate regulator: R115 (453 k) is on no parts list; it was never built or simulated at 3.3 V; if it is fitted, U101 and L101 must be left off.",
+    "The text \"x10 probe only\" at TP104 has to be drawn by the board script.",
+    "No link is provided from the shutter-state pad TP106 to a spare module pin: no shared net exists for it. A wire and a 4.7 megohm resistor would do it on the bench.",
+    "The regulator's power-good cannot be read while LK101 is open, because it has no pull-up; the supervisor's output on EN takes its place in the first power check."
+  ]
+}
