@@ -89,7 +89,10 @@ TARGETS = {  # tag: (assets folder, sector hashes, prefix hash recovery reports 
     "quarter-second-2026-11-29": ("firmware-quarter-second", (
         "e67ac451164dffa9fbaf01a8cd38746c6f0fdf5aff806d4b6e9f104de1bc2f7d",
         "0c83f1f8bc2ad3d571f8172b0194f1c1f499a5bd10a793a0416b29e324835c0d",
-    ), "c2391f0210cf49fc671f984c7b25e03a6e1947b14e34df74f75ad502f81a03ef"),
+    ), "c2391f0210cf49fc671f984c7b25e03a6e1947b14e34df74f75ad502f81a03ef"),    "blink-good-2026-11-30": ("firmware-blink-good", (
+        "791ac5e76404de5d6035b7b9c16c1af452970d25c85f0ab217437d8471333a57",
+        "d5e55489dfd3774b27fd8e65eb777ea74d55981d87ec06d471b3a73e7719ad5c",
+    ), "16c249677cec8703aff4872380868ea6d5962348392dd695e0b391ba973af8c0"),
 }
 TAG = "knobs-2026-11-14-r2"
 FIRMWARE, TARGET_HASHES, TARGET_PREFIX = TARGETS[TAG]

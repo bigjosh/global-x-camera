@@ -18,7 +18,7 @@ fixed-settings package.
 **Canonical controls:** the combined package
 samples exposure on A1 (A0 LOW/A2 HIGH) and ASA on A5 (A4 HIGH/GND) only after
 VBUS is confirmed absent. Both excitation outputs turn off immediately after
-the bounded ADC batch. CCW increases exposure continuously from 1 ms to 500 ms
+the bounded ADC batch. CCW increases exposure continuously and logarithmically from 39 µs to 240 ms
 and selects provisional ASA 100/200/400/800, corresponding to analog gain
 1/2/4/8x. ASA labels are not a calibrated ISO sensitivity. The measured electrical
 polarities are opposite; the mapper inverts exposure and leaves ASA positive.
@@ -95,7 +95,7 @@ and before sensor START. USB-present or uncertain-VBUS boots do not sample.
 
 | Knob | Wiring | Selected behavior |
 |---|---|---|
-| Exposure | A0/PF5 LOW, A1 wiper → buffered PA9/ADC1 input 10, A2/PF6 HIGH | Continuous logarithmic 1/1000–1/2 second; longer counterclockwise |
+| Exposure | A0/PF5 LOW, A1 wiper → buffered PA9/ADC1 input 10, A2/PF6 HIGH | Continuous logarithmic (equal stops per wiper travel) 39 µs–240 ms; longer counterclockwise |
 | ASA | A4/PC12 HIGH, A5 wiper → buffered PG15/ADC1 input 7, low end GND | Four sectors: provisional ASA 100/200/400/800 → analog gain 1×/2×/4×/8×; higher counterclockwise |
 
 The ADC reads the low and high references as well as both wipers. Exposure

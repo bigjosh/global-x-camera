@@ -23,7 +23,8 @@ int capture_controls_map(capture_controls_t *p) {
  if(p->adc_low>128U || p->exposure_high>4095U || p->asa_high>4095U ||
     p->exposure_high<p->adc_low+3000U || p->asa_high<p->adc_low+3000U ||
     p->exposure_raw>4095U || p->asa_raw>4095U)return -1;
- p->exposure_q16=65535U-normalize(p->exposure_raw,p->adc_low,p->exposure_high);
+ const uint32_t end=(p->exposure_high-p->adc_low)/50U; /* last 2% at each stop pins the end value: the slow stop reads 0.5-0.9% (2026-11-25, 2026-11-30) */
+ p->exposure_q16=65535U-normalize(p->exposure_raw,p->adc_low+end,p->exposure_high-end);
  p->asa_q16=normalize(p->asa_raw,p->adc_low,p->asa_high);
  p->requested_us=capture_controls_exposure(p->exposure_q16);
  p->line_length=1280U; /* 500 ms plus conservative2000-line reserve fits16 bits. */

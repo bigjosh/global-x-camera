@@ -493,3 +493,29 @@ same date). Sector0 `e67ac451…`, sector1 `0c83f1f8…`, stage1 prefix 7160 byt
 read back identical, neighbouring flash unchanged, UART recovery passed. Log and
 backup of `led-mix-2026-11-29`: `~/global-x-camera-installs/20261129-223614-976851`.
 No photo taken yet; the first check is a knob-maximum (240 ms) shot that saves.
+
+## 2026-11-30  blink-good-2026-11-30
+
+quarter-second plus: one fast green+blue blink means a good exposure, then
+one extra green per clipped grade and one extra blue per black grade; and the
+exposure knob's last 2 % of travel at each stop pinned to 240 ms / 39 µs. Pinned in `camera_install.py`, `camera_recovery.py`
+and `profiles.json`; offline `--check` passes. Not yet on hardware.
+Installed 2026-11-30 20:42: both sections read back exact, UART recovery
+still accepted. Previous image backup: `~/global-x-camera-installs/20261130-204243-561161`.
+
+## 2026-11-30  blink-good rolled back: it could not start USB
+
+`blink-good-2026-11-30` took photos but never enumerated on USB (selector
+error 0xE003: the USB app load ran past its 100 ms limit; details in
+`firmware/usb-ptp/NOTES.md`). Rolled back to `quarter-second-2026-11-29` at
+21:18, read back exact; USB works and the 11 photos taken on blink-good were
+imported. Do not install `blink-good-2026-11-30` as built. Backup of the
+blink-good image: `~/global-x-camera-installs/20261130-211856-597026`.
+
+## 2026-11-30  blink-good rebuilt with the 400 ms loader limit and installed
+
+Same target name, new hashes (sector0 791ac5e7…, sector1 d5e55489…, prefix
+16c24967…). Installed 21:25, read back exact; USB app loads in 114 ms and the
+camera enumerates. This supersedes "do not install" above, which applied to
+the first build. Backup of the image it replaced (quarter-second):
+`~/global-x-camera-installs/20261130-212525-838267`.

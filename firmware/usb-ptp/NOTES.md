@@ -852,3 +852,100 @@ capture), installer target `asa-knob-2026-11-28`.
 ## 2026-11-29  240 ms saves on hardware
 
 The user reports that a knob-maximum shot on `quarter-second-2026-11-29` saved (240 ms; 30,150 coarse / 32,150 frame lines). This narrows the failure to frames between 32,150 lines (saves) and 35,016 lines (fails), consistent with the inferred ~32,768-line limit. The photo's `exposure_us`/`settings=applied` comment has not yet been read on the Mac.
+
+## 2026-11-30  S-curve exposure knob: the middle moves half as many stops
+
+The user found the middle of the knob too sensitive. The table is now
+`39*(240000/39)^f(x)` with `f(x)=0.5+0.5(x-0.5)+2(x-0.5)^3`: 0.5x the stops per
+unit of wiper travel at the centre, 1.5x at both ends, same 39 us / 240 ms
+endpoints. Chosen over a stronger curve because the ends of the pot are
+already compressed (about one seventh of rotation dead at each stop, 2026-11-25),
+so pushing more stops there would make them hard to set. The printed knob
+label is logarithmic and no longer matches.
+
+## 2026-11-30  Half-stop steps replace the S-curve
+
+Superseding the S-curve entry above, same day: the user asked for every knob
+step to be the same exposure change anywhere on the knob, a stop or half stop.
+The knob's live travel is now cut into 26 equal slices of `39*2^(k/2)` µs
+(39 µs to 225,912 µs), so the exposure only changes in half-stop jumps and
+each jump takes the same wiper travel. The top is 226 ms instead of 240 ms to
+keep every step exactly half a stop. Not done: hysteresis at slice edges;
+ADC noise of a few counts against about 148 counts per slice may flip between
+two neighbours if the knob is parked exactly on an edge. Physical rotation is
+still not uniform at the pot's two dead ends (2026-11-25), which firmware
+cannot fix.
+
+## 2026-11-30  Back to the plain logarithmic curve
+
+Superseding both entries above, same day: the user wants a smooth knob that
+changes exposure evenly everywhere, not detents. That is the plain log table
+`39*(240000/39)^(i/64)` already committed in e28833f2: every equal wiper
+movement is the same number of stops (about 0.2 stop per 1 % of travel). The
+middle feels fast because the pot's wiper is dead for about a seventh of the
+rotation at each stop (2026-11-25), so all 12.6 stops land in the remaining
+five sevenths; firmware cannot spread stops into travel where the voltage does
+not change. Fixes for that are physical: a pot with a longer electrical angle,
+or a gear/larger wheel.
+
+## 2026-11-30  Live exposure-knob sweep: even in stops, about 1-1.7 stops per hand step
+
+Debugger-only read on the running USB app (scratchpad `exposure_live.py`, not
+committed; adapted from `asa_live.py`: drives PF5 LOW / PF6 HIGH, ADC1 ch5/ch11
+references once, then ch10 wiper in continuous mode, ~1 sample/s). References
+steady: low 0-3, high 4063-4071. User's sweep from the slow stop in roughly
+equal hand steps, 20:39:18-20:40:33, held positions 0.9, 8.7, 19.5, 29.5,
+38.5, 46.8, 57.3, 68.3, 81.9, 95.0 % of span: steps of 7.8-13.6 %, i.e.
+1.0-1.7 stops each on the log map, slightly larger toward the fast end and
+with no extra sensitivity in the middle. Readings match the firmware's log
+curve. The slow stop reads 0.9 %, so the longest reachable exposure is
+about 222 ms, not 240 ms. The "sensitive middle" is the whole range being
+12.6 stops over a short turn, not a curve or taper defect.
+
+## 2026-11-30  Exposure knob ends pinned over the last 2 % of travel
+
+User's choice after the live sweep: keep the smooth log curve and range, but
+map the last 2 % of the wiper span at each end to the end value
+(`capture_controls_map.c`), so the slow stop (0.5-0.9 %) gives 240 ms and the
+fast stop gives 39 us. The curve between is 2 % steeper (12.6 stops over 96 %
+of the span).
+
+## 2026-11-30  blink-good would not start USB: the selector's USB load ran past its 100 ms limit
+
+After `blink-good-2026-11-30` was installed the camera took photos on battery
+but never enumerated. Read over ST-LINK hot-plug with the CPU parked:
+selector record `0x343F9000` = `USB1, 0xE003` (boot_read of the USB app
+failed); XSPI1 `AR=0x12000`, `DLR=35481`, `SR` busy with data waiting, no
+error flag; RAM at `0x34300000` matched `usb.bin` for the first 31,056 of
+35,482 bytes. So `boot_read` hit its 40,000,000-cycle limit mid-copy, not a
+CRC or flash fault. The installed sector 1 held the right USB app (CRC
+2625412926). A power cycle repeated it.
+
+Rolled back to `quarter-second-2026-11-29`: record reads `USB1, 4`, load done
+13.36M cycles after selector start (2.58M of that before the load), i.e. about
+27 ms for the same 35,482 bytes, and the camera enumerates. The two selectors
+have the identical read loop, 8 bytes further on in blink-good (the 2 % end
+pinning added 8 bytes to `capture_controls_map` ahead of it; loop at
+`0x342016ca` instead of `0x342016c2`). Caches are off there by design, so the
+loop's speed appears to depend on where it sits; why an 8-byte move costs about
+4x is not established. 2026-11-08 measured 36.9 ms for 34,462 bytes.
+**Constraint learned:** any change that moves code in the selector can break
+USB start, and neither the host tests nor the installer's checks catch it;
+after installing, read `0x343F9004` (4 = loaded) or see the camera enumerate.
+
+The 11 sweep photos taken on blink-good (GX_0001558-1568) confirm the end
+pinning: `knob_raw` 3 and 45 (1.0 %) both gave 240000 us, 3840-3841 gave 40 us
+(5 lines), all `settings=applied`; between, 12.4 % -> 93 ms, 33 % -> 14 ms,
+52 % -> 2.6 ms, 68 % -> 589 us, 89 % -> 88 us.
+
+## 2026-11-30  Loader limit raised to 400 ms; blink-good starts USB
+
+User's choice: `boot_read.h` limit 40M -> 160M cycles (hook and selector),
+keeping the knob end pinning. Reinstalled `blink-good-2026-11-30` (new
+hashes): selector record `USB1, 4`, load finished 48.27M cycles after selector
+start (2.56M before the load), i.e. 114 ms for the 35,482 bytes, and the
+camera enumerates. So this placement of the loop really is about 4x slower
+than quarter-second's 27 ms; the cause is still not established, and the new
+limit leaves 3.5x margin over the slow case. `test_boot_package` has one
+error (`test_usb_exporter_must_bind_current_ckn1_schema_and_reader`) that
+fails the same way without today's changes.

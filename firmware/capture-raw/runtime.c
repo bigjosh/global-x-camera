@@ -387,10 +387,10 @@ static void exposure_feedback(void)
     uint32_t bright,dark;
     exposure_check((const volatile uint8_t *)RAW_FRAME_ADDRESS,&bright,&dark);
     const uint32_t on=50U*400000U, off=100U*400000U;
-    const uint32_t steps=2U*(bright>dark?bright:dark);
+    const uint32_t steps=2U*(1U+(bright>dark?bright:dark)); /* first blink both colours = good; extra green per bright grade, blue per dark grade */
     for(uint32_t i=0;i<steps;i++) {
         const uint32_t n=i/2U;
-        const uint32_t lit=(i&1U)?0U:((n<bright?STATUS_LED_GREEN:0U)|(n<dark?STATUS_LED_BLUE:0U));
+        const uint32_t lit=(i&1U)?0U:((n<=bright?STATUS_LED_GREEN:0U)|(n<=dark?STATUS_LED_BLUE:0U));
         GPIOG->BSRR=(STATUS_LED_MASK&~lit)|(lit<<16U); /* active low, as status_led_set */
         const uint32_t cycles=i&1U?off:on;
         uint32_t start=DWT->CYCCNT,previous=start,stalled=0;

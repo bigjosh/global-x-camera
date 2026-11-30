@@ -158,6 +158,11 @@ APPROVED = {
         'prefix_bytes': 7160,
         'sector0_sha256': 'e67ac451164dffa9fbaf01a8cd38746c6f0fdf5aff806d4b6e9f104de1bc2f7d',
         'sector1_sha256': '0c83f1f8bc2ad3d571f8172b0194f1c1f499a5bd10a793a0416b29e324835c0d',
+    },    # quarter-second plus a green+blue blink for a good exposure.
+    '16c249677cec8703aff4872380868ea6d5962348392dd695e0b391ba973af8c0': {
+        'prefix_bytes': 7160,
+        'sector0_sha256': '791ac5e76404de5d6035b7b9c16c1af452970d25c85f0ab217437d8471333a57',
+        'sector1_sha256': 'd5e55489dfd3774b27fd8e65eb777ea74d55981d87ec06d471b3a73e7719ad5c',
     },
 }
 

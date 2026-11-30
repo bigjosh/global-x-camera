@@ -74,6 +74,9 @@ HALF_SECOND_SECTOR_SHA='feaa894b550d8285ee60d4f59d7788e4174b8d10f470108ddbcbe340
 # and no green light during the magic-slot save. Late text only.
 LED_MIX_PREFIX_SHA='b0f963e0a0374106d6a26c40c15dc598b2f2aa60dee875fcf056a59ec80af70f'
 LED_MIX_SECTOR_SHA='0d60d3b3d5144f904af7e34b055896326594028e44fcafa6db4da4e22cf56253'
+# 2026-11-30 led-mix plus one green+blue blink for a good exposure before the graded extra blinks. Late text only.
+BLINK_GOOD_PREFIX_SHA='5938f62ac30a4a28261af64bced8fcb498f4d92bffdd4b69ec48a9f6164a73be'
+BLINK_GOOD_SECTOR_SHA='2311139406e8c1c0280565caf639afabf2e80c6c73d6db3fe243698a2e91ea9d'
 PREFIX_BASE=0x34180400;PATCH_ADDRESS=0x34180E26;PATCH_OFFSET=PATCH_ADDRESS-PREFIX_BASE
 RESUME_ADDRESS=PATCH_ADDRESS+4;HOOK_BASE=0x34181E40;PREFIX_END=0x34182000
 DSB=bytes.fromhex('bff34f8f');SECTOR_BYTES=0x10000;CAPTURE_OFFSET=0x2000
@@ -170,6 +173,7 @@ def reference_identity(original,sector):
  if identity==(FAST_LED_PREFIX_SHA,FAST_LED_SECTOR_SHA):return 'pd12-knob-controls'
  if identity==(HALF_SECOND_PREFIX_SHA,HALF_SECOND_SECTOR_SHA):return 'pd12-knob-controls'
  if identity==(LED_MIX_PREFIX_SHA,LED_MIX_SECTOR_SHA):return 'pd12-knob-controls'
+ if identity==(BLINK_GOOD_PREFIX_SHA,BLINK_GOOD_SECTOR_SHA):return 'pd12-knob-controls'
  raise ValueError('Capture bytes differ from independently reviewed reference builds')
 
 def tool(name):

@@ -12,7 +12,10 @@ red flashes, shown once (five times before 2026-11-29), then turns all LEDs off 
 Standby. It applies to normal capture failures in the existing four-bit
 25 MHz startup profile. Successful capture shows red startup and blue
 acquisition, keeps the LED dark while saving (green before 2026-11-29), then
-shows any exposure blinks and enters LEDs-off Standby.
+shows the exposure blinks and enters LEDs-off Standby: one fast green+blue
+blink means a good exposure; each extra green blink is a step more clipped
+highlights, each extra blue blink a step more black (both together when the
+frame has both). Before 2026-11-30 a good exposure showed nothing.
 
 The option is explicit so historical firmware can still be rebuilt. The
 [canonical build commands](README.md#build-the-selected-profile-explicitly)
