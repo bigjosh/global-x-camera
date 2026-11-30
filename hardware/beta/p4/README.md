@@ -1,0 +1,145 @@
+# ESP32-P4 beta board: how the board package is built
+
+The board is generated, not drawn by hand. One description of the circuit feeds the schematic, the board and the checks, so they cannot drift apart. This file states the conventions every script and every circuit file follows. The design decisions themselves are in [p4-hardware-questions.md](../../../docs/custom-pcb/p4-hardware-questions.md) and the notes.
+
+Status: first automatic build, made on November 30 while the owner was away. Nothing has been checked against parts in hand. See [p4-board-report.md](../../../docs/custom-pcb/p4-board-report.md) once it exists.
+
+## Tools
+
+KiCad 10.0.8 (`kicad-cli`, and the `pcbnew` Python module with the system `python3`). File format versions are whatever KiCad 10.0.8 writes.
+
+## Files
+
+| Path | What it is |
+|---|---|
+| `hardware/beta/p4/circuit/<block>.json` | The circuit, one file per block. The source of truth for parts, values and connections. |
+| `hardware/beta/p4/placement.json` | Where each part sits. |
+| `hardware/beta/GXB.pretty/` | Custom footprints, each written by a `tools/build_*_footprint.py` script. |
+| `hardware/beta/p4/gxb.kicad_pro`, `gxb.kicad_sch`, `gxb.kicad_pcb` | The KiCad project, generated. |
+| `hardware/beta/p4/fab/` | Gerbers, drill files, position file, parts list. |
+| `tools/build_p4_schematic.py` | circuit files to schematic. |
+| `tools/build_p4_board.py` | circuit files, placement and mechanical data to an unrouted board. |
+| `tools/route_p4.py` | Routes the board. |
+| `tools/check_p4.py` | Compares the circuit files, the schematic's netlist and the board's nets; runs ERC and DRC. |
+
+## Blocks, reference designators
+
+Each block owns a range of reference numbers, so files written separately cannot collide.
+
+| Block file | Contents | References |
+|---|---|---|
+| `power.json` | cell pads, charge pads, latch (with the shutter switch), 3.3 V buck-boost, reset supervisor, cell sense | 100 to 199 |
+| `module.json` | the ESP32-P4 module, its decoupling, enable network, radio hold-off, programming pads, spare-pin pads | 200 to 299 |
+| `camera.json` | camera connector, the three sensor regulators, 12 MHz oscillator, camera bus parts | 300 to 399 |
+| `sd.json` | card socket, card power switch, pull-ups, series resistors, protection footprints | 400 to 499 |
+| `controls.json` | two dials, RGB LED, its three FETs and resistors | 500 to 599 |
+| `sensors.json` | RTC and its backup network, orientation sensor, their bus pull-ups | 600 to 699 |
+| `antenna.json` | matching network, printed antenna | 700 to 799 |
+
+Prefixes: `R`, `C`, `L`, `U` (ICs and the module), `Q`, `D`, `J` (connectors, cell pads, pogo pads), `SW`, `RV` (dials), `Y` (oscillator), `TP` (test pads), `AE` (antenna), `LK` (links), `FID`, `G` (logo). A test pad in block 300 is `TP301`, and so on.
+
+## Circuit file format
+
+```json
+{
+  "block": "power",
+  "parts": [
+    {
+      "ref": "U101",
+      "value": "TPS63802",
+      "mpn": "TPS63802DLAR",
+      "manufacturer": "Texas Instruments",
+      "description": "3.3 V buck-boost regulator",
+      "footprint": "Package_SON:Texas_S-PVSON-N10_ThermalVias",
+      "fit": true,
+      "pins": [
+        {"pad": "1", "name": "VIN", "net": "VLATCH", "type": "power_in"},
+        {"pad": "5", "name": "PG", "net": "REG_PG", "type": "open_collector"},
+        {"pad": "9", "name": "NC", "net": null, "type": "no_connect"}
+      ],
+      "near": "U101.1",
+      "source": "datasheets/power/TI_TPS63802_datasheet.pdf p.4 (pin table)",
+      "notes": "anything a reader must know"
+    }
+  ],
+  "nets": [
+    {"name": "VLATCH", "class": "power", "description": "the latched node: cell voltage after the latch FET"}
+  ],
+  "assumptions": ["each thing taken on trust, one per line"],
+  "open": ["each thing that could not be settled"]
+}
+```
+
+Rules:
+
+- `footprint` is `Library:Name`. A standard KiCad name must exist under `/usr/share/kicad/footprints/<Library>.pretty/<Name>.kicad_mod`. A custom one is `GXB:<Name>` and must exist in `hardware/beta/GXB.pretty`.
+- `pins` lists every pad of the footprint exactly once, by the pad's name in the footprint file. Pads that share a name (for example several ground pads all named `G`, or a thermal pad's paste segments) are listed once. A pad that connects to nothing has `"net": null` and type `no_connect`.
+- `type` is one of `power_in`, `power_out`, `input`, `output`, `bidirectional`, `passive`, `open_collector`, `no_connect`. Exactly one pin on each supply net is `power_out` (the regulator output, or the cell pad for the raw cell); passives are `passive`.
+- `fit: false` marks a footprint that is on the board but gets no part (an unfitted option). It is still wired.
+- `near` says which pad the part should sit beside, as `REF.pad`; placement uses it. Give it for every passive.
+- `source` names the page the pin numbers or the value came from. Pin numbers are never from memory: they are read from a stored datasheet or a fetched manufacturer document, and the page is cited.
+- Two-pad parts use pads `1` and `2`.
+- Net names are upper case with underscores. A net that stays inside one block may have any name that begins with the block's name or is plainly local (for example `REG_FB`, `LATCH_GATE`). Nets that cross blocks use exactly the names below.
+- `class` is one of `power` (supply and ground), `signal`, `diff100` (the CSI pairs: the two nets of a pair end in `_P` and `_N`), `rf50` (the antenna feed).
+
+## Net names that cross blocks
+
+Supplies: `GND`, `VCELL` (the raw cell, ahead of the latch), `VLATCH` (the latched node), `3V3`, `VO4` (module pad 66, the 1.8 V camera pull-up supply), `VSD` (the switched card rail), `CAM_2V8`, `CAM_1V8`, `CAM_1V2`.
+
+Module pads (the module block wires the pad; the block that uses the signal wires the rest):
+
+| Pad | Net | Used by |
+|---|---|---|
+| 41, 42 | `CSI_D0_N`, `CSI_D0_P` | camera |
+| 43, 44 | `CSI_CK_P`, `CSI_CK_N` | camera |
+| 45, 46 | `CSI_D1_N`, `CSI_D1_P` | camera |
+| 73, 74 | `CAM_SCL`, `CAM_SDA` | camera (2.2 k pull-ups to `VO4`) |
+| 75 | `CAM_XSHUT_M` | camera (1 k series to `CAM_XSHUT` at the connector) |
+| 76 | `CAM_STROBE_M` | camera (1 k series to `CAM_STROBE`) |
+| 66 | `VO4` | camera |
+| 23 to 28 | `SD_D1_M`, `SD_D0_M`, `SD_CLK_M`, `SD_CMD_M`, `SD_D3_M`, `SD_D2_M` | sd (series resistors to `SD_D1` and so on at the socket) |
+| 22 | `SD_CD` | sd |
+| 78 | `SD_PWR_EN` | sd |
+| 29 | `DIAL_EXP` | controls |
+| 30 | `DIAL_ASA` | controls |
+| 31 | `CELL_SENSE` | power |
+| 32 | `ADC_SPARE` | module (test pad) |
+| 19, 20 | `TP_GPIO4`, `TP_GPIO5` | module (test pads) |
+| 55 | `HOLD_M` | power (series position to `HOLD` at the HOLD FET's gate) |
+| 56, 57, 58 | `LED_R_GATE`, `LED_G_GATE`, `LED_B_GATE` | controls |
+| 59, 60 | `I2C_SCL`, `I2C_SDA` | sensors |
+| 54 | `IMU_INT1` | sensors |
+| 82 | `RADIO_EN` | module |
+| 64, 65 | `UART_TX_M`, `UART_RX_M` | module (1 k series to pads `UART_TX`, `UART_RX`) |
+| 62 | `BOOT` | module |
+| 87 | `EN` | module pad; the supervisor and its pull-up are in power |
+| 2 | `RF_OUT` | antenna |
+| 84, 85, 86 | `3V3` | module |
+| 1, 3, 15, 33, 40, 47, 52, 83 | `GND` | module |
+
+The pad numbers above come from the pin table in the hardware document, which was read from Waveshare's schematic image; the module block checks them again.
+
+Other shared nets: `REG_PG` (the regulator's power-good, in power), `SHUTTER` nets stay inside power.
+
+## Board coordinates
+
+- The board is 85.60 x 53.98 mm with 3.0 mm corner radii unless the control-cluster script says otherwise (it is the source: `tools/build_control_cluster_preview.py`).
+- Board coordinates are the FRONT view (the parts side, the way KiCad shows the board): origin at the board's top-left corner seen from the front, x to the right, y down, in millimetres. Every part is on the front.
+- The placement drawings and notes use the BACK view. Convert with `x_front = 85.60 - x_back`; y is the same.
+- In the KiCad file the board's top-left corner is at (60.0, 50.0) mm on the page. `placement.json` and all reports use board coordinates, not page coordinates.
+- Rotation is in degrees, counter-clockwise positive as seen from the front, as KiCad shows it.
+
+`placement.json`: `{"U101": {"x": 12.3, "y": 4.5, "rot": 90, "locked": false}, ...}`. `locked` marks parts whose position is fixed by the mechanical design.
+
+## Layers
+
+Four layers, 1.6 mm, matte black mask, ENIG.
+
+| Layer | Use |
+|---|---|
+| `F.Cu` | all parts, most signal tracks, ground fill in the gaps |
+| `In1.Cu` | solid ground plane, no tracks |
+| `In2.Cu` | 3.3 V pour, and signal tracks where the front cannot carry them |
+| `B.Cu` | one ground pour; no tracks if possible; any that are needed run the same direction; the logo's keep-out has no via |
+
+Design rules (PCBWay standard service, with margin): track and gap 0.15 mm minimum (0.127 mm only where a part's pads force it); signal tracks 0.15 to 0.2 mm; supply tracks 0.4 mm or more; vias 0.3 mm drill, 0.6 mm pad; copper to board edge 0.3 mm; no copper on any layer in the antenna keep-out.
