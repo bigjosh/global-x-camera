@@ -24,7 +24,7 @@ The search runs in a small C routine compiled on first use (gcc or cc); without 
 runs in Python, far slower. Both give the same routes.
 
 Run:  python3 tools/route_p4.py [--board hardware/beta/p4/gxb.kicad_pcb] [--out path] [--grid 0.05]
-      [--stages pairs,rf,fanout,power,signals] [--time-limit 900] [--restart] [--no-drc]
+      [--stages pairs,rf,fanout,power,signals] [--time-limit 600] [--restart] [--no-drc]
 
 By default the board is routed in place; a copy of the unrouted board is first saved beside it as
 gxb.unrouted.kicad_pcb, and the report is written beside it as gxb.route-report.json.
@@ -54,16 +54,16 @@ DEFAULT_BOARD = ROOT / 'hardware/beta/p4/gxb.kicad_pcb'
 # Costs, in units of 1/100 of a grid step on the front layer.
 STEP, DIAG = 100, 141
 BEND45, BEND90 = 150, 1500            # a right-angle bend is legal but two 45 degree bends are preferred
-INNER_COST, BACK_COST = 130, 200      # per cent of the front layer's step cost; the via cost is what keeps tracks in front
+INNER_COST, BACK_COST = 160, 250      # per cent of the front layer's step cost; the via cost is what keeps tracks in front
 PRUNE = 60                            # a point reached this much dearer than from another direction is not explored again
 VIA_MM = 3.0                          # a via costs as much as this length of front track
 NECK_COST = 60                        # extra per step at the necked-down width
-SOFT_MM = 4.0                         # pushing through a routed net costs about this much per crossing
+SOFT_MM = 10.0                        # pushing through a routed net costs about this much per crossing
 NEW_VIA_MM = 1.0                      # a pad shares a neighbour's plane via if that saves a via within this distance
-MAX_RIPS = 4                          # times a net may be ripped up before it becomes immovable
+MAX_RIPS = 3                          # times a net may be ripped up before it becomes immovable
 NECK_REACH = 1.5                      # mm from a pad within which a signal track may neck down
 FANOUT_REACH = (2.5, 5.0)             # search windows for a plane via beside a pad, mm
-HWEIGHT = 130                         # per cent: the search leans this hard toward its goal (100 is exact, slower)
+HWEIGHT = 150                         # per cent: the search leans this hard toward its goal (100 is exact, slower)
 MAX_EXPANSIONS = 8000000              # states one search may expand before it gives up
 PAIR_SKEW = 0.10                      # mm; pairs further apart than this get a bump on the short side
 
@@ -104,9 +104,9 @@ long route_astar(int W, int H, int L, const unsigned char *blk, const unsigned c
     for (l = 0; l < L; l++) if (lcost[l] > 0 && lcost[l] < minl) minl = lcost[l];
     hn = 0;
     for (i = 0; i < nsrc; i++) {
-        int sl = src[4 * i], sx = src[4 * i + 1], sy = src[4 * i + 2], sc = src[4 * i + 3];
+        int sl = src[5 * i], sx = src[5 * i + 1], sy = src[5 * i + 2], sc = src[5 * i + 3], sd = src[5 * i + 4];
         if (sx < x0 || sx > x1 || sy < y0 || sy > y1 || lcost[sl] <= 0) continue;
-        long s = ((sl * wh + (sy - y0)) * ww + (sx - x0)) * 9 + 8;
+        long s = ((sl * wh + (sy - y0)) * ww + (sx - x0)) * 9 + sd;
         if (sc < g[s]) { g[s] = sc; par[s] = 0x0F; hpush(sc, sc, s); }
     }
     while (hn > 0) {
@@ -233,9 +233,9 @@ def py_astar(W, H, L, blk, viab, hist, tcost, tdir, src, ax, ay, lcost, ldirs, v
     info = {'clipped': False}
     gb = {}
     g, par, heap = {}, {}, []
-    for sl, sx, sy, sc in src:
+    for sl, sx, sy, sc, sd in src:
         if x0 <= sx <= x1 and y0 <= sy <= y1 and lcost[sl] > 0:
-            s = (sl, sx, sy, 8)
+            s = (sl, sx, sy, sd)
             if sc < g.get(s, 1 << 60):
                 g[s] = sc
                 par[s] = None
@@ -451,11 +451,11 @@ class Poly:
 
 class Ob:
     """One obstacle: a shape on one copper layer, with its net and the clearance its own class asks for."""
-    __slots__ = ('shape', 'layer', 'net', 'clr', 'what', 'fixed', 'route', 'alive', 'open', 'ref')
+    __slots__ = ('shape', 'layer', 'net', 'clr', 'tclr', 'what', 'fixed', 'route', 'alive', 'ref')
 
-    def __init__(self, shape, layer, net, clr, what, fixed=True, route=None, ref=''):
-        self.shape, self.layer, self.net, self.clr, self.what = shape, layer, net, clr, what
-        self.fixed, self.route, self.alive, self.open, self.ref = fixed, route, True, False, ref
+    def __init__(self, shape, layer, net, clr, what, fixed=True, route=None, ref='', tclr=0.0):
+        self.shape, self.layer, self.net, self.clr, self.what = shape, layer, net, clr, what     # what: pad, track, via, drawing,
+        self.fixed, self.route, self.alive, self.ref, self.tclr = fixed, route, True, ref, tclr  # or mate (a pair partner's track)
 
 
 class Grid:
@@ -531,7 +531,7 @@ class Net:
         self.pads, self.obs, self.routes, self.fixed_cells = [], [], [], []
         self.parent = {}                 # union-find over pad indices and existing-track group ids
         self.rips, self.frozen, self.extra, self.plane = 0, False, 0.0, False
-        self.partner, self.stage, self.notes = None, 'signals', []
+        self.partner, self.stage, self.notes, self.tclr = None, 'signals', [], 0.0
 
     def find(self, a):
         p = self.parent
@@ -597,6 +597,12 @@ class Board:
         self.cu = [l for l in b.GetEnabledLayers().CuStack()]             # copper layer ids, front to back
         self.lname = {l: b.GetLayerName(l) for l in self.cu}
         self.rules = self.read_custom_rules()
+        self.hole_clr = max(self.hole_clr, self.rules['hole_clr'])
+        self.hole2hole = max(self.hole2hole, self.rules['hole2hole'])
+        try:
+            self.pro_bytes = self.path.with_suffix('.kicad_pro').read_bytes()
+        except OSError:
+            self.pro_bytes = None
         self.read_nets(ds)
         self.read_pads()
         self.read_outline()
@@ -607,21 +613,31 @@ class Board:
 
     # -- net classes
     def read_custom_rules(self):
-        """Layers on which the project's custom rules forbid tracks ('error') or only frown on them ('warning')."""
-        out = {}
+        """What the project's custom rules add: layers closed to tracks ('error') or only frowned on ('warning'),
+        a larger track-to-track clearance for a class, larger hole clearances."""
+        out = {'layers': {}, 'track_clr': {}, 'hole_clr': 0.0, 'hole2hole': 0.0}
         dru = self.path.with_suffix('.kicad_dru')
-        if dru.exists():
-            text = dru.read_text()
-            for m in re.finditer(r'\(rule\s+"([^"]*)"((?:[^()]|\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))*)\)', text):
-                body = m.group(2)
-                layer = re.search(r'\(layer\s+"?([\w.]+)"?\)', body)
-                if not layer or not re.search(r'\(constraint\s+disallow\s+[^)]*\btrack\b', body):
-                    continue
-                cond = re.search(r'\(condition\s+"([^"]*)"\)', body)
-                if cond and cond.group(1).strip() not in ("A.Type == 'Track'", "A.Type=='Track'"):
-                    continue
-                sev = re.search(r'\(severity\s+(\w+)\)', body)
-                out[layer.group(1)] = sev.group(1) if sev else 'error'
+        if not dru.exists():
+            return out
+        text = re.sub(r'^\s*#.*$', '', dru.read_text(), flags=re.M)
+        for m in re.finditer(r'\(rule\s+"?([^"\n]*?)"?\s*\n((?:.*\n)*?)(?=\(rule\s|\Z)', text + '\n'):
+            body = m.group(2)
+            cond = re.search(r'\(condition\s+"(.*)"\)', body)
+            cond = cond.group(1) if cond else ''
+            sev = re.search(r'\(severity\s+(\w+)\)', body)
+            layer = re.search(r'\(layer\s+"?([\w.]+)"?\)', body)
+            if layer and re.search(r'\(constraint\s+disallow\s+[^)]*\btrack\b', body) and cond.replace(' ', '') in ('', "A.Type=='Track'"):
+                out['layers'][layer.group(1)] = sev.group(1) if sev else 'error'
+            v = re.search(r'\(constraint\s+clearance\s+\(min\s+([\d.]+)mm\)', body)
+            cls = re.search(r"A\.NetClass\s*==\s*'([^']+)'", cond)
+            if v and cls and "B.Type == 'Track'" in cond and (not sev or sev.group(1) == 'error'):
+                out['track_clr'][cls.group(1)] = max(out['track_clr'].get(cls.group(1), 0.0), float(v.group(1)))
+            v = re.search(r'\(constraint\s+hole_clearance\s+\(min\s+([\d.]+)mm\)', body)
+            if v:
+                out['hole_clr'] = max(out['hole_clr'], float(v.group(1)))
+            v = re.search(r'\(constraint\s+hole_to_hole\s+\(min\s+([\d.]+)mm\)', body)
+            if v:
+                out['hole2hole'] = max(out['hole2hole'], float(v.group(1)))
         return out
 
     def read_nets(self, ds):
@@ -652,6 +668,7 @@ class Board:
                 vals[4], vals[5] = vals[0], max(vals[1], vals[5] if cls == 'Default' else vals[1])
             n = Net(code, name, cls, *vals)
             n.w = max(n.w, self.min_w)
+            n.tclr = self.rules['track_clr'].get(cls, 0.0)
             self.nets[code] = n
             self.by_name[name] = n
 
@@ -795,7 +812,8 @@ class Board:
                 self.existing.append((code, t.GetLayer(), s.x, s.y, e.x, e.y, t.GetWidth()))
             else:
                 s, e, w = t.GetStart(), t.GetEnd(), t.GetWidth()
-                self.obs.append(Ob(Seg(s.x / 1e6, s.y / 1e6, e.x / 1e6, e.y / 1e6, w / 2e6), t.GetLayer(), code, clr, 'track'))
+                self.obs.append(Ob(Seg(s.x / 1e6, s.y / 1e6, e.x / 1e6, e.y / 1e6, w / 2e6), t.GetLayer(), code, clr, 'track',
+                                   tclr=net.tclr if net else 0.0))
                 self.existing.append((code, t.GetLayer(), s.x, s.y, e.x, e.y, w))
         for d in self.graphics:
             for p in self.polys_of(d, d.GetLayer()):
@@ -813,7 +831,7 @@ class Board:
         self.rlayers, self.lcost, self.ldirs, self.last_resort = [front], [100], [0xFF], []
         for l in self.cu[1:-1]:
             zs = [z for z in self.zones if l in z['layers']]
-            rule = self.rules.get(self.lname[l])
+            rule = self.rules['layers'].get(self.lname[l])
             if rule == 'error' or (zs and all(z['net'] == ground for z in zs)):
                 continue                                    # a ground plane, or forbidden by a custom rule: no tracks
             self.rlayers.append(l)
@@ -821,7 +839,7 @@ class Board:
             self.ldirs.append(0xFF)
             if rule == 'warning':
                 self.last_resort.append(l)
-        if len(self.cu) > 1 and self.rules.get(self.lname[back]) != 'error':
+        if len(self.cu) > 1 and self.rules['layers'].get(self.lname[back]) != 'error':
             self.rlayers.append(back)
             self.lcost.append(BACK_COST)
             self.ldirs.append(0x11)                         # east and west only: straight horizontal runs
@@ -853,8 +871,8 @@ class Board:
 class Kind:
     """The maps for one track width (or one via size): where its centre may not be."""
 
-    def __init__(self, hw, clr, via, drill, L, H, W):
-        self.hw, self.clr, self.via, self.drill = hw, clr, via, drill
+    def __init__(self, hw, clr, via, drill, tclr, L, H, W):
+        self.hw, self.clr, self.via, self.drill, self.tclr = hw, clr, via, drill, tclr
         shape = (H, W) if via else (L, H, W)
         self.fixed = np.zeros(shape, dtype=np.uint8)        # count of immovable foreign objects too close
         self.route = np.zeros(shape, dtype=np.uint8)        # the same for nets that may still be ripped up
@@ -896,12 +914,12 @@ class Maps:
         self.plane_masks = {}
 
     # -- kinds
-    def kind(self, hw, clr, via=False, drill=0.0):
-        key = (round(hw * 2000), round(clr * 2000), via, round(drill * 2000))
+    def kind(self, hw, clr, via=False, drill=0.0, tclr=0.0):
+        key = (round(hw * 2000), round(clr * 2000), via, round(drill * 2000), round(tclr * 2000))
         K = self.kinds.get(key)
         if K is None:
             G, B = self.G, self.B
-            K = self.kinds[key] = Kind(hw, clr, via, drill, self.L, G.H, G.W)
+            K = self.kinds[key] = Kind(hw, clr, via, drill, tclr, self.L, G.H, G.W)
             planes = [K.static] if via else [K.static[k] for k in range(self.L)]
             for pl in planes:
                 pl |= self.outside
@@ -932,7 +950,25 @@ class Maps:
         return K
 
     def radius(self, K, o):
+        """How far the centre of a track (or via) of kind K must stay from the copper of obstacle o."""
+        if o.what == 'track' and not K.via:
+            return K.hw + max(K.clr, o.clr, K.tclr, o.tclr) + self.slack
+        if o.what == 'mate':                                 # the partner's track is placed exactly: no rounding to allow for
+            return K.hw + max(K.clr, o.clr) + 0.0005
         return K.hw + max(K.clr, o.clr) + self.slack
+
+    def retag(self, o, what, tclr):
+        """Change how an obstacle counts (a pair partner's track is not 'another track' while the pair is routed)."""
+        live = o.alive
+        if live:
+            for K in self.kinds.values():
+                if not self.is_open(o, K):
+                    self.stamp(K, o, -1)
+        o.what, o.tclr = what, tclr
+        if live:
+            for K in self.kinds.values():
+                if not self.is_open(o, K):
+                    self.stamp(K, o, 1)
 
     def stamp(self, K, o, delta):
         if K.via:
@@ -947,7 +983,7 @@ class Maps:
     def is_open(self, o, K):
         if self.opened is None or o.net != self.opened[0] or K not in self.opened[1]:
             return False
-        return o.what == 'track' if K.via else True          # a via still keeps off its own net's pads and vias
+        return o.what in ('track', 'mate') if K.via else True   # a via still keeps off its own net's pads and vias
 
     def add(self, o):
         self.obs.append(o)
@@ -984,7 +1020,7 @@ class Maps:
         kinds = set(k for k in kinds if k is not None)
         for o in net.obs:
             for K in kinds:
-                if o.what == 'track' or not K.via:
+                if o.what in ('track', 'mate') or not K.via:
                     self.stamp(K, o, -1)
         self.opened = (net.code, kinds)
 
@@ -993,7 +1029,7 @@ class Maps:
         self.opened = None
         for o in self.B.nets[code].obs:
             for K in kinds:
-                if o.what == 'track' or not K.via:
+                if o.what in ('track', 'mate') or not K.via:
                     self.stamp(K, o, 1)
 
     # -- maps for one search
@@ -1079,7 +1115,8 @@ class Maps:
     # -- the search
     def search(self, src, aim, win, lcost, ldirs, via_cost, soft=False, stride=1, bend45=BEND45, bend90=BEND90,
                max_exp=4000000, hweight=100, use_tdir=True):
-        """Run the search inside the window. src is a list of (layer index, i, j, cost); targets are in self.tcost.
+        """Run the search inside the window. src is a list of (layer index, i, j, cost) or (layer index, i, j, cost,
+        starting direction); targets are in self.tcost.
 
         Returns the path as a list of (layer index, i, j) from source to target, or None. The step from one grid
         point to the next is legal when both ends are: self.slack covers what a diagonal step can lose.
@@ -1089,6 +1126,7 @@ class Maps:
         soft_cost = int(SOFT_MM / G.gm * STEP / max(3, round(0.45 / G.gm))) if soft else -1
         soft_via = int(SOFT_MM / G.gm * STEP) if soft else -1
         hist = self.hist if self.hist_used else None
+        src = [(c[0], c[1], c[2], c[3], c[4] if len(c) > 4 else 8) for c in src]
         if self.kernel is not None:
             s = np.asarray(src, dtype=np.int32).reshape(-1)
             lc = np.asarray(lcost, dtype=np.int32)
@@ -1153,11 +1191,15 @@ class Router:
         self.connect_existing()
 
     # -- small helpers
+    def debug(self, msg):
+        if os.environ.get('ROUTE_P4_DEBUG'):
+            self.log('    ' + msg)
+
     def time_up(self):
         return time.time() > self.deadline
 
     def tk(self, net, w=None):
-        return self.M.kind((w or net.w) / 2, net.clr + net.extra)
+        return self.M.kind((w or net.w) / 2, net.clr + net.extra, tclr=net.tclr)
 
     def vk(self, net):
         return self.M.kind(net.via_d / 2, net.clr + net.extra, True, net.via_drill)
@@ -1165,7 +1207,7 @@ class Router:
     def nk(self, net):
         """The narrower width a net may neck down to beside a pad, or None."""
         w = self.B.min_w if net.w <= self.thin_w + 1e-6 else self.thin_w
-        return self.M.kind(w / 2, net.clr + net.extra) if w < net.w - 1e-6 else None
+        return self.M.kind(w / 2, net.clr + net.extra, tclr=net.tclr) if w < net.w - 1e-6 else None
 
     def layers(self, back=False, vias=True):
         if not vias:
@@ -1381,7 +1423,8 @@ class Router:
         fixed = not r.rippable
         r.obs = []
         for (layer, x1, y1, x2, y2, w) in r.segs:
-            r.obs.append(Ob(Seg(x1 / 1e6, y1 / 1e6, x2 / 1e6, y2 / 1e6, w / 2e6), layer, net.code, net.clr, 'track', fixed, r))
+            r.obs.append(Ob(Seg(x1 / 1e6, y1 / 1e6, x2 / 1e6, y2 / 1e6, w / 2e6), layer, net.code, net.clr, getattr(r, 'what', 'track'),
+                            fixed, r, tclr=0.0 if getattr(r, 'what', 'track') == 'mate' else net.tclr))
         for (x, y) in r.vias:
             rad = max(net.via_d / 2, net.via_drill / 2 + B.hole_clr - net.clr)
             for l in B.cu:
@@ -1641,9 +1684,10 @@ class Router:
             turns += 1
             t1 = time.time()
             self.unrouted.pop(net.code, None)
-            fails = self.route_tree(net, front, tag=net.stage)
+            lay = {0} if net.stage == 'power' else front       # a wide track on the second layer would cut the pour badly
+            fails = self.route_tree(net, lay, tag=net.stage, vias=len(lay) > 1)
             if fails and not self.time_up() and not self.args.no_ripup:
-                fails = self.route_tree(net, front, soft=True, tag=net.stage, queue=queue)
+                fails = self.route_tree(net, lay, soft=True, tag=net.stage, queue=queue, vias=len(lay) > 1)
             if self.args.verbose:
                 self.log(f'  {net.name}: {len(net.pads)} pads, {time.time() - t1:.1f} s, {len(fails)} apart, queue {len(queue)}')
             if fails:
@@ -1685,9 +1729,9 @@ class Router:
             else:
                 n.stage = 'signals'
             m = re.match(r'^(.*?)(_P|_N|\+|-)$', n.name)
-            if m and n.stage in ('signals', 'power') and re.search(r'diff', n.cls, re.I):
+            if m and n.stage in ('signals', 'power'):
                 other = self.B.by_name.get(m.group(1) + {'_P': '_N', '_N': '_P', '+': '-', '-': '+'}[m.group(2)])
-                if other is not None and other.cls == n.cls:
+                if other is not None and other.cls == n.cls and not other.plane:
                     n.stage, n.partner = 'pairs', other
                     if m.group(2) in ('_P', '+'):
                         pairs.append((n, other))
@@ -1726,8 +1770,421 @@ class Router:
         if todo:
             self.last_resort(todo)
 
-    def route_pair(self, p, n):
+    # -- differential pairs
+    def clear(self, net, layer, x1, y1, x2, y2, w, K):
+        """Exact check of one segment (mm) against everything foreign on its layer: True if it keeps its distance."""
+        G, M = self.G, self.M
+        n = max(2, int(math.hypot(x2 - x1, y2 - y1) / 0.02) + 1)
+        X, Y = np.linspace(x1, x2, n), np.linspace(y1, y2, n)
+        k = self.B.lindex[layer]
+        I = np.clip(np.rint((X * 1e6 - G.ox) / G.g).astype(int), 0, G.W - 1)
+        J = np.clip(np.rint((Y * 1e6 - G.oy) / G.g).astype(int), 0, G.H - 1)
+        if K.static[k, J, I].any():
+            return False
+        box = (min(x1, x2) - 1.0, min(y1, y2) - 1.0, max(x1, x2) + 1.0, max(y1, y2) + 1.0)
+        for o in M.obs:
+            if not o.alive or o.layer != layer or o.net == net.code:
+                continue
+            b = o.shape.bbox
+            if b[0] > box[2] or b[2] < box[0] or b[1] > box[3] or b[3] < box[1]:
+                continue
+            if (o.shape.dist(X, Y) < M.radius(K, o) - (0.001 if o.what == 'mate' else M.slack - 0.002)).any():
+                return False
+        return True
+
+    def pair_axial(self, P, N, pa, na, pb, nb, w, gap, Kfat, K):
+        """A coupled pair that runs straight in between the two pads at each end and fans out at 45 degrees to the pad
+        centres: the two ends are mirror images, so the uncoupled ends are short and equal. Returns the two routes
+        (one per net, pads to pads) or None. Only for pad pairs that sit square to the grid."""
+        G, M, B = self.G, self.M, self.B
+        d = (w + gap) / 2
+        front, wn = B.cu[0], int(round(w * 1e6))
+        lead = max(2, int(round(0.3 / G.gm)))
+
+        def options(p, n):
+            out = []
+            vx, vy = (p.x - n.x) / 1e6, (p.y - n.y) / 1e6
+            sep = math.hypot(vx, vy)
+            if min(abs(vx), abs(vy)) > 1e-4 * sep:
+                return out                                   # the two pads are not side by side along a grid axis
+            mx, my = (p.x + n.x) / 2e6, (p.y + n.y) / 2e6
+            for sg in (1, -1):
+                di, dj = int(round(-vy / sep)) * sg, int(round(vx / sep)) * sg      # along the pads, away from them
+                for lam in (0.1, 0.4, 0.8, 1.4, 2.2):
+                    si, sj = G.cell(mx + di * (max(0.0, sep / 2 - d) + lam), my + dj * (max(0.0, sep / 2 - d) + lam))
+                    out.append(dict(a=(di, dj), S=(si, sj), L=(si + di * lead, sj + dj * lead), lam=lam,
+                                    side=sign(di * vy - dj * vx)))
+            return out
+
+        def stub(end, pad, a):
+            """Segments from a coupled track's end to its pad centre: straight on, then one 45 degree leg. None if too close."""
+            ex, ey = end
+            if a[1] == 0:                                    # running along x
+                beta, alpha = abs(pad.y - ey), (ex - pad.x) * a[0]
+                apex = (pad.x + a[0] * beta, ey)
+            else:
+                beta, alpha = abs(pad.x - ex), (ey - pad.y) * a[1]
+                apex = (ex, pad.y + a[1] * beta)
+            if alpha < beta:
+                return None
+            segs = []
+            if apex != (ex, ey):
+                segs.append((front, ex, ey, apex[0], apex[1], wn))
+            if apex != (pad.x, pad.y):
+                segs.append((front, apex[0], apex[1], pad.x, pad.y, wn))
+            return segs
+
+        combos = sorted(((oa, ob) for oa in options(pa, na) for ob in options(pb, nb) if oa['side'] == -ob['side'] and oa['side'] != 0),
+                        key=lambda t: t[0]['lam'] + t[1]['lam'])
+        own = [o for p in (pa, na, pb, nb) for o in p.obs]
+        lcost = [100] + [0] * (M.L - 1)
+        for oa, ob in combos[:24]:
+            side = oa['side']                                # +1: the P track lies on the left-hand normal of the travel
+            xs = [G.mm(*oa['S'])[0], G.mm(*ob['S'])[0]]
+            ys = [G.mm(*oa['S'])[1], G.mm(*ob['S'])[1]]
+            path = None
+            for margin in (4.0, None):
+                win = self.full if margin is None else G.window((min(xs), min(ys), max(xs), max(ys)), margin)
+                j0, j1, i0, i1 = win
+                for o in own:
+                    M.stamp(Kfat, o, -1)
+                M.fill_blk(Kfat, None, win, {0})
+                for o in own:
+                    M.stamp(Kfat, o, 1)
+                M.fill_viab(None, win)
+                ok = True
+                for o_ in (oa, ob):
+                    for k in range(lead + 1):
+                        i, j = o_['S'][0] + o_['a'][0] * k, o_['S'][1] + o_['a'][1] * k
+                        if not (i0 <= i < i1 and j0 <= j < j1) or M.blk[0, j, i] != 0:
+                            ok = False
+                if not ok:
+                    break
+                da = DIRS[oa['a']]
+                back = DIRS[(-ob['a'][0], -ob['a'][1])]
+                mask = sum(1 << q for q in range(8) if min((q - back) % 8, (back - q) % 8) <= 1)
+                tgt = [(0, ob['L'][0], ob['L'][1], mask)]
+                if not self.reachable([(0, oa['L'][0], oa['L'][1])], tgt, win, {0}, False):
+                    if margin is None:
+                        break
+                    continue
+                self.set_targets(tgt)
+                path = M.search([(0, oa['L'][0], oa['L'][1], 0, da)], ob['L'], win, lcost, B.ldirs, -1, bend45=BEND45 * 4, bend90=-1,
+                                max_exp=400000)
+                self.clear_targets(tgt)
+                if path or M.state == 'none':
+                    break
+            if not path:
+                continue
+            cells = [(oa['S'][0] + oa['a'][0] * k, oa['S'][1] + oa['a'][1] * k) for k in range(lead)] + [(i, j) for (_, i, j) in path] + \
+                    [(ob['L'][0] - ob['a'][0] * k, ob['L'][1] - ob['a'][1] * k) for k in range(1, lead + 1)]
+            corners = [cells[0]] + [cells[k] for k in range(1, len(cells) - 1)
+                                    if (cells[k][0] - cells[k - 1][0], cells[k][1] - cells[k - 1][1]) != (cells[k + 1][0] - cells[k][0], cells[k + 1][1] - cells[k][1])] + [cells[-1]]
+            pts = [G.mm(i, j) for (i, j) in corners]
+            lines = {P: self.offset_line(pts, side * d), N: self.offset_line(pts, -side * d)}
+            if lines[P] is None or lines[N] is None:
+                self.debug(f'pair {P.name}: the offset lines fold (lead-in {oa["lam"]}, {ob["lam"]})')
+                continue
+            routes, good = [], True
+            for net, p1, p2 in ((P, pa, pb), (N, na, nb)):
+                q = [(int(round(x * 1e6)), int(round(y * 1e6))) for x, y in lines[net]]
+                s1, s2 = stub(q[0], p1, oa['a']), stub(q[-1], p2, ob['a'])
+                if s1 is None or s2 is None:
+                    good = False
+                    break
+                r = Route(net, 'pairs', False)
+                r.what = 'mate'
+                r.n_stub = (len(s1), len(s2))
+                r.segs = [(l, x2, y2, x1, y1, ww) for (l, x1, y1, x2, y2, ww) in reversed(s1)] + \
+                    [(front, q[k][0], q[k][1], q[k + 1][0], q[k + 1][1], wn) for k in range(len(q) - 1)] + s2
+                r.path, r.pads2 = [], (p1, p2)
+                routes.append(r)
+            if not good:
+                self.debug(f'pair {P.name}: lead-in {oa["lam"]}, {ob["lam"]} too short for the fan-out')
+                continue
+            for r in routes:                                 # exact check of the ends, which the maps did not vouch for
+                other = routes[1] if r is routes[0] else routes[0]
+                self.finish_route(other)
+                for o in other.obs:
+                    M.add(o)
+                for (l, x1, y1, x2, y2, ww) in r.segs[:r.n_stub[0] + 1] + r.segs[len(r.segs) - r.n_stub[1] - 1:]:
+                    if not self.clear(r.net, l, x1 / 1e6, y1 / 1e6, x2 / 1e6, y2 / 1e6, ww / 1e6, K):
+                        good = False
+                for o in other.obs:
+                    M.remove(o)
+            if not good:
+                self.debug(f'pair {P.name}: lead-in {oa["lam"]}, {ob["lam"]}: the fan-out is too close to something')
+                continue
+            for r in routes:
+                self.finish_route(r)
+                self.commit(r, r.pads2[0].index, r.pads2[1].index)
+            return routes
+        return None
+
+    def pair_centre(self, pa, na, pb, nb, Kfat, stride, side, r0):
+        """Centre line for a coupled pair between its two ends, as grid points, or None.
+
+        The line starts and ends a little way out from each pair of pads, on the side from which the two tracks
+        reach their own pads without crossing (side +1: the P track is on the left-hand normal of the travel).
+        """
+        G, M = self.G, self.M
+        lcost = [100] + [0] * (M.L - 1)
+        ends = []
+        for (p, n, depart) in ((pa, na, True), (pb, nb, False)):
+            mx, my = (p.x + n.x) / 2e6, (p.y + n.y) / 2e6
+            vx, vy = (p.x - n.x) / 1e6, (p.y - n.y) / 1e6
+            sep = math.hypot(vx, vy)
+            ends.append((mx, my, vx, vy, sep, depart))
+        reach = 3.0
+        xs = [e[0] for e in ends]
+        ys = [e[1] for e in ends]
+        for margin in (reach + ends[0][4] + r0 + 3.0, None):
+            win = self.full if margin is None else G.window((min(xs), min(ys), max(xs), max(ys)), margin)
+            j0, j1, i0, i1 = win
+            M.fill_blk(Kfat, None, win, {0})
+            M.fill_viab(None, win)
+            sets = []
+            X, Y = G.xs[None, i0:i1], G.ys[j0:j1, None]
+            lattice = ((np.arange(i0, i1) % stride) == 0)[None, :] & ((np.arange(j0, j1) % stride) == 0)[:, None]
+            for (mx, my, vx, vy, sep, depart) in ends:
+                dx, dy = X - mx, Y - my
+                dist = np.hypot(dx, dy)
+                cross = (dx * vy - dy * vx) * (1 if depart else -1)
+                lo = sep / 2 + 0.25 + r0
+                front_side = cross * side >= 0.6 * dist * sep
+                ok = lattice & (dist >= lo) & (dist <= lo + reach) & front_side & (M.blk[0, j0:j1, i0:i1] == 0)
+                jj, ii = np.nonzero(ok)
+                lateral = np.abs(dx * vx + dy * vy) / sep         # off the line midway between the two pads
+                sets.append([(0, int(i) + i0, int(j) + j0, int((3.0 * dist[j, i] + 4.0 * lateral[j, i]) / G.gm * STEP)) for j, i in zip(jj, ii)])
+                M.blk[0, j0:j1, i0:i1][(dist < lo) | ((dist <= lo + reach) & ~front_side)] = 3      # no doubling back past the pads
+            if not sets[0] or not sets[1]:
+                continue
+            for (_, i, j, c) in sets[1]:
+                M.tcost[0, j, i] = c
+            aim = G.cell(ends[1][0], ends[1][1])
+            path = M.search(sets[0], aim, win, lcost, self.B.ldirs, -1, stride=stride, bend45=BEND45 * 4, bend90=-1, use_tdir=False,
+                            max_exp=MAX_EXPANSIONS)
+            for (_, i, j, c) in sets[1]:
+                M.tcost[0, j, i] = -1
+            if path:
+                return path, M.last_cost
+        return None
+
+    @staticmethod
+    def offset_line(pts, off):
+        """A polyline moved sideways by off (positive: to the left-hand normal (-uy, ux)), corners mitred; None if it folds."""
+        n = len(pts)
+        dirs = []
+        for k in range(n - 1):
+            dx, dy = pts[k + 1][0] - pts[k][0], pts[k + 1][1] - pts[k][1]
+            d = math.hypot(dx, dy)
+            dirs.append((dx / d, dy / d))
+        out = []
+        for k in range(n):
+            if k == 0 or k == n - 1:
+                u = dirs[0] if k == 0 else dirs[-1]
+                nx, ny = -u[1], u[0]
+            else:
+                a, b = dirs[k - 1], dirs[k]
+                dot = a[0] * b[0] + a[1] * b[1]
+                nx, ny = (-a[1] - b[1]) / (1 + dot), (a[0] + b[0]) / (1 + dot)
+            out.append((pts[k][0] + off * nx, pts[k][1] + off * ny))
+        for k in range(n - 1):
+            if (out[k + 1][0] - out[k][0]) * dirs[k][0] + (out[k + 1][1] - out[k][1]) * dirs[k][1] < 0.05:
+                return None
+        return out
+
+    def pair_stub(self, net, pad, end, cdir, K, Kn):
+        """The short single track from a pad to the end of its coupled track. Returns the route or None."""
+        G, M = self.G, self.M
+        ex, ey = end[0] / 1e6, end[1] / 1e6
+        M.open(net, [K, Kn])
+        try:
+            for turn_ok in (1, 2):
+                win = G.window((min(pad.x / 1e6, ex), min(pad.y / 1e6, ey), max(pad.x / 1e6, ex), max(pad.y / 1e6, ey)), 2.0)
+                j0, j1, i0, i1 = win
+                M.fill_blk(K, Kn, win, {0}, self.neck_mask(net, win, NECK_REACH) if Kn is not None else None, [pad])
+                M.fill_viab(None, win)
+                ci, cj = G.cell(ex, ey)
+                mask = 0
+                for a in range(8):
+                    if min((a - cdir) % 8, (cdir - a) % 8) <= turn_ok:
+                        mask |= 1 << a
+                targets = []
+                for i in range(ci - 1, ci + 2):
+                    for j in range(cj - 1, cj + 2):
+                        if i0 <= i < i1 and j0 <= j < j1 and M.blk[0, j, i] < 2:
+                            x, y = G.mm(i, j)
+                            dd = math.hypot(x - ex, y - ey)
+                            if dd <= G.gm * 0.75:
+                                targets.append((0, i, j, mask, int(dd / G.gm * STEP * 20)))
+                src = self.pad_cells(pad, {0})
+                if not targets or not src:
+                    continue
+                self.set_targets(targets)
+                path = M.search(src, (ci, cj), win, [100] + [0] * (M.L - 1), self.B.ldirs, -1, max_exp=2000000)
+                self.clear_targets(targets)
+                if path:
+                    r = Route(net, 'pairs', False)
+                    r.what = 'mate'
+                    tmp = self.build_route(net, path, K, Kn, 'pairs', False, src_pad=pad)
+                    r.segs, r.path, r.tcells = tmp.segs, path, []
+                    ni, nj = G.nm(path[-1][1], path[-1][2])
+                    if (ni, nj) != (end[0], end[1]):
+                        r.segs.append((self.B.cu[0], ni, nj, end[0], end[1], r.segs[-1][5] if r.segs else int(round(K.hw * 2e6))))
+                    self.finish_route(r)
+                    return r
+        finally:
+            M.close()
+        return None
+
+    def route_pair(self, P, N):
+        """Route a differential pair as two tracks a fixed gap apart, from one centre line. True if it worked."""
+        G, M, B = self.G, self.M, self.B
+        if len(P.pads) != 2 or len(N.pads) != 2 or any(not p.smd or p.layers[0] != B.cu[0] for p in P.pads + N.pads):
+            return False
+        pa, pb = P.pads
+        na = min(N.pads, key=lambda q: math.hypot(q.x - pa.x, q.y - pa.y))
+        nb = N.pads[1] if na is N.pads[0] else N.pads[0]
+        if math.hypot(pb.x - nb.x, pb.y - nb.y) > math.hypot(pb.x - pa.x, pb.y - pa.y):
+            return False                                     # the two ends are not two pairs of neighbouring pads
+        w, gap = P.dp_w, P.dp_gap
+        d = (w + gap) / 2
+        Kfat = M.kind(d * 1.0824 + w / 2 + 0.004, P.clr, tclr=P.tclr)
+        K = M.kind(w / 2, P.clr, tclr=P.tclr)
+        Kn = M.kind(B.min_w / 2, P.clr, tclr=P.tclr) if B.min_w < w - 1e-6 else None
+        stride = max(1, int(math.ceil(d / G.gm)))
+        front = B.cu[0]
+        wn = int(round(w * 1e6))
+
+        def finish(lines, stubs, side, how):
+            """Match the lengths, turn the pair's tracks into ordinary obstacles and write the report entry."""
+            mine = {P: [r for r in P.routes if r.tag == 'pairs'], N: [r for r in N.routes if r.tag == 'pairs']}
+            lp, ln = (sum(r.length() for r in mine[x]) for x in (P, N))
+            added = 0.0
+            if abs(lp - ln) > PAIR_SKEW:
+                short = P if lp < ln else N
+                line = lines[0] if short is P else lines[1]
+                added = self.pair_bump(short, line, abs(lp - ln), K, side * (1 if short is P else -1), getattr(line, 'n_stub', (0, 0)))
+                lp, ln = (sum(r.length() for r in mine[x]) for x in (P, N))
+            for x in (P, N):
+                for r in mine[x]:
+                    for o in r.obs:
+                        if o.what == 'mate':
+                            M.retag(o, 'track', x.tclr)
+                    r.what = 'track'
+            self.pair_report.append({'p': P.name, 'n': N.name, 'coupled': True, 'method': how, 'width_mm': w, 'gap_mm': gap,
+                                     'length_p_mm': round(lp, 3), 'length_n_mm': round(ln, 3), 'skew_mm': round(abs(lp - ln), 3),
+                                     'uncoupled_end_mm': round(stubs, 3), 'added_by_bumps_mm': round(added, 3)})
+            self.log(f'pair {P.name}/{N.name}: coupled ({how}), {lp:.2f} and {ln:.2f} mm, skew {abs(lp - ln):.3f} mm, '
+                     f'uncoupled ends up to {stubs:.2f} mm' + (f', {added:.2f} mm added by bumps' if added else ''))
+            return True
+
+        res = self.pair_axial(P, N, pa, na, pb, nb, w, gap, Kfat, K)
+        if res:
+            def stub_len(r):
+                segs = r.segs[:r.n_stub[0]] + r.segs[len(r.segs) - r.n_stub[1]:]
+                return sum(math.hypot(x[3] - x[1], x[4] - x[2]) for x in segs) / 1e6
+            side = 1
+            c = res[0].segs[res[0].n_stub[0]]                 # first coupled segment of P, and N's beside it
+            c2 = res[1].segs[res[1].n_stub[0]]
+            side = sign((c[3] - c[1]) * (c[2] - c2[2]) - (c[4] - c[2]) * (c[1] - c2[1])) or 1
+            return finish(res, max(stub_len(res[0]), stub_len(res[1])), side, 'straight in, 45 degree fan-out')
+        for r0 in (0.0, 0.4, 0.8, 1.3, 2.0):
+            found = []
+            for side in (1, -1):
+                res = self.pair_centre(pa, na, pb, nb, Kfat, stride, side, r0)
+                if res:
+                    found.append((res[1], side, res[0]))
+            for cost, side, path in sorted(found, key=lambda t: t[0]):
+                cells = [(i, j) for (_, i, j) in path]
+                corners = [cells[0]] + [cells[k] for k in range(1, len(cells) - 1)
+                                        if (cells[k][0] - cells[k - 1][0], cells[k][1] - cells[k - 1][1]) != (cells[k + 1][0] - cells[k][0], cells[k + 1][1] - cells[k][1])] + [cells[-1]]
+                if len(corners) < 2 or corners[0] == corners[-1]:
+                    continue
+                pts = [G.mm(i, j) for (i, j) in corners]
+                lines = {P: self.offset_line(pts, side * d), N: self.offset_line(pts, -side * d)}
+                if lines[P] is None or lines[N] is None:
+                    self.debug(f'pair {P.name}: side {side} r0 {r0}: the offset lines fold, corners {corners}')
+                    continue
+                routes = []
+                for net in (P, N):
+                    r = Route(net, 'pairs', False)
+                    r.what = 'mate'
+                    q = [(int(round(x * 1e6)), int(round(y * 1e6))) for x, y in lines[net]]
+                    r.segs = [(front, q[k][0], q[k][1], q[k + 1][0], q[k + 1][1], wn) for k in range(len(q) - 1)]
+                    r.ends, r.path = (q[0], q[-1]), []
+                    self.finish_route(r)
+                    self.commit(r)
+                    routes.append(r)
+                d0 = DIRS[(sign(corners[1][0] - corners[0][0]), sign(corners[1][1] - corners[0][1]))]
+                d1 = DIRS[(sign(corners[-2][0] - corners[-1][0]), sign(corners[-2][1] - corners[-1][1]))]
+                ok = True
+                for net, pad, which, cdir in ((P, pa, 0, d0), (N, na, 0, d0), (P, pb, 1, d1), (N, nb, 1, d1)):
+                    line = routes[0] if net is P else routes[1]
+                    stub = self.pair_stub(net, pad, line.ends[which], cdir, K, Kn)
+                    if stub is None:
+                        self.debug(f'pair {P.name}: side {side} r0 {r0}: no stub from {pad.name} to {line.ends[which]} dir {cdir}')
+                        ok = False
+                        break
+                    self.commit(stub, pad.index, line.key)
+                    routes.append(stub)
+                if not ok:
+                    for r in routes:
+                        for o in r.obs:
+                            M.remove(o)
+                        r.net.routes.remove(r)
+                    for net in (P, N):
+                        net.parent = dict(getattr(net, 'base_parent', {}))
+                    continue
+                uncoupled = max(sum(r.length() for r in routes[2:] if r.net is net) for net in (P, N))
+                return finish(routes[:2], uncoupled, side, 'gateways and searched ends')
         return False
+
+    def pair_bump(self, net, line, extra, K, off, skip=(0, 0)):
+        """Lengthen the shorter track of a pair by `extra` with small 45 degree peaks pointing away from its partner.
+
+        A peak of height h adds 2 h (sqrt 2 - 1). Returns the length actually added."""
+        M = self.M
+        count = max(1, int(math.ceil(extra / (0.6 * 0.8284))))
+        h = extra / count / 0.8284
+        added = 0.0
+        for _ in range(count):
+            placed = False
+            first, last = skip[0], len(line.segs) - skip[1]
+            for k, (layer, x1, y1, x2, y2, wd) in sorted(list(enumerate(line.segs))[first:last],
+                                                         key=lambda t: -math.hypot(t[1][3] - t[1][1], t[1][4] - t[1][2])):
+                a, b = (x1 / 1e6, y1 / 1e6), (x2 / 1e6, y2 / 1e6)
+                length = math.hypot(b[0] - a[0], b[1] - a[1])
+                if length < 2 * h + 0.5:
+                    continue
+                ux, uy = (b[0] - a[0]) / length, (b[1] - a[1]) / length
+                sgn = 1 if off > 0 else -1
+                nx, ny = -uy * sgn, ux * sgn                 # away from the partner
+                steps = max(1, int((length - 2 * h - 0.4) / 0.1))
+                for t in sorted(range(steps + 1), key=lambda t: abs(t - steps / 2)):
+                    s0 = 0.2 + t * 0.1
+                    p1 = (a[0] + ux * s0, a[1] + uy * s0)
+                    p2 = (p1[0] + (ux + nx) * h, p1[1] + (uy + ny) * h)
+                    p3 = (p2[0] + (ux - nx) * h, p2[1] + (uy - ny) * h)
+                    chain = [a, p1, p2, p3, b]
+                    if all(self.clear(net, layer, chain[m][0], chain[m][1], chain[m + 1][0], chain[m + 1][1], wd / 1e6, K) for m in (1, 2)):
+                        q = [(int(round(x * 1e6)), int(round(y * 1e6))) for x, y in chain]
+                        q[0], q[-1] = (x1, y1), (x2, y2)
+                        for o in line.obs:
+                            M.remove(o)
+                        line.segs[k:k + 1] = [(layer, q[m][0], q[m][1], q[m + 1][0], q[m + 1][1], wd) for m in range(4)]
+                        self.finish_route(line)
+                        for o in line.obs:
+                            M.add(o)
+                        placed = True
+                        break
+                if placed:
+                    break
+            if not placed:
+                break
+            added += h * 0.8284
+        return added
 
     def link(self, net, a, b):
         return False
@@ -1785,25 +2242,36 @@ class Output:
         r.items = []
 
     def save(self):
-        b = self.b
-        b.BuildConnectivity()
-        pcbnew.ZONE_FILLER(b).Fill(b.Zones())
-        src = self.B.path
-        if self.out.resolve() != src.resolve():               # the rules live in the project: keep them beside the copy
-            for ext in ('.kicad_pro', '.kicad_dru'):
-                if src.with_suffix(ext).exists():
-                    shutil.copy(src.with_suffix(ext), self.out.with_suffix(ext))
-        pcbnew.SaveBoard(str(self.out), b)
+        """Write the board. Zones are refilled by kicad-cli in check(), which is steadier than filling from Python."""
+        self.b.BuildConnectivity()
+        pcbnew.SaveBoard(str(self.out), self.b)
+        self.keep_project()
 
-    def drc(self):
+    def keep_project(self):
+        """The rules live in the project and custom-rule files; saving must not change them, and a copy needs its own."""
+        src = self.B.path
+        if self.B.pro_bytes is not None:
+            self.out.with_suffix('.kicad_pro').write_bytes(self.B.pro_bytes)
+        if self.out.resolve() != src.resolve() and src.with_suffix('.kicad_dru').exists():
+            shutil.copy(src.with_suffix('.kicad_dru'), self.out.with_suffix('.kicad_dru'))
+
+    def check(self):
+        """Refill the zones, save, and run the design-rule check; returns the report, or None if kicad-cli failed."""
         with tempfile.TemporaryDirectory() as tmp:
             rep = Path(tmp) / 'drc.json'
             try:
-                subprocess.run(['kicad-cli', 'pcb', 'drc', '--format', 'json', '--severity-all', '--output', str(rep), str(self.out)],
-                               capture_output=True, text=True, timeout=900)
+                r = subprocess.run(['kicad-cli', 'pcb', 'drc', '--format', 'json', '--severity-all', '--refill-zones', '--save-board',
+                                    '--output', str(rep), str(self.out)], capture_output=True, text=True, timeout=1200)
+                self.keep_project()
                 return json.loads(rep.read_text())
             except (OSError, ValueError, subprocess.TimeoutExpired) as e:
-                self.R.log(f'DRC did not run: {e}')
+                self.R.log(f'kicad-cli did not run ({e}); filling the zones from Python instead, no design-rule check')
+                try:
+                    pcbnew.ZONE_FILLER(self.b).Fill(self.b.Zones())
+                    pcbnew.SaveBoard(str(self.out), self.b)
+                    self.keep_project()
+                except Exception as e2:
+                    self.R.log(f'zone fill failed: {e2}')
                 return None
 
     def mine(self, v):
@@ -1947,9 +2415,9 @@ def main():
     ap.add_argument('--out', default=None, help='where to write the routed board (default: in place)')
     ap.add_argument('--grid', type=float, default=0.05, help='grid pitch in mm')
     ap.add_argument('--stages', default='pairs,rf,fanout,power,signals', help='comma-separated stages to run')
-    ap.add_argument('--time-limit', type=float, default=900.0, help='seconds after which no more rip-up is tried')
+    ap.add_argument('--time-limit', type=float, default=600.0, help='seconds after which no more rip-up is tried')
     ap.add_argument('--restart', action='store_true', help='start again from the saved unrouted copy')
-    ap.add_argument('--no-drc', action='store_true', help='do not run the design-rule check')
+    ap.add_argument('--no-drc', action='store_true', help='check once and report, but do not repair')
     ap.add_argument('--no-ripup', action='store_true', help='route each net once, without ripping others up')
     ap.add_argument('--drc-rounds', type=int, default=3, help='repair rounds after the design-rule check')
     ap.add_argument('--python-search', action='store_true', help='use the Python search even if a C compiler is present')
@@ -1987,18 +2455,17 @@ def main():
     out.save()
     log(f'routed board written to {out_path}')
     drc = {'ran': False}
-    if not args.no_drc:
-        for rnd in range(args.drc_rounds + 1):
-            j = out.drc()
-            drc = out.summary(j)
-            if j is None:
-                break
-            log(f"DRC: {drc['error_count']} errors ({drc['errors_on_router_copper']} on router copper), {drc['unconnected_count']} unconnected "
-                f"{dict(drc['errors'])}")
-            if rnd == args.drc_rounds or not repair(router, out, j):
-                break
-            out.write()
-            out.save()
+    for rnd in range(args.drc_rounds + 1):
+        j = out.check()                                      # refills the zones and saves, as well as checking
+        drc = out.summary(j)
+        if j is None:
+            break
+        log(f"DRC: {drc['error_count']} errors ({drc['errors_on_router_copper']} on router copper), {drc['unconnected_count']} unconnected "
+            f"{dict(drc['errors'])}")
+        if args.no_drc or rnd == args.drc_rounds or not repair(router, out, j):
+            break
+        out.write()
+        out.save()
     rep_path = Path(args.report) if args.report else out_path.with_name(
         (out_path.name[:-len('.kicad_pcb')] if out_path.name.endswith('.kicad_pcb') else out_path.stem) + '.route-report.json')
     rep = write_report(router, out, drc, rep_path, started)

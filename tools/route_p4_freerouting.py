@@ -12,10 +12,14 @@ What it does, in order:
    Freerouting, held to F.Cu.
 3. Gives every ground pad a via to the In1.Cu plane and every 3.3 V pad a via to the In2.Cu pour, beside
    the pad and never in it (the board is soldered by hand), with a short track from the pad.
+   The plane pads of a two-row fine-pitch connector are joined by a track between the rows with a via
+   beyond each end, since no via may sit between or beside such pads.
 4. Exports a Specctra DSN with pcbnew and rewrites it: the outline is drawn in so tracks keep the
-   board's edge clearance, the zones of the outer layers are removed (see below), the keep-outs are
-   written again from the board's rule areas, In1.Cu is declared a power layer, and every net class is
-   limited to the layers it may use (F.Cu and In2.Cu; the pairs and the RF net F.Cu only; B.Cu closed).
+   board's edge clearance, the front zone is removed (see below), the keep-outs are written again from
+   the board's rule areas, vias are barred around fine-pitch pads, In1.Cu is declared a power layer, and
+   every net class is limited to the layers it may use (F.Cu and In2.Cu; the pairs and the RF net F.Cu
+   only; B.Cu closed). A spacing that gxb.kicad_dru asks of a class's tracks (the pairs' 0.36 mm) is
+   given as that class's clearance once its nets are laid.
 5. Runs Freerouting headless and offline, with a pass limit and a wall-clock limit, and keeps its log.
 6. Imports the session file, removes dangling ends, refills the zones and runs "kicad-cli pcb drc".
    Nets that break a rule are ripped up and routed again with more clearance; nets that could not be
@@ -26,11 +30,11 @@ Why the planes are handled this way (found by experiment with KiCad 10.0.8 and F
 KiCad writes every zone, filled or not, as a Specctra "plane" covering the zone's outline. Freerouting
 takes a pad that lies inside a plane of its own net on its own layer as connected. With the F.Cu ground
 fill in the file it therefore routes no ground at all, and after KiCad refills the zones the ground pads
-that the fill cannot reach are open. So the outer-layer zones are left out of the DSN and the tool
-places the plane vias itself, where it can apply the rules Freerouting does not know (beside the pad,
-outside the no-via areas, clear of the escape path of the neighbouring pins). The inner planes stay in
-the DSN, so Freerouting sees those vias as complete connections and adds a via for any pad the tool
-could not serve. --plane-vias freerouting leaves all of them to Freerouting instead.
+that the fill cannot reach are open. So the front zone is left out of the DSN and the tool places the
+plane vias itself, where it can apply the rules Freerouting does not know (beside the pad, outside the
+no-via areas, clear of the escape path of the neighbouring pins). The other planes stay in the DSN, so
+Freerouting sees those vias as complete connections and adds a via for any pad the tool could not
+serve. --plane-vias freerouting leaves all of them to Freerouting instead.
 
 Other things learned that the code depends on:
 - KiCad's exporter writes a rule area that only forbids footprints as a full keep-out, and writes
@@ -38,7 +42,12 @@ Other things learned that the code depends on:
 - Freerouting knows no separate edge clearance; it uses the track clearance at the outline.
 - Freerouting 2.1.0 ignores "-mp" in headless mode. The pass limit that works is the internal setting
   --router.stop_pass_no. Its own job timeout does not write a result, so the wall-clock limit is kept
-  here: on a timeout the run is repeated with the number of passes that had finished.
+  here: on a timeout the run is repeated up to the last pass that had finished.
+- From its eighth pass on, Freerouting 2.1.0 may "restore an earlier board"; the session file it then
+  writes is the board before the restore, not the final one (it reported 0 unrouted and wrote 18 open).
+  So it is run seven passes at a time, each run starting from the board the last one left, with the
+  pass numbers carried on (they set its rip-up cost and which passes use the thorough search).
+- Freerouting joins a track to a pad or via only when the track ends exactly on its centre.
 - Locked tracks are exported as "(type fix)", are left out of the session file by Freerouting and are
   kept by KiCad's import; unlocked ones are replaced by the session's.
 - pcbnew's zone filler honours the board's clearances only on a board read with LoadBoard.
@@ -83,19 +92,25 @@ JAR = ('/tmp/claude-0/-home-user-global-x-camera/07e75a8d-8d10-5de2-9000-72491e4
 JAR_URL = 'https://github.com/freerouting/freerouting/releases/download/v2.1.0/freerouting-2.1.0.jar'
 
 MM = 1000000                                # pcbnew's unit is the nanometre
-CLASS_DIFF, CLASS_RF = 'diff100', 'rf50'    # README: net classes
+CLASSES_DIFF = ('diff100', 'CSI')            # the README's name and the one the board script gives the class
+CLASSES_RF = ('rf50', 'RF')
 FRONT, BACK = 'F.Cu', 'B.Cu'
 NO_TRACK_LAYERS = ('In1.Cu',)               # README: solid ground plane, no tracks
 PROXY_VARS = ('JAVA_TOOL_OPTIONS', 'HTTPS_PROXY', 'HTTP_PROXY', 'https_proxy', 'http_proxy', 'ALL_PROXY',
               'all_proxy', '_JAVA_OPTIONS', 'JDK_JAVA_OPTIONS')
 
 VIA_GAP = 0.20 * MM          # bare board between a pad and the via placed beside it
+FINE = 0.20 * MM             # a pad this narrow or narrower is fine pitch (the 0.35 mm camera connector)
+FINE_GAP = 0.50 * MM         # fab-rules.json: nearest via edge 0.5 mm from such a pad, none between the rows
 VIA_REACH = 2.5 * MM         # how far from its pad a plane via may sit
 VIA_SHARE = 1.6 * MM         # a pad may use a neighbour's via up to this far away
 LANE = 1.2 * MM              # length of the escape path kept clear in front of a signal pad
 LEAD = 0.10 * MM             # straight lead out of a pad before a pair starts to converge
-MARGIN = 0.012 * MM          # added to clearances in the tool's own tests and given to Freerouting
+MARGIN = 0.006 * MM          # added to clearances in the tool's own tests and given to Freerouting
 GRID = 0.10 * MM             # search grid of the RF path
+# Passes per Freerouting process. From its 8th pass on, 2.1.0 may restore an earlier board, and after that
+# the session it writes is stale (it shows the board before the restore, not the final one).
+CHUNK = 7
 # DRC findings that a different route can cure; the nets of the tracks involved are routed again
 REROUTE = {'clearance', 'shorting_items', 'tracks_crossing', 'copper_edge_clearance', 'hole_clearance',
            'hole_to_hole', 'items_not_allowed', 'track_width', 'annular_width', 'via_diameter',
@@ -129,44 +144,51 @@ class Copper:
 
     def __init__(self):
         self.grid = collections.defaultdict(list)
+        self.reach = 0                               # the largest spacing any stored item may ask for
 
     def _cells(self, box):
         for cx in range(int(box[0] // self.CELL), int(box[2] // self.CELL) + 1):
             for cy in range(int(box[1] // self.CELL), int(box[3] // self.CELL) + 1):
                 yield cx, cy
 
-    def add(self, shape, box, net, layer):
-        """layer None means every copper layer (vias, through-hole pads, holes)."""
-        item = (shape, box, net, layer)
+    def add(self, shape, box, net, layer, track=False, gap=0):
+        """layer None means every copper layer (vias, through-hole pads, holes). gap is a spacing this
+        item asks of everything, whatever the clearance of the test."""
+        item = (shape, box, net, layer, track, gap)
+        self.reach = max(self.reach, gap)
         for cell in self._cells(box):
             self.grid[cell].append(item)
 
     def add_segment(self, a, b, width, net, layer):
         r = width / 2
         self.add(pcbnew.SHAPE_SEGMENT(V(*a), V(*b), int(width)),
-                 (min(a[0], b[0]) - r, min(a[1], b[1]) - r, max(a[0], b[0]) + r, max(a[1], b[1]) + r), net, layer)
+                 (min(a[0], b[0]) - r, min(a[1], b[1]) - r, max(a[0], b[0]) + r, max(a[1], b[1]) + r), net, layer,
+                 track=True)
 
     def add_circle(self, c, radius, net, layer=None):
         self.add(pcbnew.SHAPE_CIRCLE(V(*c), int(radius)),
                  (c[0] - radius, c[1] - radius, c[0] + radius, c[1] + radius), net, layer)
 
-    def hit(self, shape, box, net, layer, clearance):
-        """First item of another net closer than clearance, or None."""
-        box = (box[0] - clearance, box[1] - clearance, box[2] + clearance, box[3] + clearance)
+    def hit(self, shape, box, net, layer, clearance, track_gap=None, widest=0):
+        """First item of another net closer than it may be, or None. track_gap(a, b), given when the
+        shape is a track, is the spacing the rules ask between tracks of nets a and b (at most widest)."""
+        far = max(clearance, self.reach, widest)
+        box = (box[0] - far, box[1] - far, box[2] + far, box[3] + far)
         seen = set()
         for cell in self._cells(box):
             for item in self.grid.get(cell, ()):
                 if id(item) in seen:
                     continue
                 seen.add(id(item))
-                other, obox, onet, olayer = item
+                other, obox, onet, olayer, otrack, ogap = item
                 if onet == net and net != 0:
                     continue
                 if layer is not None and olayer is not None and layer != olayer:
                     continue
+                need = max(clearance, ogap, track_gap(net, onet) if track_gap and otrack else 0)
                 if obox[0] > box[2] or obox[2] < box[0] or obox[1] > box[3] or obox[3] < box[1]:
                     continue
-                if pcbnew.SHAPE.Collide(other, shape, int(clearance)):     # the subclasses hide this overload
+                if pcbnew.SHAPE.Collide(other, shape, int(need)):   # the subclasses hide this overload
                     return item
         return None
 
@@ -178,6 +200,7 @@ class Router:
             timespec='seconds'), 'decisions': {}, 'prerouted': {}, 'freerouting': {'runs': []}, 'repairs': [],
             'notes': []}
         self.t0 = time.time()
+        self.pass_no = 0                             # passes run so far; the numbering goes on across runs
 
     def note(self, text):
         print(text, flush=True)
@@ -236,6 +259,36 @@ class Router:
                 for n in names:
                     if n not in (FRONT, BACK):
                         self.plane.setdefault(z.GetNetname(), n)
+        # custom rules: a spacing a class's tracks keep from other tracks (the pairs' 0.36 mm)
+        self.track_gap = {}                          # net code -> (spacing, codes of the nets excused)
+        rules = a.board.with_suffix('.kicad_dru')
+        class_gap = {}
+        if rules.exists():
+            for block in re.split(r'\n\(rule ', rules.read_text()):
+                cls = re.search(r"A\.NetClass\s*==\s*'([^']+)'", block)
+                gap = re.search(r'constraint\s+clearance\s+\(min\s+([\d.]+)\s*mm\)', block)
+                if cls and gap and "B.Type == 'Zone'" not in block:
+                    class_gap[cls.group(1)] = (float(gap.group(1)) * MM,
+                                               re.findall(r"B\.NetName\s*!=\s*'([^']+)'", block))
+        pairs, _ = self.special_nets()
+        partner = {}
+        for members in pairs.values():
+            for n in members.values():
+                partner[n] = [m for m in members.values() if m != n]
+        for name, net in self.nets.items():
+            for cls in classes_of(net) & set(class_gap):
+                gap, excused = class_gap[cls]
+                codes = {self.nets[n].GetNetCode() for n in excused + partner.get(name, []) if n in self.nets}
+                self.track_gap[net.GetNetCode()] = (gap, codes)
+        self.widest_gap = max((g for g, _ in self.track_gap.values()), default=0)
+        # nets that have a pad on the back only, with no plated hole at the same spot, need B.Cu
+        self.back_pad_nets = set()
+        for name, pads in self.pads.items():
+            holes = {(p.GetPosition().x, p.GetPosition().y) for p in pads if p.HasHole()}
+            for p in pads:
+                if not p.HasHole() and p.IsOnLayer(self.layer[BACK]) and not p.IsOnLayer(self.layer[FRONT]) \
+                        and (p.GetPosition().x, p.GetPosition().y) not in holes and name not in self.plane:
+                    self.back_pad_nets.add(name)
         self.report['input'] = str(a.board)
         self.report['output'] = str(a.out)
         self.report['board'] = {
@@ -244,7 +297,9 @@ class Router:
             'nets': len(self.nets), 'pads_with_net': sum(len(p) for p in self.pads.values()),
             'footprints': len(list(b.GetFootprints())), 'planes': self.plane,
             'rule_areas': [{k: r[k] for k in ('name', 'layers', 'tracks', 'vias')} for r in self.rule_areas],
-            'tracks_in_input': len(self.input_items)}
+            'tracks_in_input': len(self.input_items),
+            'track_spacing_from_custom_rules_mm': {c: [g / MM, x] for c, (g, x) in class_gap.items()},
+            'nets_with_pads_on_the_back_only': sorted(self.back_pad_nets)}
         self.report['coordinates'] = ('board coordinates in mm: origin at the top-left corner of the outline, '
                                       'front view, x right, y down')
         self.index()
@@ -276,6 +331,7 @@ class Router:
         """Collect the copper on the board for the tool's own clearance tests."""
         self.copper = Copper()
         self.solder = Copper()                       # the pads alone: a via must not sit on anyone's solder
+        self.fine = {}                               # reference -> its fine-pitch pads
         self.lanes = Copper()
         front = self.layer[FRONT]
         for fp in self.board.GetFootprints():
@@ -292,7 +348,11 @@ class Router:
                 if layers:
                     self.copper.add(pad.GetEffectiveShape(layers[0]), box, pad.GetNetCode(),
                                     None if through or len(layers) > 1 else layers[0])
-                    self.solder.add(pad.GetEffectiveShape(layers[0]), box, 0, None)
+                    fine = not through and min(bb.GetWidth(), bb.GetHeight()) <= FINE
+                    self.solder.add(pad.GetEffectiveShape(layers[0]), box, 0, None,
+                                    gap=(FINE_GAP if fine else VIA_GAP) - MARGIN)
+                    if fine and layers == [front]:
+                        self.fine.setdefault(fp.GetReference(), []).append(pad)
                 elif through:
                     self.copper.add(pad.GetEffectiveHoleShape(), box, 0, None)
                 # the way out of a signal pad, which a plane via should not block
@@ -332,6 +392,15 @@ class Router:
             return (0, 1 if p.y >= centre[1] else -1)
         return None
 
+    def gap_between(self, a, b):
+        """Spacing the custom rules ask between a track of net code a and one of net code b."""
+        gap = 0
+        for x, y in ((a, b), (b, a)):
+            rule = self.track_gap.get(x)
+            if rule and y not in rule[1]:
+                gap = max(gap, rule[0])
+        return gap
+
     def inside(self, p, margin):
         """True if point p keeps margin to the board edge and to every cut-out."""
         key = int(round(margin / 10000))
@@ -364,9 +433,24 @@ class Router:
                 return False
         shape = pcbnew.SHAPE_SEGMENT(V(*a), V(*b), int(width))
         box = (min(a[0], b[0]) - r, min(a[1], b[1]) - r, max(a[0], b[0]) + r, max(a[1], b[1]) + r)
-        if self.copper.hit(shape, box, net, self.layer[layer_name], clearance + MARGIN):
+        if self.copper.hit(shape, box, net, self.layer[layer_name], clearance + MARGIN,
+                           lambda p, q: self.gap_between(p, q) + MARGIN, self.widest_gap + MARGIN):
             return False
         return self.banned(shape, layer_name, False) is None
+
+    def via_free(self, v, code, diameter, drill, clearance):
+        """True if a via of net code `code` may sit at v."""
+        r = diameter / 2
+        shape = pcbnew.SHAPE_CIRCLE(V(*v), int(r))
+        box = (v[0] - r, v[1] - r, v[0] + r, v[1] + r)
+        if not self.inside(v, self.edge_clearance + r + MARGIN) or self.banned(shape, None, True):
+            return False
+        if self.copper.hit(shape, box, code, None, clearance + MARGIN):
+            return False
+        if self.solder.hit(shape, box, -1, None, 0):         # off every pad's solder, its own net's too
+            return False
+        return all(math.dist(other[0], v) >= other[1] + drill / 2 + self.hole_to_hole + MARGIN
+                   for other in self.via_holes)
 
     def add_track(self, a, b, width, net, layer_name):
         a, b = (int(round(a[0])), int(round(a[1]))), (int(round(b[0])), int(round(b[1])))
@@ -404,13 +488,13 @@ class Router:
         pairs, rf = {}, []
         for name, net in sorted(self.nets.items()):
             cls = classes_of(net)
-            if CLASS_DIFF in cls:
+            if cls & set(CLASSES_DIFF):
                 m = re.match(r'(.*?)(_P|_N|\+|-)$', name)
                 if m:
                     pairs.setdefault(m.group(1), {})['P' if m.group(2) in ('_P', '+') else 'N'] = name
                 else:
                     pairs.setdefault(name, {})['?'] = name
-            elif CLASS_RF in cls:
+            elif cls & set(CLASSES_RF):
                 rf.append(name)
         return pairs, rf
 
@@ -493,12 +577,16 @@ class Router:
             rep['rf'][name] = {'routed': why is None, 'by': 'this tool'} if why is None else \
                 {'routed': False, 'why': why + '; left to Freerouting on F.Cu'}
             self.note(f'RF net {name}: ' + ('laid on F.Cu' if why is None else 'NOT pre-routed, ' + why))
+        self.laid = {n for base, st in rep['pairs'].items() if st['routed'] for n in pairs[base].values()} \
+            | {n for n, st in rep['rf'].items() if st['routed']}
 
     def net_tracks(self, name):
         return [t for t in self.board.GetTracks() if t.GetNetname() == name]
 
     def route_pair(self, pname, nname):
-        """Lay one differential pair on F.Cu. Returns None, or the reason it was not done."""
+        """Lay one differential pair on F.Cu: straight out of the pads, drawn together to the pair pitch,
+        then one dogleg (ends facing) or one mitred corner (ends at right angles). Returns None, or the
+        reason it was not done."""
         pp, nn = self.pads[pname], self.pads[nname]
         if len(pp) != 2 or len(nn) != 2:
             return 'each net of a pair must have exactly two pads'
@@ -508,81 +596,87 @@ class Router:
         clearance = nc.GetClearance()
         pitch = width + gap
         pos = lambda pad: (pad.GetPosition().x, pad.GetPosition().y)
-        dist = lambda a, b: math.hypot(pos(a)[0] - pos(b)[0], pos(a)[1] - pos(b)[1])
-        na = min(nn, key=lambda q: dist(pp[0], q))
+        dot = lambda a, b: a[0] * b[0] + a[1] * b[1]
+        sub = lambda a, b: (a[0] - b[0], a[1] - b[1])
+        along = lambda p, d, k: (p[0] + d[0] * k, p[1] + d[1] * k)
+        left = lambda d: (-d[1], d[0])
+        pa, pb = pp
+        na = min(nn, key=lambda q: math.dist(pos(pa), pos(q)))
         nb = [q for q in nn if q is not na][0]
-        (pa, pb) = pp
         mid = lambda a, b: ((pos(a)[0] + pos(b)[0]) / 2, (pos(a)[1] + pos(b)[1]) / 2)
         ma, mb = mid(pa, na), mid(pb, nb)
 
-        def facing(pad, here, there):
+        def out_of(pad, here, there):
+            """Direction a track leaves this pad in (along its long side, toward the other end), and
+            the pad's half length that way."""
             bb = pad.GetBoundingBox()
             w, h = bb.GetWidth(), bb.GetHeight()
-            d = (there[0] - here[0], there[1] - here[1])
-            if w > 1.2 * h:
-                horizontal = True
-            elif h > 1.2 * w:
-                horizontal = False
-            else:
-                horizontal = abs(d[0]) >= abs(d[1])
-            u = (1 if d[0] > 0 else -1, 0) if horizontal else (0, 1 if d[1] > 0 else -1)
-            return u, (w if horizontal else h) / 2
+            d = sub(there, here)
+            horizontal = w > 1.2 * h or (not h > 1.2 * w and abs(d[0]) >= abs(d[1]))
+            return ((1 if d[0] > 0 else -1, 0), w / 2) if horizontal else ((0, 1 if d[1] > 0 else -1), h / 2)
 
-        ua, ha = facing(pa, ma, mb)
-        ub, hb = facing(pb, mb, ma)
-        if (ua[0] + ub[0], ua[1] + ub[1]) != (0, 0):
-            return 'the two ends do not face each other'
-        u, v = ua, (-ua[1], ua[0])
-        dot = lambda a, b: a[0] * b[0] + a[1] * b[1]
-        sub = lambda a, b: (a[0] - b[0], a[1] - b[1])
-        if abs(dot(sub(pos(pa), pos(na)), u)) > 0.05 * MM or abs(dot(sub(pos(pb), pos(nb)), u)) > 0.05 * MM:
+        ua, ha = out_of(pa, ma, mb)
+        ub, hb = out_of(pb, mb, ma)
+        into = (-ub[0], -ub[1])                           # the direction of travel on arriving at end b
+        if dot(ua, into) < 0:
+            return 'the two ends point the same way'
+        if abs(dot(sub(pos(pa), pos(na)), ua)) > 0.05 * MM or abs(dot(sub(pos(pb), pos(nb)), ub)) > 0.05 * MM:
             return 'the pads of one end are staggered'
-        side = 1 if dot(sub(pos(pa), ma), v) > 0 else -1
-        if (1 if dot(sub(pos(pb), mb), v) > 0 else -1) != side:
+        side = 1 if dot(sub(pos(pa), ma), left(ua)) > 0 else -1
+        if (1 if dot(sub(pos(pb), mb), left(into)) > 0 else -1) != side:
             return 'the pair would have to cross itself'
-        da, db = abs(dot(sub(pos(pa), pos(na)), v)), abs(dot(sub(pos(pb), pos(nb)), v))
-        la, lb = ha + LEAD + abs(da - pitch) / 2, hb + LEAD + abs(db - pitch) / 2
-        fa = (ma[0] + u[0] * la, ma[1] + u[1] * la)
-        fb = (mb[0] - u[0] * lb, mb[1] - u[1] * lb)
-        du, dv = dot(sub(fb, fa), u), dot(sub(fb, fa), v)
-        free = du - abs(dv)
-        if free < 0.2 * MM:
-            return 'the ends are too close or too far apart sideways for one dogleg'
+        da = abs(dot(sub(pos(pa), pos(na)), left(ua)))
+        db = abs(dot(sub(pos(pb), pos(nb)), left(ub)))
+        fa = along(ma, ua, ha + LEAD + abs(da - pitch) / 2)       # where the pair is at its pitch
+        fb = along(mb, ub, hb + LEAD + abs(db - pitch) / 2)
+        delta = sub(fb, fa)
+        centres = []
+        if ua == into:                                    # facing: straight, or one dogleg
+            du, dv = dot(delta, ua), dot(delta, left(ua))
+            free = du - abs(dv)
+            if free < 0.2 * MM:
+                return 'the ends are too close, or too far apart sideways, for one dogleg'
+            for frac in (0.5, 0.3, 0.7, 0.15, 0.85, 0.02, 0.98):
+                p1 = along(fa, ua, free * frac)
+                p2 = along(along(p1, ua, abs(dv)), left(ua), dv)
+                centres.append([fa, p1, p2, fb])
+        else:                                             # at right angles: one corner, cut at 45 degrees
+            la, lb = dot(delta, ua), dot(delta, into)
+            if la < 0.2 * MM or lb < 0.2 * MM:
+                return 'the ends are not placed for one corner'
+            for frac in (1.0, 0.85, 0.7, 0.55, 0.4, 0.25, 0.12):
+                cut = min(la, lb) * frac
+                p1 = along(fa, ua, la - cut)
+                p2 = along(along(p1, ua, cut), into, cut)
+                centres.append([fa, p1, p2, fb])
 
         def offset(line, off):
-            out = []
             normals = []
             for a, b in zip(line, line[1:]):
-                length = math.hypot(b[0] - a[0], b[1] - a[1])
+                length = math.dist(a, b)
                 normals.append((-(b[1] - a[1]) / length, (b[0] - a[0]) / length))
+            out = []
             for i, p in enumerate(line):
-                n1 = normals[max(i - 1, 0)]
-                n2 = normals[min(i, len(normals) - 1)]
-                k = off / (1 + n1[0] * n2[0] + n1[1] * n2[1])
+                n1, n2 = normals[max(i - 1, 0)], normals[min(i, len(normals) - 1)]
+                k = off / (1 + dot(n1, n2))
                 out.append((p[0] + (n1[0] + n2[0]) * k, p[1] + (n1[1] + n2[1]) * k))
             return out
 
-        for frac in (0.5, 0.3, 0.7, 0.15, 0.85, 0.02, 0.98):
-            t1 = free * frac
-            centre = [fa]
-            if abs(dv) > 1000:
-                centre.append((fa[0] + u[0] * t1, fa[1] + u[1] * t1))
-                centre.append((fa[0] + u[0] * (t1 + abs(dv)) + v[0] * dv, fa[1] + u[1] * (t1 + abs(dv)) + v[1] * dv))
-            centre.append(fb)
+        for centre in centres:
+            centre = [p for i, p in enumerate(centre) if i == 0 or math.dist(p, centre[i - 1]) > 1000]
             lines = []
             for sgn, name, a, b in ((side, pname, pa, pb), (-side, nname, na, nb)):
-                # the normal of the centre line's first leg is v, so +pitch/2 lies on the side of v
-                body = offset(centre, sgn * pitch / 2)
-                pts = [pos(a), (pos(a)[0] + u[0] * (ha + LEAD), pos(a)[1] + u[1] * (ha + LEAD))] + body + \
-                      [(pos(b)[0] - u[0] * (hb + LEAD), pos(b)[1] - u[1] * (hb + LEAD)), pos(b)]
+                # the normal of a leg is to its left, so +pitch/2 is the left-hand track
+                pts = [pos(a), along(pos(a), ua, ha + LEAD)] + offset(centre, sgn * pitch / 2) + \
+                      [along(pos(b), ub, hb + LEAD), pos(b)]
                 lines.append((name, pts))
             if all(self.segment_free(p, q, width, self.nets[name].GetNetCode(), FRONT, clearance)
-                   for name, pts in lines for p, q in zip(pts, pts[1:]) if p != q):
+                   for name, pts in lines for p, q in zip(pts, pts[1:]) if math.dist(p, q) > 1000):
                 for name, pts in lines:
                     for p, q in zip(pts, pts[1:]):
                         self.add_track(p, q, width, self.nets[name], FRONT)
                 return None
-        return 'no clear dogleg between the two ends'
+        return 'no clear path of that shape between the two ends'
 
     def route_rf(self, name):
         """Lay the RF net on F.Cu, pad to pad, by the shortest clear path. Returns None or the reason."""
@@ -675,45 +769,128 @@ class Router:
         return None
 
     # ---------------------------------------------------------- plane vias
+    def comb(self, ref, pads):
+        """Join the plane-net pads of a two-row fine-pitch part by a track between the rows with a via
+        beyond each end. No via fits between or beside such pads, and the pads' outward side is needed
+        by the signals. Returns what was done, for the report."""
+        tall = sum(p.GetBoundingBox().GetHeight() > p.GetBoundingBox().GetWidth() for p in pads) * 2 > len(pads)
+        ax, cx = (0, 1) if tall else (1, 0)          # ax: the axis the rows run along; cx: across them
+        xy = lambda pad: (pad.GetPosition().x, pad.GetPosition().y)
+        rows = collections.defaultdict(list)
+        for pad in pads:
+            rows[round(xy(pad)[cx] / 10000)].append(pad)
+        if len(rows) != 2:
+            return None
+        k1, k2 = sorted(rows)
+        middle = (k1 + k2) * 10000 / 2
+        counts = collections.Counter(p.GetNetname() for p in pads if p.GetNetname() in self.plane)
+        if not counts:
+            return None
+        name = counts.most_common(1)[0][0]
+        net, nc = self.nets[name], self.netclass(name)
+        code, clearance = net.GetNetCode(), nc.GetClearance()
+        length = max((p.GetBoundingBox().GetHeight() if tall else p.GetBoundingBox().GetWidth()) for p in pads)
+        room = abs(k2 - k1) * 10000 - length - 2 * (clearance + 2 * MARGIN)
+        bus = min(nc.GetTrackWidth(), room)
+        if bus < self.min_track:
+            return None
+        point = lambda t: (t, middle) if ax == 0 else (middle, t)
+        stubs = {}
+        for pad in pads:
+            if pad.GetNetname() != name:
+                continue
+            bb = pad.GetBoundingBox()
+            w = max(self.min_track, min(nc.GetTrackWidth(), bb.GetWidth(), bb.GetHeight()))
+            if self.segment_free(xy(pad), point(xy(pad)[ax]), w, code, FRONT, clearance):
+                stubs.setdefault(xy(pad)[ax], []).append((pad, w))
+        marks = set(stubs)
+        # other pads of the same net that lie on the line (a connector's hold-downs): join them too
+        for pad in pads[0].GetParentFootprint().Pads():
+            if pad.GetNetname() == name and pad not in pads and abs(xy(pad)[cx] - middle) < 0.05 * MM \
+                    and pad.IsOnLayer(self.layer[FRONT]):
+                marks.add(xy(pad)[ax])
+        marks = sorted(marks)
+        if len(marks) < 2:
+            return None
+        # the longest run of marks that the bus can join
+        runs, run = [], [marks[0]]
+        for a, b in zip(marks, marks[1:]):
+            if self.segment_free(point(a), point(b), bus, code, FRONT, clearance):
+                run.append(b)
+            else:
+                runs.append(run)
+                run = [b]
+        runs.append(run)
+        run = max(runs, key=len)
+        if len(run) < 2:
+            return None
+        for a, b in zip(run, run[1:]):
+            self.add_track(point(a), point(b), bus, net, FRONT)
+        joined = 0
+        for t in run:
+            for pad, w in stubs.get(t, []):
+                self.add_track(xy(pad), point(t), w, net, FRONT)
+                joined += 1
+        ends = 0
+        dia, drill = nc.GetViaDiameter(), nc.GetViaDrill()
+        for t, step in ((run[0], -1), (run[-1], 1)):
+            for i in range(1, 16):
+                v = point(t + step * i * 0.2 * MM)
+                if self.via_free(v, code, dia, drill, clearance) \
+                        and self.segment_free(point(t), v, bus, code, FRONT, clearance):
+                    self.add_track(point(t), v, bus, net, FRONT)
+                    self.add_via(v, net, dia, drill)
+                    self.via_holes.append((v, drill / 2))
+                    ends += 1
+                    break
+        return {'net': name, 'pads_joined': joined, 'vias': ends}
+
     def plane_vias(self):
-        """Give each surface pad of a plane net a via beside it. Returns the pads left without one."""
+        """Give each surface pad of a plane net a via beside it, or a track to one."""
         front = self.layer[FRONT]
+        combs = {}
+        for ref, pads in sorted(self.fine.items()):
+            done = self.comb(ref, pads)
+            if done:
+                combs[ref] = done
+                self.note(f'{ref}: {done["pads_joined"]} {done["net"]} pads joined by a track between the pad rows, '
+                          f'{done["vias"]} vias beyond its ends')
         todo = []
         for name in self.plane:
             for pad in self.pads.get(name, []):
                 if pad.HasHole() or not pad.IsOnLayer(front):
-                    continue                              # a through-hole pad meets the plane itself
+                    continue                              # a plated hole meets the plane itself
                 bb = pad.GetBoundingBox()
                 todo.append((min(bb.GetWidth(), bb.GetHeight()), pad.GetPosition().x, pad.GetPosition().y, name, pad))
         todo.sort(key=lambda e: e[:4])                    # the narrowest pads have the fewest places
-        vias = collections.defaultdict(list)              # net name -> [(position, pads served)]
+        vias = collections.defaultdict(list)              # net name -> [[position, pads served]]
+        attached = collections.defaultdict(set)
         for t in self.board.GetTracks():
-            if t.GetClass() == 'PCB_VIA' and t.GetNetname() in self.plane:
+            if t.GetNetname() not in self.plane:
+                continue
+            if t.GetClass() == 'PCB_VIA':
                 vias[t.GetNetname()].append([(t.GetPosition().x, t.GetPosition().y), 1])
-        attached = set()
-        for t in self.board.GetTracks():
-            if t.GetClass() != 'PCB_VIA' and t.GetNetname() in self.plane:
-                attached.update(((t.GetStart().x, t.GetStart().y), (t.GetEnd().x, t.GetEnd().y)))
-        placed = shared = 0
+            else:
+                attached[t.GetNetname()].update(((t.GetStart().x, t.GetStart().y), (t.GetEnd().x, t.GetEnd().y)))
+        placed = shared = already = 0
         left = []
         dirs = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)]
-        for _, x, y, name, pad in todo:
+        for narrow, x, y, name, pad in todo:
+            if (x, y) in attached[name]:
+                already += 1                              # the input, or the step above, has a track here
+                continue
             net = self.nets[name]
             code = net.GetNetCode()
             nc = self.netclass(name)
             dia, drill, clearance = nc.GetViaDiameter(), nc.GetViaDrill(), nc.GetClearance()
             bb = pad.GetBoundingBox()
             hw, hh = bb.GetWidth() / 2, bb.GetHeight() / 2
-            if any(abs(p[0] - x) <= hw and abs(p[1] - y) <= hh for p in attached):
-                continue                                  # the input already has a track on this pad
             stub = max(self.min_track, min(nc.GetTrackWidth(), 2 * min(hw, hh)))
-            fp = pad.GetParentFootprint()
-            fpads = list(fp.Pads())
-            centre = (sum(p.GetPosition().x for p in fpads) / len(fpads),
-                      sum(p.GetPosition().y for p in fpads) / len(fpads))
-            out = self.escape(pad, centre)
+            fpads = list(pad.GetParentFootprint().Pads())
+            out = self.escape(pad, (sum(p.GetPosition().x for p in fpads) / len(fpads),
+                                    sum(p.GetPosition().y for p in fpads) / len(fpads)))
             r = dia / 2
-
+            away = FINE_GAP if narrow <= FINE else VIA_GAP
             # Freerouting joins a track to a pad or via only if the track ends exactly on its centre
             here = (x, y)
 
@@ -725,24 +902,10 @@ class Router:
 
             def soft(v):                                  # blocks a neighbour's way out: allowed, not liked
                 shape = pcbnew.SHAPE_CIRCLE(V(*v), int(r))
-                s = here
-                seg = pcbnew.SHAPE_SEGMENT(V(*s), V(*v), int(stub))
+                seg = pcbnew.SHAPE_SEGMENT(V(*here), V(*v), int(stub))
                 return bool(self.lanes.hit(shape, (v[0] - r, v[1] - r, v[0] + r, v[1] + r), code, front, clearance)
-                            or self.lanes.hit(seg, (min(s[0], v[0]) - r, min(s[1], v[1]) - r, max(s[0], v[0]) + r,
-                                                    max(s[1], v[1]) + r), code, front, clearance))
-
-            def via_ok(v):
-                shape = pcbnew.SHAPE_CIRCLE(V(*v), int(r))
-                box = (v[0] - r, v[1] - r, v[0] + r, v[1] + r)
-                if not self.inside(v, self.edge_clearance + r + MARGIN) or self.banned(shape, None, True):
-                    return False
-                if self.copper.hit(shape, box, code, None, clearance + MARGIN):
-                    return False
-                # keep off the solder of every pad, its own net's too, and off other holes
-                if self.solder.hit(shape, box, -1, None, VIA_GAP - MARGIN):
-                    return False
-                return all(math.dist(other[0], v) >= other[1] + drill / 2 + self.hole_to_hole + MARGIN
-                           for other in self.via_holes)
+                            or self.lanes.hit(seg, (min(x, v[0]) - r, min(y, v[1]) - r, max(x, v[0]) + r,
+                                                    max(y, v[1]) + r), code, front, clearance))
 
             best = None
             for entry in vias[name]:
@@ -752,12 +915,12 @@ class Router:
                     if best is None or score < best[0]:
                         best = (score, entry[0], entry)
             reach = 0.0
-            while reach <= VIA_REACH and (best is None or best[0] > reach + r + VIA_GAP):
+            while reach <= VIA_REACH and (best is None or best[0] > reach + r + away):
                 for d in dirs:
-                    k = (r + VIA_GAP + reach) / (math.hypot(*d) if d[0] and d[1] else 1)
+                    k = (r + away + reach) / (math.hypot(*d) if d[0] and d[1] else 1)
                     v = (round((x + d[0] * (hw + k)) / 1000) * 1000 if d[0] else x,
                          round((y + d[1] * (hh + k)) / 1000) * 1000 if d[1] else y)
-                    if not via_ok(v) or not stub_ok(v):
+                    if not self.via_free(v, code, dia, drill, clearance) or not stub_ok(v):
                         continue
                     score = edge(v) + (1.5 * MM if soft(v) else 0) \
                         + (0 if out and d == out else 0.05 * MM) + (0.1 * MM if d[0] and d[1] else 0)
@@ -777,12 +940,13 @@ class Router:
                 entry[1] += 1
                 shared += 1
             self.add_track(here, v, stub, net, FRONT)
-        rep = {'pads': len(todo), 'vias_placed': placed, 'pads_sharing_a_via': shared,
+        rep = {'pads': len(todo), 'pads_with_a_track_already': already, 'vias_placed': placed,
+               'pads_sharing_a_via': shared, 'fine_pitch_parts': combs,
                'left_to_freerouting': [f'{p.GetParentFootprint().GetReference()}.{p.GetNumber()} [{p.GetNetname()}]'
                                        for p in left]}
         self.report['prerouted']['plane_vias'] = rep
-        self.note(f'plane vias: {placed} placed for {len(todo)} pads ({shared} pads share one); '
-                  f'{len(left)} pads left to Freerouting')
+        self.note(f'plane vias: {placed} placed for {len(todo)} pads ({shared} pads share one, {already} joined '
+                  f'already); {len(left)} pads left to Freerouting')
 
     def collect_holes(self):
         self.via_holes = []
@@ -879,6 +1043,15 @@ class Router:
                 for name in area['layers']:
                     # a through via has copper on every layer, so "no tracks" also bars vias
                     keep.append(['keepout' if area['tracks'] else 'via_keepout', '""', ['polygon', name, '0'] + pts])
+        # no via between or beside fine-pitch pads (Freerouting would put its plane vias there)
+        for ref, pads in sorted(self.fine.items()):
+            boxes = [p.GetBoundingBox() for p in pads]
+            x0, y0 = min(b.GetLeft() for b in boxes) - FINE_GAP, min(b.GetTop() for b in boxes) - FINE_GAP
+            x1, y1 = max(b.GetRight() for b in boxes) + FINE_GAP, max(b.GetBottom() for b in boxes) + FINE_GAP
+            pts = []
+            for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)):
+                pts += ['%.1f' % (x / 1000), '%.1f' % (-y / 1000)]
+            keep += [['via_keepout', '""', ['polygon', name, '0'] + pts] for name in self.layer_names]
         planes = []
         new = []
         for x in structure:
@@ -890,7 +1063,7 @@ class Router:
                 x = ['boundary', ['path', 'pcb', '0'] + self.dsn_points(inset.Outline(0))]
             elif head == 'plane':
                 layer = unq(x[2][1])
-                if not self.args.keep_outer_planes and layer in (FRONT, BACK):
+                if not self.args.keep_front_plane and layer == FRONT:
                     continue
                 planes.append(f'{unq(x[1])} on {layer}')
             elif head in ('keepout', 'via_keepout', 'wire_keepout', 'place_keepout'):
@@ -899,6 +1072,8 @@ class Router:
                 for y in x:
                     if isinstance(y, list) and y[0] == 'clearance' and len(y) == 2:
                         y[1] = '%.1f' % (float(y[1]) + MARGIN / 1000)
+                if self.args.pad_lead > 0:               # straight out of a pad this far before a bend
+                    x.append(['clearance', '%.1f' % (self.args.pad_lead * 1000), ['type', 'smd_to_turn_gap']])
             new.append(x)
             if head == 'boundary':
                 new += keep
@@ -915,11 +1090,15 @@ class Router:
                 layers = [FRONT] if name in self.front_only else list(self.signal_layers)
                 if name in back_nets:
                     layers.append(BACK)
-                key = (c[1], tuple(layers), bump.get(name, 0))
+                # a class's spacing rule is given to Freerouting only once its nets are laid and fixed:
+                # as a class clearance it would also apply at the nets' own pads
+                spacing = self.track_gap.get(self.nets[name].GetNetCode(), (0,))[0] \
+                    if name in self.nets and name in self.laid else 0
+                key = (c[1], tuple(layers), bump.get(name, 0), spacing)
                 groups.setdefault(key, (circuit, rule, []))[2].append(tok)
         network[:] = [x for x in network if not (isinstance(x, list) and x[0] == 'class')]
         used = collections.Counter()
-        for (cname, layers, extra), (circuit, rule, nets) in groups.items():
+        for (cname, layers, extra, spacing), (circuit, rule, nets) in groups.items():
             used[cname] += 1
             name = unq(cname) if used[cname] == 1 else f'{unq(cname)}__{used[cname]}'
             new_circuit = [y for y in circuit if not (isinstance(y, list) and y[0] == 'use_layer')]
@@ -927,7 +1106,7 @@ class Router:
             new_rule = ['rule']
             for y in (rule or [])[1:]:
                 if isinstance(y, list) and y[0] == 'clearance' and len(y) == 2:
-                    y = ['clearance', '%.1f' % (float(y[1]) + (MARGIN + extra) / 1000)]
+                    y = ['clearance', '%.1f' % (max(float(y[1]) + extra / 1000, spacing / 1000) + MARGIN / 1000)]
                 new_rule.append(y)
             network.append(['class', q(name)] + nets + [new_circuit, new_rule])
         path.write_text(self.dsn_text(tree) + '\n')
@@ -945,8 +1124,8 @@ class Router:
                 pass
         return []
 
-    def freerouting(self, tag, dsn, ses, passes, limit):
-        """One Freerouting run. Returns its record for the report; ses exists afterwards if it worked."""
+    def freerouting(self, tag, dsn, ses, first, last, limit):
+        """One Freerouting run of passes first..last. Returns its record; ses exists afterwards if it worked."""
         a = self.args
         home = self.work / 'fr-home'
         tmp = self.work / 'fr-tmp'
@@ -969,14 +1148,15 @@ class Router:
             '-Dhttp.proxyHost=127.0.0.1', '-Dhttp.proxyPort=9', '-Dhttps.proxyHost=127.0.0.1',
             '-Dhttps.proxyPort=9', '-DsocksProxyHost=127.0.0.1', '-DsocksProxyPort=9',
             '-jar', str(a.jar), '-de', str(dsn), '-do', str(ses),
-            '-mp', str(passes), f'--router.stop_pass_no={passes}',     # the second is the one 2.1.0 obeys
+            # -mp is the documented pass limit; 2.1.0 obeys only the internal first and last pass numbers
+            '-mp', str(last - first + 1), f'--router.start_pass_no={first}', f'--router.stop_pass_no={last}',
             '-da', '--usage_and_diagnostic_data.disable_analytics=true', '--profile.allow_telemetry=false',
             '--profile.allow_contact=false', '--gui.enabled=false', '--api_server.enabled=false',
             '-l', 'en', '--router.max_threads=1', f'--router.scoring.via_costs={a.via_cost}',
             '--router.scoring.default_undesired_direction_trace_cost=1.3',
             f'--router.optimizer.enabled={"true" if a.optimize else "false"}', '-mt', '1']
         log = self.work / f'{tag}.log'
-        rec = {'tag': tag, 'command': ' '.join(cmd), 'passes_allowed': passes, 'time_limit_s': limit,
+        rec = {'tag': tag, 'command': ' '.join(cmd), 'passes': [first, last], 'time_limit_s': limit,
                'network_namespace': bool(self.netns)}
         for attempt in (1, 2):
             if ses.exists():
@@ -993,15 +1173,15 @@ class Router:
                         proc.wait()
             text = log.read_text(errors='replace')
             done = [int(n) for n in re.findall(r'Auto-router pass #(\d+) .*? was completed', text)]
-            rec.update({'seconds': round(time.time() - start, 1), 'passes_run': max(done, default=0),
+            rec.update({'seconds': round(time.time() - start, 1), 'passes_run': len(done),
                         'timed_out': timed_out, 'exit_code': proc.returncode, 'log': str(log)})
             if not timed_out or attempt == 2 or not done:
                 break
             # no result is written when the run is cut short: repeat with the passes that had finished
-            passes = max(done)
-            cmd = [f'--router.stop_pass_no={passes}' if c.startswith('--router.stop_pass_no=') else c for c in cmd]
-            self.note(f'Freerouting passed the {limit} s limit after {passes} passes; running those again')
-            rec['repeated_with_passes'] = passes
+            last = max(done)
+            cmd = [f'--router.stop_pass_no={last}' if c.startswith('--router.stop_pass_no=') else c for c in cmd]
+            self.note(f'Freerouting passed the {limit} s limit after pass {last}; running up to that pass again')
+            rec['repeated_up_to_pass'] = last
         rec['pass_scores'] = [{'pass': int(n), 'seconds': float(s), 'unrouted': int(u)} for n, s, u in re.findall(
             r'Auto-router pass #(\d+) .*? was completed in ([\d.]+) seconds .*?\((\d+) unrouted', text)]
         start_json = text.rfind('\n{\n')
@@ -1031,9 +1211,10 @@ class Router:
         rec['errors'] = [l.strip()[:200] for l in lines if re.search(r' (ERROR|FATAL) ', l)][:20]
         rec['session_written'] = ses.exists() and ses.stat().st_size > 0
         self.report['freerouting']['runs'].append(rec)
-        self.note(f'Freerouting {tag}: {rec["passes_run"]} passes in {rec["seconds"]} s, '
-                  + (f'{rec["pass_scores"][-1]["unrouted"]} unrouted by its count' if rec['pass_scores'] else
-                     'no pass completed') + ('' if rec['session_written'] else '; NO session file'))
+        rec['unrouted'] = rec['pass_scores'][-1]['unrouted'] if rec['pass_scores'] else None
+        self.note(f'Freerouting {tag}: passes {first}-{first + rec["passes_run"] - 1} in {rec["seconds"]} s, '
+                  + (f'{rec["unrouted"]} unrouted by its count' if rec['pass_scores'] else 'no pass completed')
+                  + ('' if rec['session_written'] else '; NO session file'))
         return rec
 
     # ------------------------------------------------------------ check, repair
@@ -1082,21 +1263,38 @@ class Router:
         return removed
 
     def route_round(self, tag, passes, back_nets, bump):
-        dsn, ses = self.work / f'{tag}.dsn', self.work / f'{tag}.ses'
-        # the input's tracks and the tool's own are fixed; Freerouting may move what it laid before
-        for t in self.board.GetTracks():
-            t.SetLocked(not self.is_auto(t))
-        info = self.export_dsn(dsn, back_nets, bump)
-        rec = self.freerouting(tag, dsn, ses, passes, self.args.timeout)
-        rec['dsn'] = info
-        if not rec['session_written']:
-            return False
-        if not pcbnew.ImportSpecctraSES(self.board, str(ses)):
-            self.note(f'KiCad could not import {ses}')
-            return False
-        self.board.BuildConnectivity()
-        rec['dangling_removed'] = self.remove_dangling(self.work / f'{tag}.kicad_pcb', tag)
-        return True
+        """Run Freerouting for up to `passes` passes, a few at a time. True if a result was imported."""
+        ok = False
+        done, best, stale, part = 0, None, 0, 0
+        while done < passes:
+            part += 1
+            n = min(CHUNK, passes - done)
+            dsn, ses = self.work / f'{tag}.{part}.dsn', self.work / f'{tag}.{part}.ses'
+            # the input's tracks and the tool's own are fixed; Freerouting may move what it laid before
+            for t in self.board.GetTracks():
+                t.SetLocked(not self.is_auto(t))
+            info = self.export_dsn(dsn, back_nets, bump)
+            rec = self.freerouting(f'{tag}.{part}', dsn, ses, self.pass_no + 1, self.pass_no + n, self.args.timeout)
+            rec['dsn'] = info
+            if not rec['session_written']:
+                break
+            if not pcbnew.ImportSpecctraSES(self.board, str(ses)):
+                self.note(f'KiCad could not import {ses}')
+                break
+            ok = True
+            self.pass_no += n
+            done += n
+            if rec['unrouted'] == 0 or rec['passes_run'] < n:
+                break                              # complete, or Freerouting saw nothing left to try
+            stale = stale + 1 if best is not None and rec['unrouted'] >= best else 0
+            best = rec['unrouted'] if best is None else min(best, rec['unrouted'])
+            if stale >= 2:
+                break                              # two parts without gain
+        if ok:
+            self.board.BuildConnectivity()
+            removed = self.remove_dangling(self.work / f'{tag}.kicad_pcb', tag)
+            self.report['freerouting']['runs'][-1]['dangling_removed'] = removed
+        return ok
 
     def run(self):
         a = self.args
@@ -1116,9 +1314,9 @@ class Router:
             'placed by this tool beside the pads; the inner planes stay in the DSN so Freerouting counts them '
             'as connected and serves the pads the tool could not' if own else
             'left to Freerouting (--plane-vias freerouting); the inner planes are in the DSN')
-        self.report['decisions']['outer_zones'] = (
-            'kept in the DSN (--keep-outer-planes)' if a.keep_outer_planes else
-            'F.Cu and B.Cu zones left out of the DSN: Freerouting would take every pad inside them as connected')
+        self.report['decisions']['front_zone'] = (
+            'kept in the DSN (--keep-front-plane)' if a.keep_front_plane else
+            'the F.Cu zone is left out of the DSN: Freerouting would take every pad inside it as connected')
         self.report['decisions']['layers'] = {
             'signal and power classes': self.signal_layers, 'diff100 and rf50': [FRONT],
             'no tracks': list(NO_TRACK_LAYERS), BACK: 'closed; opened only for nets that cannot be completed '
@@ -1127,8 +1325,10 @@ class Router:
             self.plane_vias()
         self.save(self.work / 'prerouted.kicad_pcb')
 
-        back_nets, bump = set(), {}
-        ok = self.route_round('run1', a.passes, back_nets if a.back != 'open' else set(self.nets), bump)
+        back_nets, bump = set(self.back_pad_nets), {}
+        if a.back == 'open':
+            back_nets = set(self.nets)
+        ok = self.route_round('run1', a.passes, back_nets, bump)
         if not ok:
             self.note('Freerouting gave no result; the output holds only what the tool itself placed')
         final = self.work / 'check.kicad_pcb'
@@ -1137,19 +1337,26 @@ class Router:
             violations, unconnected = self.drc(final, f'check{turn - 1}')
             new = [v for v in violations if not baseline.get(self.signature(v))]
             items = self.tracks_by_uuid()
+            wider = {}
             rip = set()
             for v in new:
                 if v['type'] not in REROUTE:
                     continue
+                asked = re.search(r'clearance ([\d.]+) mm; actual', v['description'])
                 for i in v['items']:
                     t = items.get(i.get('uuid'))
                     if t is not None and self.is_auto(t):
-                        rip.add(t.GetNetname())
+                        name = t.GetNetname()
+                        rip.add(name)
+                        # route it again with more room: a step, or what the broken rule asks for
+                        more = bump.get(name, 0) + 0.04 * MM
+                        if asked:
+                            more = max(more, float(asked.group(1)) * MM - self.netclass(name).GetClearance())
+                        wider[name] = max(wider.get(name, 0), more)
             open_nets = {self.net_of(i['description']) for u in unconnected for i in u['items']} - {None}
             if not ok or turn == a.rounds + 1 or not (rip or open_nets):
                 break
-            for name in rip:
-                bump[name] = bump.get(name, 0) + 0.04 * MM
+            bump.update(wider)
             victims = [t for t in self.board.GetTracks() if t.GetNetname() in rip and self.is_auto(t)]
             for t in victims:
                 self.board.Remove(t)
@@ -1163,7 +1370,7 @@ class Router:
                 'nets_now_allowed_on_B.Cu': sorted(newly_back)})
             self.note(f'repair round {turn}: {len(rip)} nets ripped up for rule violations, {len(open_nets)} nets '
                       f'open' + (f', B.Cu opened for {sorted(newly_back)}' if newly_back else ''))
-            ok = self.route_round(f'run{turn}', max(a.passes // 2, 10), back_nets, bump)
+            ok = self.route_round(f'run{turn}', max(a.passes // 2, 2 * CHUNK), back_nets, bump)
         # restore the lock state: what the input had locked stays locked, everything else is free
         for t in self.board.GetTracks():
             t.SetLocked(self.input_items.get(uuid(t), False))
@@ -1272,8 +1479,9 @@ def main():
     ap.add_argument('--out', type=Path, default=OUT, help='routed board to write')
     ap.add_argument('--jar', type=Path, default=Path(os.environ.get('GX_FREEROUTING_JAR', JAR)),
                     help='freerouting-2.1.0.jar (default: $GX_FREEROUTING_JAR)')
-    ap.add_argument('--passes', type=int, default=40, help='autorouter passes allowed in the first run')
-    ap.add_argument('--timeout', type=int, default=900, help='wall-clock limit of one Freerouting run, seconds')
+    ap.add_argument('--passes', type=int, default=42, help='autorouter passes allowed in the first run')
+    ap.add_argument('--timeout', type=int, default=900,
+                    help='wall-clock limit of one Freerouting process (seven passes), seconds')
     ap.add_argument('--rounds', type=int, default=3, help='repair runs allowed after the first run')
     ap.add_argument('--prerouted', type=Path, help='routed board to take the pairs and the RF net from')
     ap.add_argument('--prerouted-nets', default='', help='further nets or classes to copy from it, or "all"')
@@ -1283,7 +1491,9 @@ def main():
                     help='B.Cu: closed, open to all, or opened only for nets that fail (default)')
     ap.add_argument('--via-cost', type=int, default=80, help="Freerouting's cost of a via (its default is 50)")
     ap.add_argument('--optimize', action='store_true', help="run Freerouting's optimizer after routing (slow)")
-    ap.add_argument('--keep-outer-planes', action='store_true', help='leave the F.Cu and B.Cu zones in the DSN '
+    ap.add_argument('--pad-lead', type=float, default=0.3, help='mm a track runs straight out of a pad before '
+                    'it may bend (fab-rules.json asks 0.3 at the camera connector); 0 leaves it to Freerouting')
+    ap.add_argument('--keep-front-plane', action='store_true', help='leave the F.Cu zone in the DSN '
                     '(for experiments; see the module text)')
     ap.add_argument('--keep', action='store_true', help='keep the DSN, SES, logs and DRC files in a work directory')
     ap.add_argument('--work', help='work directory (default: <out>.fr-work with --keep, else a temporary one)')

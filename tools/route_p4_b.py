@@ -69,11 +69,14 @@ INNER_COST = 1.15         # a millimetre on the inner signal layer
 BACK_COST = 4.0           # a millimetre on the back, the visible face
 SOFT_COST = 0.6           # per lattice step inside another routed net's clearance, when looking for what to rip up
 UNDER_PART_PEN = 3        # extra cost (sixteenths per step) under a part with a ring of pads, such as the module
+LONG_GAP, GREEDY = 12.0, 1.4    # connections longer than this (mm) search with the remaining distance weighted so
 SHORT_SPAN = 6.0          # nets no larger than this are routed before the plane vias are placed
 STUB_BEYOND = 0.30        # a fine pad's straight escape runs this far beyond the pad's end
-CORRIDOR = 1.6            # how far in front of a signal pad a plane via is unwelcome
+RESERVE = 0.90            # and this much beyond the pad's end is kept for it where nothing fixed is in the way
+CORRIDOR = 1.6            # how far in front of a fine pad other copper is unwelcome
 CORRIDOR_HALF = 0.5       # and how far to each side of the pad's axis
-CORRIDOR_PEN = 14         # its cost: a quarter millimetre of track per unit for a via there
+CORRIDOR_PEN = 48         # the cost at the pad's end, falling to nothing at the far end: per unit, a quarter millimetre
+                          # for a via and a sixteenth more per millimetre for a track
 AXIS_ASPECT = 1.4         # a pad this much longer than wide leaves along its long axis
 PAD_VIA_GAP = 0.15        # a via stays this far from any pad's copper: the board is hand soldered
 LATTICE_MARGIN = 0.006    # added to every lattice clearance test; covers the chord between lattice points
@@ -95,24 +98,24 @@ typedef struct {
     uint8_t *pen;
     int32_t rl_field[MAXRL]; int32_t rl_dirmask[MAXRL]; double rl_cost[MAXRL];
     double step, r_track, r_via, hole_need, pad_need;
-    double via_cost, turn_cost, soft_cost, pen_step, pen_via;
+    double via_cost, turn_cost, soft_cost, pen_step, pen_via, hweight;
     int32_t own1, own2, allow_via, goal_via, soft;
     int32_t x0, y0, x1, y1, max_expand;
 } P;
 typedef struct { float f, g; int32_t s; } HE;
-static float *G; static uint8_t *PAR, *SRCM, *TGTM, *FLV;
-static int32_t *TOUCH, *QUE; static int64_t ntouch, captouch, NNODE;
+static float *G; static uint8_t *PAR, *SRCM, *TGTM, *FLV, *VIAC, *CLOSED;
+static int32_t *TOUCH, *QUE, *VTOUCH; static int64_t ntouch, captouch, NNODE, nvt;
 static HE *heap; static int64_t nheap, capheap;
 static const int DX[8] = {1, 1, 0, -1, -1, -1, 0, 1}, DY[8] = {0, 1, 1, 1, 0, -1, -1, -1};
 
 int rt_init(int nx, int ny, int nrl) {
     int64_t nn = (int64_t)nx * ny * nrl, ns = nn * 9 + 1, i;
-    free(G); free(PAR); free(SRCM); free(TGTM); free(FLV); free(TOUCH); free(QUE); free(heap);
+    free(G); free(PAR); free(SRCM); free(TGTM); free(FLV); free(TOUCH); free(QUE); free(heap); free(VIAC); free(VTOUCH); free(CLOSED);
     G = malloc(ns * sizeof(float)); PAR = malloc(ns); SRCM = calloc(nn, 1); TGTM = calloc(nn, 1); FLV = calloc(nn, 1);
-    QUE = malloc(nn * sizeof(int32_t));
+    QUE = malloc(nn * sizeof(int32_t)); VIAC = calloc((int64_t)nx * ny, 1); VTOUCH = malloc((int64_t)nx * ny * sizeof(int32_t)); CLOSED = calloc(ns, 1);
     captouch = 1 << 20; TOUCH = malloc(captouch * sizeof(int32_t));
     capheap = 1 << 20; heap = malloc(capheap * sizeof(HE));
-    if (!G || !PAR || !SRCM || !TGTM || !FLV || !TOUCH || !QUE || !heap) return -1;
+    if (!G || !PAR || !SRCM || !TGTM || !FLV || !TOUCH || !QUE || !heap || !VIAC || !VTOUCH || !CLOSED) return -1;
     for (i = 0; i < ns; i++) G[i] = 1e30f;
     memset(PAR, 0xFF, ns); NNODE = nn;
     return 0;
@@ -140,6 +143,11 @@ static inline int via_ok(const P *p, int x, int y) {
         return 0;
     }
     return res;
+}
+static inline int via_cached(const P *p, int x, int y) {       /* via_ok, remembered for the length of one search */
+    int64_t i = (int64_t)y * p->nx + x;
+    if (!VIAC[i]) { VIAC[i] = (uint8_t)(via_ok(p, x, y) + 1); VTOUCH[nvt++] = (int32_t)i; }
+    return VIAC[i] - 1;
 }
 static void push(float f, float g, int32_t s) {
     int64_t i;
@@ -210,7 +218,7 @@ int rt_route(const P *p, const int32_t *src, int nsrc, const int32_t *dst, int n
     int tx0 = 1 << 30, tx1 = -1, ty0 = 1 << 30, ty1 = -1; long expanded = 0;
     double mincost = 1e9, diag = p->step * 1.41421356237;
     for (k = 0; k < p->nrl; k++) if (p->rl_cost[k] < mincost) mincost = p->rl_cost[k];
-    nheap = 0; ntouch = 0;
+    nheap = 0; ntouch = 0; nvt = 0;
     for (k = 0; k < ndst; k++) {
         const int32_t *t = dst + 4 * k;
         TGTM[((int64_t)t[0] * ny + t[2]) * nx + t[1]] |= (uint8_t)t[3];
@@ -228,13 +236,14 @@ int rt_route(const P *p, const int32_t *src, int nsrc, const int32_t *dst, int n
     while (nheap) {
         HE e = pop(); int32_t s = e.s; int64_t n; int x, y, l, dir, fl, mask; float g;
         if (s == GOAL) { fin = (int32_t)goalpar; viagoal = 1; result = 0; *cost = e.g; break; }
-        if (e.g > G[s]) continue;
+        if (e.g > G[s] || CLOSED[s]) continue;
+        CLOSED[s] = 1;                      /* expanded once only: with a weighted heuristic this bounds the work */
         g = e.g; dir = s % 9; n = s / 9; x = n % nx; y = (n / nx) % ny; l = n / ((int64_t)nx * ny); fl = p->rl_field[l];
         if (TGTM[n] && ((dir < 8 && (TGTM[n] >> dir & 1)) || (dir == 8 && TGTM[n] == 0xFF && PAR[s] != 0xFF))) {
             fin = s; result = 0; *cost = g; break;
         }
         if (++expanded > p->max_expand) { result = -2; break; }
-        if (p->goal_via && PAR[s] != 0xFF && (d = via_ok(p, x, y)) != 0) {
+        if (p->goal_via && PAR[s] != 0xFF && (d = via_cached(p, x, y)) != 0) {
             float gg = g + (float)(p->via_cost + (d == 2 ? 12 * p->soft_cost : 0) + (p->pen ? p->pen[((int64_t)fl * ny + y) * nx + x] * p->pen_via : 0));
             if (gg < G[GOAL]) { if (G[GOAL] > 1e29f) touch((int32_t)GOAL); G[GOAL] = gg; goalpar = s; push(gg, gg, (int32_t)GOAL); }
         }
@@ -254,28 +263,28 @@ int rt_route(const P *p, const int32_t *src, int nsrc, const int32_t *dst, int n
             if (dir < 8 && d != dir) c += p->turn_cost;
             gg = g + (float)c;
             ns = (int32_t)((((int64_t)l * ny + yy) * nx + xx) * 9 + d);
-            if (gg < G[ns]) {
+            if (gg < G[ns] && !CLOSED[ns]) {
                 int ax = xx < tx0 ? tx0 - xx : (xx > tx1 ? xx - tx1 : 0), ay = yy < ty0 ? ty0 - yy : (yy > ty1 ? yy - ty1 : 0);
                 int mn = ax < ay ? ax : ay, mx = ax < ay ? ay : ax;
                 if (G[ns] > 1e29f) touch(ns);
                 G[ns] = gg; PAR[ns] = (uint8_t)dir;
-                f = p->goal_via ? gg : gg + (float)(((mx - mn) * p->step + mn * diag) * mincost * 1.0005);
+                f = p->goal_via ? gg : gg + (float)(((mx - mn) * p->step + mn * diag) * mincost * p->hweight);
                 push(f, gg, ns);
             }
         }
         if (p->allow_via && !(dir == 8 && PAR[s] != 0xFF)) {
-            int v = via_ok(p, x, y), l2;
+            int v = via_cached(p, x, y), l2;
             if (v) for (l2 = 0; l2 < p->nrl; l2++) {
                 int32_t ns; float gg;
                 if (l2 == l || !p->rl_dirmask[l2]) continue;
                 ns = (int32_t)((((int64_t)l2 * ny + y) * nx + x) * 9 + 8);
                 gg = g + (float)(p->via_cost + (v == 2 ? 12 * p->soft_cost : 0) + (p->pen ? p->pen[((int64_t)fl * ny + y) * nx + x] * p->pen_via : 0));
-                if (gg < G[ns]) {
+                if (gg < G[ns] && !CLOSED[ns]) {
                     int ax = x < tx0 ? tx0 - x : (x > tx1 ? x - tx1 : 0), ay = y < ty0 ? ty0 - y : (y > ty1 ? y - ty1 : 0);
                     int mn = ax < ay ? ax : ay, mx = ax < ay ? ay : ax;
                     if (G[ns] > 1e29f) touch(ns);
                     G[ns] = gg; PAR[ns] = (uint8_t)(0x80 | (l << 4) | dir);
-                    push(gg + (float)(((mx - mn) * p->step + mn * diag) * mincost * 1.0005), gg, ns);
+                    push(gg + (float)(((mx - mn) * p->step + mn * diag) * mincost * p->hweight), gg, ns);
                 }
             }
         }
@@ -302,7 +311,8 @@ int rt_route(const P *p, const int32_t *src, int nsrc, const int32_t *dst, int n
             result = np;
         }
     }
-    for (i = 0; i < ntouch; i++) { G[TOUCH[i]] = 1e30f; PAR[TOUCH[i]] = 0xFF; }
+    for (i = 0; i < ntouch; i++) { G[TOUCH[i]] = 1e30f; PAR[TOUCH[i]] = 0xFF; CLOSED[TOUCH[i]] = 0; }
+    for (i = 0; i < nvt; i++) VIAC[VTOUCH[i]] = 0;
     for (k = 0; k < ndst; k++) TGTM[((int64_t)dst[4 * k] * ny + dst[4 * k + 2]) * nx + dst[4 * k + 1]] = 0;
     for (k = 0; k < nsrc; k++) SRCM[((int64_t)src[6 * k] * ny + src[6 * k + 2]) * nx + src[6 * k + 1]] = 0;
     return result;
@@ -315,7 +325,7 @@ class Params(ctypes.Structure):
                 + [(n, ctypes.c_void_p) for n in ('d1', 'd2', 'n1', 's1', 's2', 'sn1', 'hole', 'shole', 'padd', 'pen')]
                 + [('rl_field', ctypes.c_int32 * 4), ('rl_dirmask', ctypes.c_int32 * 4), ('rl_cost', ctypes.c_double * 4)]
                 + [(n, ctypes.c_double) for n in ('step', 'r_track', 'r_via', 'hole_need', 'pad_need',
-                                                  'via_cost', 'turn_cost', 'soft_cost', 'pen_step', 'pen_via')]
+                                                  'via_cost', 'turn_cost', 'soft_cost', 'pen_step', 'pen_via', 'hweight')]
                 + [(n, ctypes.c_int32) for n in ('own1', 'own2', 'allow_via', 'goal_via', 'soft',
                                                  'x0', 'y0', 'x1', 'y1', 'max_expand')])
 
@@ -391,7 +401,7 @@ def py_route(p, F, src, dst, limit):
         ax = tx0 - x if x < tx0 else (x - tx1 if x > tx1 else 0)
         ay = ty0 - y if y < ty0 else (y - ty1 if y > ty1 else 0)
         mn, mx = min(ax, ay), max(ax, ay)
-        return ((mx - mn) * p.step + mn * diag) * mincost * 1.0005
+        return ((mx - mn) * p.step + mn * diag) * mincost * p.hweight
 
     g, par, srcm, heap = {}, {}, {}, []
     for l, x, y, d, m, g0 in src:
@@ -1359,24 +1369,42 @@ class Router:
         log(f'lattice {F.nx} x {F.ny} at {self.h} mm, {d.nfl} copper layers, {len(d.statics)} fixed shapes')
         F.build_static()
         # Reserve each fine pad's straight escape so that no other net can wall it in.
+        reserve = []
         for p in d.pads:
             if p.fine and p.net and 0 in p.fls:
                 dx, dy = DIRS[p.out]
+                n = math.hypot(dx, dy)
+                ux, uy = dx / n, dy / n
                 L = p.long / 2 + STUB_BEYOND
-                F.stamp(p.fls[0], ('cap', p.x, p.y, p.x + dx * L, p.y + dy * L, d.min_track / 2), p.net, d.clr(p.net))
+                # as far as RESERVE beyond the pad's end, while that stays clear of everything fixed
+                while L < p.long / 2 + RESERVE:
+                    ix, iy = F.ix(p.x + ux * (L + self.h)), F.iy(p.y + uy * (L + self.h))
+                    if not (0 <= ix < F.nx and 0 <= iy < F.ny) or float(F.eff(p.fls[0], ix, iy, (p.net, -1))) <= d.min_track / 2 + 0.12:
+                        break
+                    L += self.h
+                reserve.append((p, ('cap', p.x, p.y, p.x + ux * L, p.y + uy * L, d.min_track / 2)))
+        for p, prim in reserve:
+            F.stamp(p.fls[0], prim, p.net, d.clr(p.net))
         F.freeze()
-        # A plane via should not sit where a signal pad wants to leave: mark those corridors for the via search.
+        # The strip in front of a fine pad is where it has to leave. Copper of other nets is unwelcome there, the more
+        # so the nearer the pad: a track running along a row of pads, or a via in front of one, walls the row in.
         for p in d.pads:
-            if p.fine and p.net and d.nets[p.net].kind != 'plane' and 0 in p.fls:
+            if p.fine and p.net and 0 in p.fls:
                 dx, dy = DIRS[p.out]
                 n = math.hypot(dx, dy)
                 ux, uy = dx / n, dy / n
                 L = p.long / 2 + CORRIDOR
                 prim = ('rr', p.x + ux * L / 2, p.y + uy * L / 2, L / 2, CORRIDOR_HALF, 0.0, ux, -uy)
                 w = F.window(prim_bbox(prim), 0.0)
-                if w:
-                    inside = prim_dist(prim, F.xs[w[0]:w[2] + 1][None, :], F.ys[w[1]:w[3] + 1][:, None]) <= 0
-                    F.pen_stub[0, w[1]:w[3] + 1, w[0]:w[2] + 1][inside] = CORRIDOR_PEN
+                if not w:
+                    continue
+                X, Y = F.xs[w[0]:w[2] + 1][None, :], F.ys[w[1]:w[3] + 1][:, None]
+                along = (X - p.x) * ux + (Y - p.y) * uy
+                inside = prim_dist(prim, X, Y) <= 0
+                val = np.where(inside, np.ceil(CORRIDOR_PEN * np.clip(1.0 - (along - p.long / 2) / CORRIDOR, 0.0, 1.0)), 0).astype(np.uint8)
+                for arr in (F.pen, F.pen_stub):
+                    sl = arr[0, w[1]:w[3] + 1, w[0]:w[2] + 1]
+                    np.maximum(sl, val, out=sl)
         if self.lib is not None:
             if self.lib.rt_init(F.nx, F.ny, len(self.rls)) != 0:
                 self.lib = None
@@ -1521,7 +1549,7 @@ class Router:
 
     # -- one search -----------------------------------------------------------------------------------------------
     def params(self, net, w, layers, own=None, soft=False, window=None, goal_via=False, via_cost=VIA_COST,
-               turn_cost=TURN_COST, max_expand=3000000, allow_via=None, pen='route', need=None):
+               turn_cost=TURN_COST, max_expand=12000000, allow_via=None, pen='route', need=None):
         F, d = self.F, self.d
         p = Params()
         p.nx, p.ny, p.nfl, p.nrl = F.nx, F.ny, d.nfl, len(self.rls)
@@ -1543,6 +1571,7 @@ class Router:
         p.pad_need = net.via_d / 2
         p.via_cost, p.turn_cost, p.soft_cost = via_cost, turn_cost, SOFT_COST
         p.pen_step, p.pen_via = self.h * 1.0 / 16, 0.25
+        p.hweight = 1.0005
         p.allow_via = int(len(layers) > 1) if allow_via is None else int(allow_via)
         p.goal_via, p.soft = int(goal_via), int(soft)
         x0, y0, x1, y1 = window or (0, 0, F.nx - 1, F.ny - 1)
@@ -1799,6 +1828,9 @@ class Router:
             xs = [t.ix for t in src + dst]
             ys = [t.iy for t in src + dst]
             tried = False
+            # a long connection is searched a little greedily: it need not be the very shortest, it must be found
+            gap = min(abs(a.ix - b.ix) + abs(a.iy - b.iy) for a in src[:: max(1, len(src) // 40)] for b in dst[:: max(1, len(dst) // 40)]) * self.h
+            far = 1.0005 if gap < LONG_GAP else GREEDY
             for margin in ((3.0, 12.0, None) if not soft else (12.0,)):
                 if margin is None:
                     win = None
@@ -1808,6 +1840,7 @@ class Router:
                     if tried and win[0] <= 0 and win[1] <= 0 and win[2] >= F.nx - 1 and win[3] >= F.ny - 1:
                         continue
                 p = self.params(net, w, layers, soft=soft, window=win)
+                p.hweight = far
                 path, cost = self.search(p, src, dst)
                 tried = True
                 if path is None:

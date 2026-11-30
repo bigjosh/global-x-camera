@@ -15,22 +15,27 @@ How it works (board coordinates: front view, origin top-left, millimetres, READM
 1. Geometry. Each footprint's courtyard, pads and body are read from its file with pcbnew, the way the board
    tool does. Obstacles are kept as counters on a 0.05 mm raster, painted conservatively, so a position that
    passes here passes KiCad's courtyard check; an exact check with the real polygons runs at the end.
-2. Keep-outs (KEEPOUT RULES below) are painted first, then the locked parts.
+2. Keep-outs (the rules below) are painted first, then the locked parts.
 3. Parts with a special rule go next, from small tables: the antenna's matching parts where antenna.json
-   worked them out, the parts in the pocket round the LED, the buck-boost regulator with its coil and
-   capacitors as a rigid group after TI's layout example, the card bus's series resistors as one row.
-4. Every other part is placed in dependency order (a part follows the part its "near" names): the legal
-   lattice position that brings its connecting pad closest to the "near" pad, turned by quarter turns only,
-   with a small pull toward the rest of its nets. Where the "near" pad is walled in (the module's cell side
-   and the pads under the ASA dial) NEAR_OVERRIDE names the pad at the other end of the net instead.
-5. Improvement: each such part is lifted and placed again, now seeing all the others, with ratsnest length
-   and crossings in the cost; repeated until nothing moves.
+   worked them out; the LED's resistors in the pocket between the dials, at the positions controls.json
+   states or the nearest place where lands and bodies really clear (only there may a courtyard overlap the
+   control group's); the buck-boost regulator with its coil and capacitors as a rigid group after TI's layout
+   example; the card bus's series resistors as one row, with the bus's way to the socket then kept open.
+4. Every other part is placed in dependency order (a part follows the part its "near" names; small parts
+   before ICs, decoupling first): the legal lattice position that brings its connecting pad closest to the
+   "near" pad, turned by quarter turns only, with a small pull toward the rest of its nets. Where the "near"
+   pad is walled in (the module's cell side, the pads under the ASA dial) NEAR_OVERRIDE names the pad at
+   the other end of the net, and a part with no legal place within 12 mm follows another pad of that net.
+5. Improvement: each two-pad part is lifted and placed again, now seeing all the others, with ratsnest
+   crossings in the cost; repeated in a fixed shuffled order until nothing moves.
 6. Test pads last, in rows by group (TP_GROUPS), each at least 1.0 mm pad edge from any other pad.
 7. Check and report: exact courtyard overlaps, edge distance, keep-outs, the iron's room beside each IC, and
-   a table of every part with its distance from its "near" pad (over 3 mm is flagged).
+   a table of every part with its distance from its "near" pad (over 3 mm is flagged, with what stands in
+   the way).
 
 Run:  python3 tools/place_p4.py                        place, check, write placement.json, print the report
       python3 tools/place_p4.py --picture DIR          also draw placement.svg and placement.png in DIR
+      python3 tools/place_p4.py --picture DIR --window pocket=13,5,31,17      and a close-up of that window
       python3 tools/place_p4.py --dry-run              place and report, write nothing
       python3 tools/place_p4.py --placement FILE --circuit DIR      other inputs
 """
@@ -44,7 +49,7 @@ from pathlib import Path
 
 import numpy as np
 import pcbnew
-from shapely.geometry import Polygon, box as sbox
+from shapely.geometry import Polygon
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_p4_board as board                      # circuit loader, footprint loader, the mechanical design in the front view
@@ -61,10 +66,11 @@ PLANE_NETS = ('GND', '3V3')                         # carried by planes: no rats
 
 EDGE, EDGE_TP = 1.0, 0.5                 # parts (pads and body) and test pads from the board edge
 GAP = 0.25                               # between courtyards of parts placed by search (hand work; they may touch, 0.5 preferred)
+GAP_IC = 1.0                             # between the courtyards of two parts with more than two pads: room to work on either
 GAP_TEMPLATE = 0.1                       # inside a template (regulator group): courtyards all but touching
 MODULE_IRON = 0.8                        # nothing within this of the module's pad row
 MODULE_LOW = 1.5                         # within this only parts no taller than an 0402
-ANT_AROUND, ANT_TIP = 1.0, 2.0           # parts stay this far from the antenna patch, and beyond its open tip
+ANT_AROUND, ANT_TIP = 1.0, 3.7           # parts stay this far from the antenna patch, and beyond its open tip (2 mm asked; up to the logo's box)
 ANT_LOW = 2.0                            # above the ground edge only 0402-height parts within this (antenna.json, keep_out)
 RF_SIDE = 2.0                            # beside the feed line: room for the ground vias antenna.json lists
 KNOB_R = 7.3                             # no pad within this of a knob centre (controls.json, dial notes)
@@ -73,9 +79,11 @@ LOGO_LAND, LOGO_LAND_CLEAR = 0.8, 0.5    # the logo pads' plated holes come thro
 TP_CLEAR = 1.0                           # test pad edge to any other pad
 TP_PITCH = 2.2                           # test pads in a row
 FLEX_SIDE = 0.4                          # beside the camera slot and the flex
+BUS_CHANNEL = (2.3, 3.4)                 # the card bus's way from its series resistors to the socket: starts this far past the row, this wide
 POCKET_COPPER = 0.15                    # between lands of different nets in the pocket round the LED (the board's own clearance)
 IRON_SIDE = 1.5                          # free strip wanted on at least one side of every IC
 NEAR_FLAG = 3.0                          # a part further than this from its "near" pad is flagged in the report
+WALLED_IN = 12.0                         # no legal place within this of the "near" pad: the part follows the rest of that net instead
 W_NET, NET_CAP = 0.2, 12.0               # pull toward the rest of a part's nets, per millimetre, up to this distance
 W_CROSS = 0.6                            # cost of one ratsnest crossing, in millimetres
 
@@ -91,7 +99,12 @@ NEAR_OVERRIDE = {
     'C314': ('R302.1', 'module pad 66 is under the ASA dial: VO4 is decoupled at its pull-ups'),
     'TP310': ('R302.1', 'module pad 66 is under the ASA dial: VO4 is probed at its pull-ups'),
     'R304': ('J301.6', 'module pad 75 faces the cell: the series resistor goes to the connector end of CAM_XSHUT'),
+    'TP106': ('C103.1', 'no room for a probe pad by the switch: the trigger node is probed at its capacitor'),
 }
+
+# Parts that keep one rotation whatever the search would prefer.
+FIXED_ROT = {'U602': 0}                  # the orientation sensor square to the board and unturned, so firmware has one fixed axis map
+
 
 # Parts with no usable "near": the block of the placement draft they stand for (back view, converted here),
 # or a point, or an offset from another part.
@@ -119,7 +132,7 @@ REGULATOR = dict(
     })
 
 # Rows placed as one piece: equal pitch, one orientation, each member's connecting pad beside its own "near" pad.
-ROWS = [dict(refs=['R407', 'R408', 'R409', 'R410', 'R411', 'R412'], pitch=1.3)]       # card bus series resistors at the module end
+ROWS = [dict(refs=['R407', 'R408', 'R409', 'R410', 'R411', 'R412'], pitch=1.3, channel_to='sd')]       # card bus series resistors at the module end
 
 # The pocket between the dials: positions for the arrangement of the locked LED and FETs that is found.
 # Key: the LED's locked (x, y, rotation). Value: ref -> (x, y, rotation or None for "lying along x").
@@ -135,7 +148,8 @@ TP_GROUPS = [
     ('camera control', ['TP301', 'TP305', 'TP306']),
     ('camera bus', ['TP302', 'TP303', 'TP304', 'TP310']),
     ('card', ['TP401', 'TP402', 'TP403', 'TP404']),
-    ('latch', ['TP101', 'TP104', 'TP105', 'TP103', 'TP107']),
+    ('latch node', ['TP101', 'TP107', 'TP104']),
+    ('latch control', ['TP103', 'TP105', 'TP106']),
     ('radio chip', ['TP203', 'TP204', 'TP205']),
     ('spare pins', ['TP206', 'TP207']),
 ]
@@ -254,9 +268,10 @@ class Placed:
 
 class Maps:
     """Counters on a raster. Painting covers every cell a shape touches, so a clear test is a safe one."""
-    NAMES = ('zone', 'court', 'box', 'tall', 'padko', 'pad')
+    NAMES = ('zone', 'court', 'ic', 'box', 'tall', 'padko', 'pad')
     #  zone    the areas no part may enter (courtyards may touch their edge)
     #  court   courtyards of placed parts (a searched part keeps GAP from them)
+    #  ic      courtyards of placed parts with more than two pads (another such part keeps GAP_IC from them)
     #  box     the logo's box: only parts that reach a logo pad on the front layer may stand in it
     #  tall    where only 0402-height parts may stand
     #  padko   where no pad may be: knob circles, holes, the logo pads' lands, the ring round each test pad
@@ -361,7 +376,7 @@ def lattice(r0, r1, step):
     return X[keep], Y[keep]
 
 
-RINGS = [(-1.0, 3.0, 0.05), (3.0, 7.0, 0.1), (7.0, 16.0, 0.2), (16.0, 40.0, 0.4), (40.0, 100.0, 0.8)]
+RINGS = [(-1.0, 2.5, 0.05), (2.5, 7.0, 0.05), (7.0, 16.0, 0.1), (16.0, 40.0, 0.2), (40.0, 100.0, 0.4)]      # search rings: from, to, lattice step
 _RING_CACHE = {}
 
 
@@ -419,8 +434,11 @@ class Placer:
     def paint(self, g, v=1):
         """Put a placed part into the maps (v=-1 lifts it again)."""
         ref = g.ref
+        many = self.many_pads(ref) and ref not in self.locked        # locked parts have their own keep-outs
         for poly in g.court:
             self.maps.poly('court', poly, v)
+            if many:
+                self.maps.poly('ic', poly, v)
         for p in g.pads:
             if p['npth']:
                 self.maps.disc('padko', p['c'], p['drill'] / 2 + HOLE_CLEAR, v)
@@ -494,6 +512,9 @@ class Placer:
 
     # -- legality ----------------------------------------------------------------------------------------
 
+    def many_pads(self, ref):
+        return len(self.parts[ref].get('pins', [])) > 2
+
     def in_box_allowed(self, ref):
         """Only a part whose own "near" is a logo pad may stand in the logo's box: it reaches that pad on the front layer."""
         near = self.parts[ref].get('near')
@@ -514,7 +535,7 @@ class Placer:
         if pocket:
             if self._court_overlaps(ref, x, y, rot, skip=self.group) or not self._pocket_clear(ref, x, y, rot):
                 return False
-        elif mp.hit('court', grow(court, gap)):
+        elif mp.hit('court', grow(court, gap)) or (gap >= GAP and self.many_pads(ref) and mp.hit('ic', grow(court, GAP_IC))):
             return False
         if mp.hit('box', court) and not self.in_box_allowed(ref):
             return False
@@ -538,6 +559,13 @@ class Placer:
             if any(a.intersection(Polygon(b)).area > 1e-6 for a in mine for b in o.court):
                 return True
         return False
+
+    def group_overlaps(self, ref, x, y, rot):
+        """The control-group parts whose courtyard the part would overlap there."""
+        g = self.geom(ref, x, y, rot)
+        mine = [Polygon(p) for p in g.court]
+        return [o for o in sorted(self.group) if o in self.at and o != ref and box_gap(g.court_box, self.at[o].court_box) < 0
+                and any(a.intersection(Polygon(b)).area > 1e-6 for a in mine for b in self.at[o].court)]
 
     def _pocket_clear(self, ref, x, y, rot):
         """Inside the control group's courtyards: lands of different nets apart, bodies apart, nothing under a knob."""
@@ -579,6 +607,16 @@ class Placer:
             return (hit[0][1], hit[0][2]) if hit else None
         p = g.pad(pad, toward)
         return p['c'] if p else (g.x, g.y)
+
+    def resolve_point(self, ref, depth=0):
+        """The point a part aims at; if its "near" names a part not yet placed, the point that part aims at."""
+        near = self.near_of(ref)[0]
+        if not near or depth > 5:
+            return None
+        nref = near.partition('.')[0]
+        if nref in self.at:
+            return self.pad_point(near)
+        return self.resolve_point(nref, depth + 1) if nref in self.parts else None
 
     def hint_point(self, ref):
         h = HINTS.get(ref)
@@ -631,10 +669,11 @@ class Placer:
     def search(self, ref, target, conn, rots=(0, 90, 180, 270), gap=GAP, pocket=False, cross=False, max_ring=len(RINGS)):
         """The cheapest legal position: (cost, x, y, rot) or None."""
         tx, ty = target
+        sx, sy = round(tx / RES) * RES, round(ty / RES) * RES      # positions on the 0.05 mm lattice
         best = None
         for i in range(max_ring):
             dx, dy = ring(i)
-            X, Y = tx + dx, ty + dy
+            X, Y = sx + dx, sy + dy
             keep = (X > 0.5) & (X < W - 0.5) & (Y > 0.5) & (Y < H - 0.5)
             X, Y = X[keep], Y[keep]
             if not len(X):
@@ -657,14 +696,18 @@ class Placer:
                     break
                 if best is not None and c >= best[0] and not cross:
                     break
-                if found and c > found[0][0] + (1.5 if cross else 0.0):
+                if found and c > found[0][0] + (1.5 if cross else 0.6 if pocket else 0.0):
                     break
                 rot = rots[k // n]
                 x, y = float(X[k % n]), float(Y[k % n])
                 if self.legal(ref, x, y, rot, gap, pocket):
                     found.append((c, round(x, 3), round(y, 3), rot))
+                    if pocket and len(found) < 400 and c <= found[0][0] + 0.6:
+                        continue                              # in the pocket: look a little further for fewer courtyards overlapped
                     if not cross or len(found) >= 10:
                         break
+            if found and pocket:
+                found = [min(found, key=lambda f: (len(self.group_overlaps(ref, f[1], f[2], f[3])), f[0]))]
             if found:
                 if cross:
                     found = [(c + W_CROSS * self.crossings(ref, x, y, rot), x, y, rot) for c, x, y, rot in found]
@@ -749,8 +792,13 @@ class Placer:
                 if hit:
                     off = math.hypot(hit[1] - x, hit[2] - y)
                     if off > 0.01:
-                        self.notes.append(f'{ref}: the block file puts it at ({x}, {y}); there its lands or body do not clear its neighbours, '
-                                          f'so it stands {off:.2f} mm away at ({hit[1]}, {hit[2]}) rot {hit[3]}')
+                        fits = any(self.legal(ref, x, y, r, pocket=True) for r in (0, 180))
+                        why = (f'it fits there but overlaps the courtyards of {", ".join(self.group_overlaps(ref, x, y, 0))}' if fits else
+                               'lying along x there its lands or body do not clear its neighbours (body to body under 0.2 mm or land to land under '
+                               f'{POCKET_COPPER} mm)')
+                        self.notes.append(f'{ref}: controls.json puts it at ({x}, {y}); {why}, so it stands {off:.2f} mm away at '
+                                          f'({hit[1]}, {hit[2]}) rot {hit[3]}, overlapping the courtyards of '
+                                          f'{", ".join(self.group_overlaps(ref, hit[1], hit[2], hit[3])) or "nothing"}')
                     self.put(ref, hit[1], hit[2], hit[3], 'pocket table')
                     self.target[ref] = ('table', (x, y), near)
                     continue
@@ -763,7 +811,7 @@ class Placer:
 
     def place_group(self, members, cost_fn, target, gap=GAP_TEMPLATE, label='group'):
         """Rigid group: members [(ref, dx, dy, rot)] move together; cost_fn(X, Y) gives the cost of each origin."""
-        tx, ty = target
+        tx, ty = round(target[0] / RES) * RES, round(target[1] / RES) * RES
         for i in range(len(RINGS)):
             dx, dy = ring(i)
             X, Y = tx + dx, ty + dy
@@ -835,6 +883,17 @@ class Placer:
                 for ref, mx, my, rot in members:
                     self.put(ref, hit[1] + mx, hit[2] + my, rot, 'row')
                     self.target[ref] = ('near', targets[refs.index(ref)], self.near_of(ref)[0])
+                if row.get('channel_to'):                     # keep the bus's way to its connector open
+                    to = self.at.get(self.roles.get(row['channel_to']))
+                    edge = max(self.at[m[0]].court_box[2] for m in members)
+                    if to and to.court_box[0] > edge + BUS_CHANNEL[0]:
+                        zone = (edge + BUS_CHANNEL[0], hit[2] - BUS_CHANNEL[1] / 2, to.court_box[0], hit[2] + BUS_CHANNEL[1] / 2)
+                        self.zones.append((f'bus channel from {members[0][0]}..{members[-1][0]}', zone, 'zone'))
+                        self.maps.rect('zone', zone)
+
+    @staticmethod
+    def rots(ref):
+        return (FIXED_ROT[ref],) if ref in FIXED_ROT else (0, 90, 180, 270)
 
     def rank(self, ref):
         p = self.parts[ref]
@@ -863,12 +922,51 @@ class Placer:
         if point is None:
             return False
         conn = self.conn_pads(ref, near) if kind == 'near' else []
-        hit = self.search(ref, point, conn, cross=cross)
+        hit = self.search(ref, point, conn, self.rots(ref), cross=cross)
         if hit is None:
             return False
-        self.put(ref, hit[1], hit[2], hit[3], kind + (' (override)' if why else ''))
+        how = kind + (' (override)' if why else '')
+        if kind == 'near' and conn and hit[0] > WALLED_IN:
+            # The "near" pad is walled in. Any other pad of the same net is as good electrically: take the one with the nearest legal place.
+            nref, _, npad = near.partition('.')
+            net = self.pin_net.get(nref, {}).get(npad)
+            best = None
+            for q in sorted(set(self.net_pads.get(net, []))) if net not in PLANE_NETS else []:
+                if q[2] in (nref, ref):
+                    continue
+                alt = self.search(ref, (q[0], q[1]), conn, self.rots(ref), cross=cross)
+                if alt:                                       # of two such places, the one less far from the "near" pad itself
+                    score = alt[0] + 0.5 * math.hypot(alt[1] - point[0], alt[2] - point[1])
+                    if best is None or score < best[0]:
+                        best = (score, alt, q)
+            if best and best[1][0] < hit[0] - 2.0:
+                hit, point = best[1], (best[2][0], best[2][1])
+                how = f'near (walled in: follows {net} at {best[2][2]})'
+        self.put(ref, hit[1], hit[2], hit[3], how)
         self.target[ref] = (kind, point, near if kind == 'near' else str(HINTS.get(ref)))
         return True
+
+    def blockers(self, ref):
+        """What stands where the part would sit right beside its "near" pad: names of keep-outs and parts, most frequent first."""
+        near = self.parts[ref].get('near')
+        if not near or near.partition('.')[0] not in self.at:
+            return []
+        tp = self.pad_point(near, (self.at[ref].x, self.at[ref].y))
+        t = self.shape(ref).turned(0)
+        reach = max(t['court_box'][2] - t['court_box'][0], t['court_box'][3] - t['court_box'][1]) / 2 + 0.6
+        count = {}
+        for dx, dy in ((reach, 0), (-reach, 0), (0, reach), (0, -reach)):
+            for rot in (0, 90):
+                cb = shift(self.shape(ref).turned(rot)['court_box'], tp[0] + dx, tp[1] + dy)
+                names = [name for name, b, layer in self.zones if layer != 'tall' and box_gap(cb, b) < 0
+                         and not (layer == 'box' and self.in_box_allowed(ref))]
+                names += [o for o, g in self.at.items() if o != ref and o != near.partition('.')[0] and self.locked.get(o, {}).get('side') != 'back'
+                          and box_gap(cb, g.court_box) < 0]
+                if not box_on_board(cb, EDGE):
+                    names.append('board edge')
+                for n in set(names):
+                    count[n] = count.get(n, 0) + 1
+        return [n for n, _ in sorted(count.items(), key=lambda kv: (-kv[1], kv[0]))]
 
     def place_rest(self):
         todo = [r for r in self.parts if r not in self.at and not self.shape(r).tp]
@@ -924,7 +1022,7 @@ class Placer:
                 conn = self.conn_pads(ref, label) if kind == 'near' else []
                 c_old = float(self.cost_arrays(ref, point[0], point[1], np.array([old.x]), np.array([old.y]), old.rot, conn)[0]) \
                     + W_CROSS * self.crossings(ref, old.x, old.y, old.rot)
-                hit = self.search(ref, point, conn, cross=True)
+                hit = self.search(ref, point, conn, self.rots(ref), cross=True)
                 if hit and hit[0] < c_old - 0.05:
                     self.put(ref, hit[1], hit[2], hit[3], self.how[ref])
                     moved += 1
@@ -947,10 +1045,7 @@ class Placer:
             refs = [r for r in refs if r in tps]
             if len(refs) < 2:
                 continue
-            targets = []
-            for ref in refs:
-                near = self.near_of(ref)[0]
-                targets.append(self.pad_point(near) if near else None)
+            targets = [self.resolve_point(ref) for ref in refs]
             if any(t is None for t in targets):
                 continue
             best = None
@@ -987,7 +1082,7 @@ class Placer:
 
     def check(self):
         """Exact checks on the finished placement. Returns (errors, waived, notes)."""
-        errors, waived, notes = [], [], []
+        errors, waived, notes, pocket = [], [], [], []
         refs = sorted((r for r in self.at if self.locked.get(r, {}).get('side') != 'back'), key=board.ref_key)
         polys = {r: [Polygon(p) for p in self.at[r].court] for r in refs}
         for i, a in enumerate(refs):
@@ -998,7 +1093,8 @@ class Placer:
                 if area > 1e-6:
                     both_locked = a in self.locked and b in self.locked
                     item = f'{a}/{b} courtyards overlap by {area:.3f} mm2'
-                    (waived if (a in self.group and b in self.group) or both_locked else errors).append(item)
+                    in_pocket = (a in POCKET_PARTS and b in self.group) or (b in POCKET_PARTS and a in self.group)
+                    (waived if (a in self.group and b in self.group) or both_locked else pocket if in_pocket else errors).append(item)
         for r in refs:
             if r in self.locked:
                 continue
@@ -1046,7 +1142,7 @@ class Placer:
                 errors.append(f'{r}: not placed')
             elif not self.shape(r).has_court:
                 notes.append(f'{r}: footprint {self.parts[r]["footprint"]} has no courtyard; its extent was used')
-        return errors, waived, notes
+        return errors, waived, notes, pocket
 
     # -- output ------------------------------------------------------------------------------------------
 
@@ -1198,7 +1294,7 @@ def main():
 
     pl = Placer(a.circuit, a.placement)
     pl.run(a.circuit)
-    errors, waived, notes = pl.check()
+    errors, waived, notes, pocket = pl.check()
     rows = pl.table()
 
     print(f'{"ref":7}{"x":>8}{"y":>8}{"rot":>5}  {"near":10}{"dist":>6}  how')
@@ -1210,8 +1306,16 @@ def main():
     length, cross = pl.ratsnest()
     print(f'\n{len(pl.at)} of {len(pl.parts)} parts placed ({len(pl.locked)} locked entries kept); ratsnest off the planes {length:.1f} mm, {cross} crossings')
     far = [r for r in rows if 'FAR' in r[6]]
-    print(f'{len(far)} parts further than {NEAR_FLAG} mm from their "near" pad: ' + ', '.join(f'{r[0]} ({r[5]:.1f})' for r in far))
-    for title, items in (('notes', pl.notes + notes), ('waived (control group or both locked)', waived), ('PROBLEMS', pl.problems + errors)):
+    print(f'\n{len(far)} parts further than {NEAR_FLAG} mm from their "near" pad, and what stands beside that pad:')
+    for r in far:
+        why = NEAR_OVERRIDE[r[0]][1] if r[0] in NEAR_OVERRIDE and 'override' in r[6] else ''
+        print(f'  {r[0]:6} {r[5]:5.1f} mm from {r[4]:9} {", ".join(pl.blockers(r[0])[:4]) or "open ground: later in the queue than its neighbours"}' + (f'  [{why}]' if why else ''))
+    for ref, rot in sorted(FIXED_ROT.items()):
+        if ref in pl.at:
+            print(f'\n{ref}: rotation {pl.at[ref].rot} at ({pl.at[ref].x}, {pl.at[ref].y}), fixed by this script\'s table')
+    for title, items in (('notes', pl.notes + notes), ('waived (control group or both locked)', waived),
+                         ('courtyard overlaps in the pocket round the LED (the board tool lists these; lands and bodies clear, see controls.json "FET row")', pocket),
+                         ('PROBLEMS', pl.problems + errors)):
         if items:
             print(f'\n{title}:')
             for item in items:
