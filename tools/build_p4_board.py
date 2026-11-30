@@ -1706,6 +1706,9 @@ def control_group(roles):
     """The switch, the dials, the LED and its FETs: their courtyards overlap by design (controls.json, "FET row";
     the fit scripts check the bodies and lands), so overlaps among them are waived."""
     refs = {roles.get(k) for k in ('switch', 'asa', 'exposure', 'led')} | {ref for ref, role in roles.get('fets', []) if role.startswith('LED')}
+    # The LED's two upper resistors stand between its lands and the FET bodies, where no courtyard-clear place
+    # exists; the placement tool keeps their lands and bodies clear of everything (tools/place_p4.py).
+    refs |= {'R502', 'R503'}
     return {r for r in refs if r}
 
 

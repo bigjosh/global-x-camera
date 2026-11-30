@@ -1362,6 +1362,7 @@ class Router:
         self.outbuf = np.zeros(3 * 400000, np.int32)
         self.short_span = SHORT_SPAN
         self.searches = 0
+        self.stat = defaultdict(lambda: [0, 0.0])        # search outcome -> [count, seconds]
 
     # -- preparation ----------------------------------------------------------------------------------------------
     def prepare(self):
@@ -1590,11 +1591,17 @@ class Router:
             n, path, cost = py_route(p, self.F, s.tolist(), t.tolist(), min(p.max_expand, 400000))
             return (path, cost) if n > 0 else (None, 'limit' if n == -2 else 'blocked')
         ip = ctypes.c_void_p
+        t0 = time.time()
         if len(t) and not p.goal_via and not self.lib.rt_reach(ctypes.byref(p), ip(s.ctypes.data), len(s), ip(t.ctypes.data), len(t)):
+            self.stat['walled in'][0] += 1
+            self.stat['walled in'][1] += time.time() - t0
             return None, 'blocked'
         cost = ctypes.c_double(0)
         n = self.lib.rt_route(ctypes.byref(p), ip(s.ctypes.data), len(s), ip(t.ctypes.data), len(t),
                               ip(self.outbuf.ctypes.data), len(self.outbuf), ctypes.byref(cost))
+        key = 'found' if n > 0 else ('gave up' if n == -2 else 'no path')
+        self.stat[key][0] += 1
+        self.stat[key][1] += time.time() - t0
         if n <= 0:
             return None, 'limit' if n == -2 else 'blocked'
         return [tuple(v) for v in self.outbuf[:3 * n].reshape(-1, 3).tolist()], cost.value
@@ -2094,9 +2101,10 @@ class Router:
 
 
     # -- differential pairs -------------------------------------------------------------------------------------------
-    def pair_end(self, pp, pn, np_, nn, w, gap, need_c):
+    def pair_end(self, pp, pn, np_, nn, w, gap, need_c, o=0.0):
         """Ways to bring one end of a pair together: straight out of both pads, a 45 degree step to the pair's pitch,
-        then the point G from which the two run as one."""
+        then the point G from which the two run as one. o moves the pair sideways off the middle of the two pads (to
+        the left of the way out): then one track steps further than the other, which is how skew is taken out."""
         F = self.F
         out = []
         if pp.axis is None or pn.axis is None or pp.axis % 4 != pn.axis % 4 or 0 not in pp.fls or 0 not in pn.fls:
@@ -2115,20 +2123,25 @@ class Router:
             sp = (pp.x - M[0]) * lx + (pp.y - M[1]) * ly
             if abs(sp) < 1e-6:
                 continue
+            sg = 1 if sp > 0 else -1
             delta = abs(abs(sp) - half)
+            oo = max(-delta, min(delta, o)) if abs(sp) > half else 0.0
+            jog = {1: abs(sg * abs(sp) - (oo + sg * half)), -1: abs(-sg * abs(sp) - (oo - sg * half))}     # P, N
+            conv = max(jog.values())
             a = max(pp.long, pn.long) / 2 + 0.10
-            base = a + delta + 0.10
+            base = a + conv + 0.15
+            C = (M[0] + lx * oo, M[1] + ly * oo)
             found = None
             for k in range(int(3.0 / self.h)):
-                gx, gy = M[0] + dx * base, M[1] + dy * base
+                gx, gy = C[0] + dx * base, C[1] + dy * base
                 if dx:
                     ix = (int(math.ceil((gx - F.ox) / self.h - 1e-6)) if dx > 0 else int(math.floor((gx - F.ox) / self.h + 1e-6))) + dx * k
-                    iy = F.iy(M[1])
-                    G = (F.xy(ix, iy)[0], M[1])
+                    iy = F.iy(C[1])
+                    G = (F.xy(ix, iy)[0], C[1])
                 else:
                     iy = (int(math.ceil((gy - F.oy) / self.h - 1e-6)) if dy > 0 else int(math.floor((gy - F.oy) / self.h + 1e-6))) + dy * k
-                    ix = F.ix(M[0])
-                    G = (M[0], F.xy(ix, iy)[1])
+                    ix = F.ix(C[0])
+                    G = (C[0], F.xy(ix, iy)[1])
                 if not (0 <= ix < F.nx and 0 <= iy < F.ny):
                     break
                 if float(F.eff(0, ix, iy, own)) > need_c:
@@ -2137,44 +2150,31 @@ class Router:
             if not found:
                 continue
             ix, iy, G = found
-            t = (G[0] - M[0]) * dx + (G[1] - M[1]) * dy
-            sg = 1 if sp > 0 else -1
             stubs = {}
-            for pad, s, net in ((pp, sg, np_), (pn, -sg, nn)):
+            for pad, s, net, key in ((pp, sg, np_, 1), (pn, -sg, nn, -1)):
                 c = (pad.x, pad.y)
-                lat = s * half
+                lat = oo + s * half
                 pts = tidy([c, (c[0] + dx * a, c[1] + dy * a),
-                            (M[0] + lx * lat + dx * (a + delta), M[1] + ly * lat + dy * (a + delta))])
+                            (M[0] + lx * lat + dx * (a + jog[key]), M[1] + ly * lat + dy * (a + jog[key])),
+                            (M[0] + lx * lat + dx * (a + conv), M[1] + ly * lat + dy * (a + conv))])
                 if turns_ok(pts) and F.exact_ok(0, sample(pts), w / 2, (net.code, -1), clr):
                     stubs[net.code] = pts
             if len(stubs) == 2:
-                out.append(dict(G=G, Gs=(M[0] + dx * (a + delta), M[1] + dy * (a + delta)), ix=ix, iy=iy, d=d_idx, s=sg,
-                                stubs=stubs, g0=g0))
+                out.append(dict(G=G, Gs=(C[0] + dx * (a + conv), C[1] + dy * (a + conv)), ix=ix, iy=iy, d=d_idx, s=sg,
+                                stubs=stubs, g0=g0, delta=delta if abs(sp) > half else 0.0))
         return out
 
-    def route_pair(self, np_, nn):
-        """Both nets of a pair as coupled tracks on the front. Returns a report entry; coupled False if it could not."""
+    def pair_try(self, np_, nn, ends, oa=0.0, ob=0.0):
+        """One attempt at a coupled pair. Returns (lines per net or None, why, the two end records)."""
         F, d = self.F, self.d
         w, gap = np_.dp_width, np_.dp_gap
         half = (w + gap) / 2
         clr = max(np_.clr, nn.clr)
-        entry = dict(pair=np_.name[:-2], coupled=False, why='')
-        if len(np_.pads) != 2 or len(nn.pads) != 2:
-            entry['why'] = 'each net of a coupled pair needs exactly two pads'
-            return entry
-        ends = []
-        for pp in np_.pads:
-            same = [q for q in nn.pads if q.ref == pp.ref]
-            if len(same) != 1:
-                entry['why'] = f'no partner pad for {pp.name}'
-                return entry
-            ends.append((pp, same[0]))
         need_c = half + w / 2 + (clr - d.cmin) + LATTICE_MARGIN
-        A = self.pair_end(*ends[0], np_, nn, w, gap, need_c)
-        B = self.pair_end(*ends[1], np_, nn, w, gap, need_c)
+        A = self.pair_end(*ends[0], np_, nn, w, gap, need_c, oa)
+        B = self.pair_end(*ends[1], np_, nn, w, gap, need_c, ob)
         if not A or not B:
-            entry['why'] = 'the pads of one end cannot be brought together (not side by side, or boxed in)'
-            return entry
+            return None, 'the pads of one end cannot be brought together (not side by side, or boxed in)', None
         own = (np_.code, nn.code)
         best = None
         for ea in A:
@@ -2187,42 +2187,83 @@ class Router:
             if path is not None and (best is None or cost < best[0]):
                 best = (cost, path, ea)
         if best is None:
-            entry['why'] = 'no room for the coupled pair on the front (or the pair would have to cross itself)'
-            return entry
+            twisted = not any(eb['s'] == -ea['s'] for ea in A for eb in B)
+            return None, ('the pair would have to cross itself to reach its pads from the sides that are open' if twisted
+                          else 'no room for the coupled pair on the front'), None
         _, path, ea = best
         runs, _ = self.split_path(path)
-        c = self.smooth(0, runs[0][1], need_c, own, reach=6)
+        c = list(runs[0][1])
         eb = [e for e in B if (e['ix'], e['iy']) == tuple(c[-1]) and e['s'] == -ea['s']][0]
+
+        def lead(e):                       # lattice steps of the straight lead that the first bend may use up
+            return max(0, int((math.hypot(e['G'][0] - e['Gs'][0], e['G'][1] - e['Gs'][1]) - 0.1) / self.h))
+        ka, kb = lead(ea), lead(eb)
+        da, db = DIRS[ea['d']], DIRS[eb['d']]
+        if ka:
+            c = [(c[0][0] - da[0] * ka, c[0][1] - da[1] * ka)] + c
+        if kb:
+            c = c + [(c[-1][0] - db[0] * kb, c[-1][1] - db[1] * kb)]
+        c = self.smooth(0, c, need_c, own, reach=6)
+        c = c[(1 if ka else 0):(len(c) - 1 if kb else len(c))]
         L = [F.xy(*q) for q in c]
         centre = None
-        for q in refit_start(L, ea['G'], ea['d']):
-            for z in refit_start(tidy(q)[::-1], eb['G'], eb['d']):
-                z = tidy([ea['Gs']] + z[::-1] + [eb['Gs']])
+        for q in refit_start(L, ea['Gs'], ea['d']):
+            for z in refit_start(tidy(q)[::-1], eb['Gs'], eb['d']):
+                z = tidy(z[::-1])
                 if len(z) >= 2 and turns_ok(z, 45.0):
                     centre = z
                     break
             if centre:
                 break
         if centre is None:
-            entry['why'] = 'the centre line could not be fitted to the pad ends'
-            return entry
+            return None, 'the centre line could not be fitted to the pad ends', None
         lines = {}
         for net, s in ((np_, ea['s']), (nn, -ea['s'])):
             off = offset_poly(centre, s * half)
             for (p0, p1), (q0, q1) in zip(zip(centre, centre[1:]), zip(off, off[1:])):
                 u, v = _unit(*p0, *p1), (q1[0] - q0[0], q1[1] - q0[1])
                 if u[0] * v[0] + u[1] * v[1] < 0.03:
-                    entry['why'] = 'a bend of the pair is too tight to split into two tracks'
-                    return entry
+                    return None, 'a bend of the pair is too tight to split into two tracks', None
             sa, sb = ea['stubs'][net.code], eb['stubs'][net.code]
             if math.hypot(sa[-1][0] - off[0][0], sa[-1][1] - off[0][1]) > 1e-5 or math.hypot(sb[-1][0] - off[-1][0], sb[-1][1] - off[-1][1]) > 1e-5:
-                entry['why'] = 'internal: the pair ends do not meet their pads'
-                return entry
+                return None, 'internal: the pair ends do not meet their pads', None
             pts = tidy(sa + off[1:-1] + sb[::-1])
             if not turns_ok(pts) or not F.exact_ok(0, sample(pts), w / 2, (net.code, -1), clr):
-                entry['why'] = 'the split tracks fail the exact clearance check'
-                return entry
+                return None, 'the split tracks fail the exact clearance check', None
             lines[net.code] = pts
+        return lines, '', (ea, eb)
+
+    def route_pair(self, np_, nn):
+        """Both nets of a pair as coupled tracks on the front. Returns a report entry; coupled False if it could not."""
+        w, gap = np_.dp_width, np_.dp_gap
+        entry = dict(pair=np_.name[:-2], coupled=False, why='')
+        if len(np_.pads) != 2 or len(nn.pads) != 2:
+            entry['why'] = 'each net of a coupled pair needs exactly two pads'
+            return entry
+        ends = []
+        for pp in np_.pads:
+            same = [q for q in nn.pads if q.ref == pp.ref]
+            if len(same) != 1:
+                entry['why'] = f'no partner pad for {pp.name}'
+                return entry
+            ends.append((pp, same[0]))
+        lines, why, ee = self.pair_try(np_, nn, ends)
+        if lines is None:
+            entry['why'] = why
+            return entry
+        skew = poly_len(lines[np_.code]) - poly_len(lines[nn.code])
+        # Skew: where the pads stand further apart than the pair, let one track step more than the other.
+        if abs(skew) > 0.4 * np_.skew_max:
+            rest, o = skew, [0.0, 0.0]
+            for i, e in enumerate(ee):
+                if e['delta'] > 0.02:
+                    o[i] = max(-e['delta'], min(e['delta'], e['s'] * rest / (2 * (math.sqrt(2) - 1))))
+                    rest -= 2 * e['s'] * o[i] * (math.sqrt(2) - 1)
+            l2, _, e2 = self.pair_try(np_, nn, ends, o[0], o[1])
+            if l2 is not None and (e2[0]['d'], e2[1]['d']) == (ee[0]['d'], ee[1]['d']):
+                s2 = poly_len(l2[np_.code]) - poly_len(l2[nn.code])
+                if abs(s2) < abs(skew):
+                    lines, skew = l2, s2
         for net in (np_, nn):
             r = Route(net.code, 'diff')
             r.segs = [(0, lines[net.code], w)]
@@ -2234,8 +2275,30 @@ class Router:
             self.groups[net.code] = [g]
         lp, ln = poly_len(lines[np_.code]), poly_len(lines[nn.code])
         entry.update(coupled=True, why='', length_p=round(lp, 3), length_n=round(ln, 3), skew=round(abs(lp - ln), 3),
-                     width=w, gap=gap, matched=abs(lp - ln) <= 0.5)
+                     width=w, gap=gap, skew_allowed=np_.skew_max, matched=abs(lp - ln) <= np_.skew_max)
         return entry
+
+    def unpair(self, np_, nn):
+        for net in (np_, nn):
+            for r in list(self.routes[net.code]):
+                self.uncommit(r)
+            self.groups[net.code] = self._groups_for(net)
+
+    def route_pairs(self, pairs):
+        """Every order of the pairs is tried (they compete for the same gap); the one that couples most is kept."""
+        import itertools
+        best = None
+        orders = list(itertools.permutations(pairs))[:24]
+        for order in orders:
+            res = [self.route_pair(p, n) for p, n in order]
+            score = (sum(e['coupled'] for e in res), -sum(e.get('length_p', 0) for e in res))
+            for p, n in order:
+                self.unpair(p, n)
+            if best is None or score > best[0]:
+                best = (score, order)
+            if score[0] == len(pairs):
+                break
+        return [self.route_pair(p, n) for p, n in best[1]] if best else []
 
     # -- a via beside every plane pad -----------------------------------------------------------------------------------
     def stub_pad(self, net, pad, reach=3.5):
@@ -2308,15 +2371,14 @@ class Router:
         self.prepare()
         nets = sorted((n for n in d.nets.values() if n.code and len(n.pads) > 0), key=lambda n: n.name)
         self.uncoupled = []
-        for n in nets:
-            if n.kind == 'diff' and n.name.endswith('_P'):
-                e = self.route_pair(n, d.nets[n.partner])
-                self.pairs.append(e)
-                if e['coupled']:
-                    log(f"pair {e['pair']}: coupled, {e['length_p']} / {e['length_n']} mm, skew {e['skew']} mm")
-                else:
-                    log(f"pair {e['pair']}: NOT coupled ({e['why']})")
-                    self.uncoupled += [n, d.nets[n.partner]]
+        self.pairs = self.route_pairs([(n, d.nets[n.partner]) for n in nets if n.kind == 'diff' and n.name.endswith('_P')])
+        for e in self.pairs:
+            if e['coupled']:
+                log(f"pair {e['pair']}: coupled, {e['length_p']} / {e['length_n']} mm, skew {e['skew']} mm"
+                    + ('' if e['matched'] else f" (over the {e['skew_allowed']} mm allowed)"))
+            else:
+                log(f"pair {e['pair']}: NOT coupled ({e['why']})")
+                self.uncoupled += [n for n in nets if n.kind == 'diff' and n.name[:-2] == e['pair']]
         for n in sorted((n for n in nets if n.kind == 'rf'), key=self.span):
             ok = self.route_net(n, 0, 'rf')
             for r in self.routes[n.code]:
@@ -2339,7 +2401,8 @@ class Router:
         for n in order:
             if self.span(n) > self.short_span and not self.route_net(n, self.level_of(n), self.kind_of(n), widths=widths(n)):
                 pending.append(n)
-        log(f'first pass: {len(order) - len(pending)} of {len(order)} nets complete, {self.searches} searches')
+        log(f'first pass: {len(order) - len(pending)} of {len(order)} nets complete; searches: '
+            + ', '.join(f'{k} {v[0]} ({v[1]:.1f} s)' for k, v in sorted(self.stat.items())))
         for level in (1, 2):
             for n in list(pending):
                 if time.time() > self.deadline:

@@ -19,8 +19,9 @@ How it works (board coordinates: front view, origin top-left, millimetres, READM
 3. Parts with a special rule go next, from small tables: the antenna's matching parts where antenna.json
    worked them out; the LED's resistors in the pocket between the dials, at the positions controls.json
    states or the nearest place where lands and bodies really clear (only there may a courtyard overlap the
-   control group's); the buck-boost regulator with its coil and capacitors as a rigid group after TI's layout
-   example; the card bus's series resistors as one row, with the bus's way to the socket then kept open.
+   control group's); rigid groups (TEMPLATES): the buck-boost regulator with its coil and capacitors after
+   TI's layout example, the orientation sensor with its capacitors; the card bus's series resistors as one
+   row, with the bus's way to the socket then kept open.
 4. Every other part is placed in dependency order (a part follows the part its "near" names; small parts
    before ICs, decoupling first): the legal lattice position that brings its connecting pad closest to the
    "near" pad, turned by quarter turns only, with a small pull toward the rest of its nets. Where the "near"
@@ -67,7 +68,6 @@ PLANE_NETS = ('GND', '3V3')                         # carried by planes: no rats
 EDGE, EDGE_TP = 1.0, 0.5                 # parts (pads and body) and test pads from the board edge
 GAP = 0.25                               # between courtyards of parts placed by search (hand work; they may touch, 0.5 preferred)
 GAP_IC = 1.0                             # between the courtyards of two parts with more than two pads: room to work on either
-GAP_TEMPLATE = 0.1                       # inside a template (regulator group): courtyards all but touching
 MODULE_IRON = 0.8                        # nothing within this of the module's pad row
 MODULE_LOW = 1.5                         # within this only parts no taller than an 0402
 ANT_AROUND, ANT_TIP = 1.0, 3.7           # parts stay this far from the antenna patch, and beyond its open tip (2 mm asked; up to the logo's box)
@@ -102,10 +102,6 @@ NEAR_OVERRIDE = {
     'TP106': ('C103.1', 'no room for a probe pad by the switch: the trigger node is probed at its capacitor'),
 }
 
-# Parts that keep one rotation whatever the search would prefer.
-FIXED_ROT = {'U602': 0}                  # the orientation sensor square to the board and unturned, so firmware has one fixed axis map
-
-
 # Parts with no usable "near": the block of the placement draft they stand for (back view, converted here),
 # or a point, or an offset from another part.
 HINTS = {
@@ -116,20 +112,28 @@ HINTS = {
     'J103': ('rel', 'Q101', -2.5, -5.2),             # charge pads: by the board's top edge, beside the latch FET's source
 }
 
-# The buck-boost regulator group in U101's own frame at rotation 0 (pads 6 to 10 toward +x), after the layout
-# example in datasheets/power/TI_TPS63802_datasheet.pdf p.28: coil across L1/L2 on the power side, input
-# capacitors at the VIN end, output capacitors at the VOUT end, feedback and enable dividers on the control
-# side away from L1 and L2. ROT turns the whole group: 0 puts the output branch toward +y, the module's side.
-REGULATOR = dict(
-    anchor='U101', rot=0,
-    members={                                         # ref: (x, y, rotation) in the anchor's frame
-        'L101': (2.75, 0.0, 270),                     # pad 1 (L1) beside pad 9, pad 2 (L2) beside pad 7
-        'C104': (0.45, -2.67, 180), 'C105': (0.45, -4.32, 180),      # VLATCH pad over pad 10
-        'C106': (0.45, 2.67, 180), 'C202': (0.45, 4.32, 180),        # 3V3 pad over pad 6; C202 is the module's second 22 uF
-        'R109': (-2.57, -2.06, 0), 'R110': (-2.57, -0.78, 180),      # enable divider at pad 1
-        'R108': (-2.57, 0.5, 180), 'R107': (-2.57, 1.78, 0),         # feedback divider at pad 4, FB pads toward the IC
-        'LK101': (-2.57, 3.06, 180),                                 # power-good link at pad 5
-    })
+# Rigid groups: an IC with the parts that must sit tight against it, in the IC's own frame at rotation 0.
+# "rot" turns the whole group. A group whose anchor has a hint is placed first; the others when their turn comes.
+TEMPLATES = [
+    # The buck-boost regulator (pads 6 to 10 toward +x), after the layout example in
+    # datasheets/power/TI_TPS63802_datasheet.pdf p.28: coil across L1/L2 on the power side, input capacitors at
+    # the VIN end, output capacitors at the VOUT end, feedback and enable dividers on the control side away from
+    # L1 and L2. Rotation 0 puts the output branch toward +y, the module's side, and the input toward the latch.
+    dict(anchor='U101', rot=0, why='regulator template (TI layout example)', members={   # ref: (x, y, rotation)
+        'L101': (2.6, 0.0, 270),                      # pad 1 (L1) beside pad 9, pad 2 (L2) beside pad 7
+        'C104': (0.45, -2.57, 180), 'C105': (0.45, -4.12, 180),      # VLATCH pad over pad 10
+        'C106': (0.45, 2.57, 180), 'C202': (0.45, 4.12, 180),        # 3V3 pad over pad 6; C202 is the module's second 22 uF
+        'R109': (-2.47, -1.9, 0), 'R110': (-2.47, -0.7, 180),        # enable divider at pad 1
+        'R108': (-2.47, 0.5, 180), 'R107': (-2.47, 1.7, 0),          # feedback divider at pad 4, FB pads toward the IC
+        'LK101': (-2.47, 2.9, 180),                                  # power-good link at pad 5
+    }),
+    # The orientation sensor (pads 7 to 10 on +x): its three capacitors in a row off the supply side, 3V3 ends
+    # level with pads 9 and 10, ground ends level with pads 7 and 8 (sensors.json: C604 across pads 8 and 9,
+    # C605 behind it). Rotation 0 keeps the sensor square and unturned, so firmware has one fixed axis map.
+    dict(anchor='U602', rot=0, why='sensor template (capacitors at pads 8 to 10)', members={
+        'C604': (1.8, 0.0, 270), 'C603': (2.81, 0.0, 270), 'C605': (4.09, 0.0, 270),
+    }),
+]
 
 # Rows placed as one piece: equal pitch, one orientation, each member's connecting pad beside its own "near" pad.
 ROWS = [dict(refs=['R407', 'R408', 'R409', 'R410', 'R411', 'R412'], pitch=1.3, channel_to='sd')]       # card bus series resistors at the module end
@@ -809,7 +813,7 @@ class Placer:
                 if hit:
                     self.put(ref, hit[1], hit[2], hit[3], 'pocket search')
 
-    def place_group(self, members, cost_fn, target, gap=GAP_TEMPLATE, label='group'):
+    def place_group(self, members, cost_fn, target, gap=GAP):
         """Rigid group: members [(ref, dx, dy, rot)] move together; cost_fn(X, Y) gives the cost of each origin."""
         tx, ty = round(target[0] / RES) * RES, round(target[1] / RES) * RES
         for i in range(len(RINGS)):
@@ -829,23 +833,31 @@ class Placer:
                     return float(c[k]), round(x, 3), round(y, 3)
         return None
 
-    def place_regulator(self):
-        t = REGULATOR
+    def place_template(self, t):
+        """An IC and the parts tight against it, as one rigid piece: at the anchor's hint, or beside its "near" pad."""
         anchor = t['anchor']
         if anchor not in self.parts or anchor in self.at:
-            return
-        hint = self.hint_point(anchor)
+            return False
+        near = self.near_of(anchor)[0]
+        point, kind = self.hint_point(anchor), 'hint'
+        if point is None:
+            point, kind = (self.pad_point(near) if near else None), 'near'
+        if point is None:
+            return False
+        conn = self.conn_pads(anchor, near) if kind == 'near' else []
         members = [(anchor, 0.0, 0.0, t['rot'])]
         for ref, (x, y, rot) in t['members'].items():
             if ref in self.parts and ref not in self.at:
                 mx, my = mm_turn(x, y, t['rot'])
                 members.append((ref, mx, my, (rot + t['rot']) % 360))
-        hit = self.place_group(members, lambda X, Y: np.hypot(X - hint[0], Y - hint[1]), hint)
+        hit = self.place_group(members, lambda X, Y: self.cost_arrays(anchor, point[0], point[1], X, Y, t['rot'], conn), point, gap=GAP)
         if not hit:
-            self.problems.append('regulator group: no legal place found')
-            return
+            self.problems.append(f'{anchor} and its group: no legal place found')
+            return False
         for ref, mx, my, rot in members:
-            self.put(ref, hit[1] + mx, hit[2] + my, rot, 'regulator template (TI layout example)')
+            self.put(ref, hit[1] + mx, hit[2] + my, rot, t['why'])
+        self.target[anchor] = (kind, point, near if kind == 'near' else str(HINTS.get(anchor)))
+        return True
 
     def place_rows(self):
         for row in ROWS:
@@ -893,7 +905,7 @@ class Placer:
 
     @staticmethod
     def rots(ref):
-        return (FIXED_ROT[ref],) if ref in FIXED_ROT else (0, 90, 180, 270)
+        return (0, 90, 180, 270)
 
     def rank(self, ref):
         p = self.parts[ref]
@@ -902,7 +914,7 @@ class Placer:
         if ref in HINTS:
             r = 0
         elif len(p.get('pins', [])) > 2:
-            r = 5                                             # an IC with a "near" follows the small parts that share its neighbourhood
+            r = 4.5 if ref.startswith('Y') else 5             # an IC with a "near" follows the small parts that share its neighbourhood; the clock first
         elif ref.startswith('C') and '_0402_' in name and any(self.net_class.get(n) == 'power' for n in nets if n != 'GND'):
             r = 1
         elif ref.startswith('C'):
@@ -989,6 +1001,10 @@ class Placer:
                 todo.remove(ref)
                 continue
             ref = min(ready, key=lambda r: (self.rank(r), board.ref_key(r)))
+            template = next((t for t in TEMPLATES if t['anchor'] == ref), None)
+            if template and self.place_template(template):
+                todo = [r for r in todo if r not in self.at]
+                continue
             if not self.place_one(ref):
                 self.problems.append(f'{ref}: no legal place on the board')
             todo.remove(ref)
@@ -1188,7 +1204,9 @@ class Placer:
         self.keepouts()
         self.place_antenna_match()
         self.place_pocket()
-        self.place_regulator()
+        for t in TEMPLATES:
+            if t['anchor'] in HINTS:
+                self.place_template(t)
         self.place_rows()
         self.place_rest()
         self.links = self.all_links()
@@ -1310,9 +1328,10 @@ def main():
     for r in far:
         why = NEAR_OVERRIDE[r[0]][1] if r[0] in NEAR_OVERRIDE and 'override' in r[6] else ''
         print(f'  {r[0]:6} {r[5]:5.1f} mm from {r[4]:9} {", ".join(pl.blockers(r[0])[:4]) or "open ground: later in the queue than its neighbours"}' + (f'  [{why}]' if why else ''))
-    for ref, rot in sorted(FIXED_ROT.items()):
-        if ref in pl.at:
-            print(f'\n{ref}: rotation {pl.at[ref].rot} at ({pl.at[ref].x}, {pl.at[ref].y}), fixed by this script\'s table')
+    for t in TEMPLATES:
+        if t['anchor'] in pl.at:
+            g = pl.at[t['anchor']]
+            print(f'\n{t["anchor"]}: rotation {g.rot} at ({g.x}, {g.y}) with ' + ', '.join(r for r in t['members'] if r in pl.at) + f': {t["why"]}')
     for title, items in (('notes', pl.notes + notes), ('waived (control group or both locked)', waived),
                          ('courtyard overlaps in the pocket round the LED (the board tool lists these; lands and bodies clear, see controls.json "FET row")', pocket),
                          ('PROBLEMS', pl.problems + errors)):
