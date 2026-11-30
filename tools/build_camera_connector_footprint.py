@@ -46,12 +46,23 @@ the row farther from the head is 29, 27 ... 1 from the left.
 Route 2, the flex copper in the same photograph (image extracted at 170 px/mm),
 without using the printed numbers. In the row nearer the head, counting contacts
 0 to 14 from the left: contacts 3 and 4 leave as two parallel tracks, 6 and 7
-each go to a via, 9 and 10 each go to a via, and contact 8 between those joins
-the hatched ground. Only one numbering puts the three CSI pairs of DB5264 on
-(3,4), (6,7), (9,10) with a ground on 8: that row is 30, 28 ... 2 from the
-left (24/22 DATA2, 18/16 CLK, 12/10 DATA1, 14 GND). In the other row contacts
-4 and 5 from the left are bare stubs, which are the two NC pins 21 and 19, and
-the two right-hand contacts carry wide tracks (3 GND, 1 VANA). Same answer.
+each go to a via, 9 and 10 each go to a via, and contacts 2, 5, 8 and 11 run
+into the ground copper (5, 8 and 11 into the hatched area around those vias).
+Only one numbering puts the three CSI pairs of DB5264 on (3,4), (6,7), (9,10)
+with grounds on 2, 5, 8 and 11: that row is 30, 28 ... 2 from the left (24/22
+DATA2, 18/16 CLK, 12/10 DATA1; 26, 20, 14, 8 GND). In the other row the two
+right-hand contacts carry wide tracks, and the inner one of the two runs into a
+ground pour (3 GND, 1 VANA): the supply end is the "01" end. Same answer.
+
+The second reader (November 30) repeated both routes on the extracted image and
+got the same numbering. One correction to the first reading: in the row farther
+from the head FIVE contacts end bare, with no track leaving them on the visible
+side: 0, 4, 5, 10 and 12 from the left, which are pins 29 (GND), 21 and 19 (the
+two NC pins), 9 (GPIO1) and 5 (VDDIO). VDDIO and a ground must be connected, so
+a bare end shows only that the contact is joined out of sight (under the plug
+body or on the other layer), not that it is unconnected. The bare ends are
+therefore no evidence for the numbering, and they do not show whether GPIO1 is
+wired on the module; camera.json keeps a link to GPIO0 for that reason.
 
 Mating. The plug's contact face looks at the board, so from the parts side the
 plug is seen from behind: left and right swap, the row nearer the head stays
@@ -102,7 +113,11 @@ PLUG_ROW_FAR = list(range(29, 0, -2))         # 29 27 ... 1
 
 # Route 2: read from the flex copper, same view. Contact index from the left in the row nearer the head.
 COPPER_PAIRS, COPPER_GROUND_BETWEEN = [(3, 4), (6, 7), (9, 10)], 8
-COPPER_BARE_STUBS_FAR_ROW = (4, 5)            # the two contacts with no track in the other row
+COPPER_GROUNDS_NEAR_ROW = (2, 5, 8, 11)       # contacts that run into the ground copper
+# The other row, same view. Wide supply tracks leave the two right-hand contacts; 13 runs into a ground pour.
+COPPER_WIDE_FAR_ROW = (13, 14)
+# Contacts of the other row that end bare on the visible side. Not evidence: VDDIO and a ground are among them.
+COPPER_BARE_ENDS_FAR_ROW = (0, 4, 5, 10, 12)
 # Module pin functions, DB5264 figure 1 (the same on STEVAL-CAM-M0I J2 and on the sister module's J1).
 FUNCTION = {1: 'VANA_2V8', 2: 'GND', 3: 'GND', 4: 'VCORE_1V15', 5: 'VDDIO_1V8', 6: 'XSHUTDOWN', 7: 'GPIO0', 8: 'GND',
             9: 'GPIO1', 10: 'DATA1P', 11: 'GPIO2', 12: 'DATA1N', 13: 'GPIO3', 14: 'GND', 15: 'GPIO4', 16: 'CLKP',
@@ -203,10 +218,14 @@ def checks():
     pairs = [(FUNCTION[near[a]], FUNCTION[near[b]]) for a, b in COPPER_PAIRS]
     assert pairs == [('DATA2N', 'DATA2P'), ('CLKN', 'CLKP'), ('DATA1N', 'DATA1P')], pairs
     assert FUNCTION[near[COPPER_GROUND_BETWEEN]] == 'GND'
-    assert [FUNCTION[far[i]] for i in COPPER_BARE_STUBS_FAR_ROW] == ['NC', 'NC']
+    assert all(FUNCTION[near[i]] == 'GND' for i in COPPER_GROUNDS_NEAR_ROW)
+    assert [FUNCTION[far[i]] for i in COPPER_WIDE_FAR_ROW] == ['GND', 'VANA_2V8']
+    # The bare ends prove nothing by themselves (see the docstring); recorded so the pins they are stay on file.
+    assert [far[i] for i in COPPER_BARE_ENDS_FAR_ROW] == [29, 21, 19, 9, 5]
     # The other three ways of numbering the plug (other end first, rows exchanged, both) do not fit the copper.
     for row in (near[::-1], far, far[::-1]):
         assert [(FUNCTION[row[a]], FUNCTION[row[b]]) for a, b in COPPER_PAIRS] != pairs
+        assert not all(FUNCTION[row[i]] == 'GND' for i in COPPER_GROUNDS_NEAR_ROW)
     # Seen from the parts side with the head toward +y: the even row is at +y and pin 2 is at +x.
     assert all(at[str(n)][1] > 0 for n in range(2, 31, 2)) and all(at[str(n)][1] < 0 for n in range(1, 30, 2))
     text = footprint()

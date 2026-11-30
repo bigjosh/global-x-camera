@@ -1,0 +1,822 @@
+{
+  "about": "Fabrication rules for the ESP32-P4 beta board: PCBWay standard four-layer service, JLCPCB as fallback. Written November 30, 2026. \"verified\": true means the figure was read that day on the fabricator's own page (fetched directly; both sites loaded). Everything computed here is a calculation, not a measurement.",
+  "design_rules": {
+    "note": "Values to enter in KiCad. Each has margin over the fabricator figure in \"rules\", or sits on the figure PCBWay calls normal.",
+    "clearance": 0.15,
+    "clearance_min": 0.15,
+    "signal_track": 0.2,
+    "track_min": 0.15,
+    "power_track": 0.4,
+    "via_diameter": 0.6,
+    "via_drill": 0.3,
+    "via_min_diameter": 0.6,
+    "drill_min": 0.3,
+    "annular_min": 0.15,
+    "edge_clearance": 0.3,
+    "hole_clearance": 0.25,
+    "npth_clearance": 0.3,
+    "hole_to_hole": 0.3,
+    "zone_clearance": 0.25,
+    "zone_min_width": 0.25,
+    "thermal_gap": 0.25,
+    "thermal_spoke": 0.3,
+    "thermal_spokes": 4,
+    "solder_mask_expansion": 0.05,
+    "solder_mask_min_web_kicad": 0.0,
+    "solder_mask_web_fab_black": 0.12,
+    "silk_text_height": 1.0,
+    "silk_text_height_min": 0.8,
+    "silk_line": 0.15,
+    "silk_to_pad": 0.15,
+    "slot_inside_corner_radius_min": 0.5,
+    "slot_inside_corner_radius_preferred": 1.0,
+    "skew_within_pair": 0.25,
+    "skew_between_pairs": 0.76,
+    "diff100": {
+      "nets": "CSI_D0_P/N, CSI_CK_P/N, CSI_D1_P/N",
+      "layer": "F.Cu over In1.Cu ground",
+      "width": 0.17,
+      "gap": 0.18,
+      "pitch": 0.35,
+      "to_other_tracks": 0.36,
+      "to_pour": 0.4,
+      "uncoupled_max": 3.0,
+      "why": "100.2 ohm on PCBWay's stack with mask (see impedance). Width plus gap is 0.35 mm, the camera connector's pitch, so a pair leaves pads 10/12, 16/18, 22/24 of J301 straight with no neck. Both figures are at or above 0.15 mm."
+    },
+    "rf50": {
+      "nets": "RF_OUT, ANT_FEED",
+      "layer": "F.Cu over In1.Cu ground",
+      "width": 0.3,
+      "ground_gap": 0.5,
+      "why": "48.7 ohm with mask at 0.1855 mm prepreg, 50.2 ohm at 0.196 mm (see impedance). Ground fill on the same layer stays 0.5 mm away or it pulls the line down (0.2 mm away: minus 3.3 ohm)."
+    },
+    "fine_pitch": {
+      "J301_0.35mm_connector": "Pads 0.18 x 0.31 mm, 0.17 mm apart. Tracks 0.15 to 0.17 mm, straight out of the pad for 0.3 mm before any bend; clearance 0.15 mm. No via and no ground fill between or beside the pads; nearest via edge 0.5 mm from a pad. No teardrops here.",
+      "0.5mm_packages": "U101, U103, U402 (pad gaps 0.25 to 0.30 mm) and U602 (LGA-12, 0.15 mm at its tightest). Track no wider than the pad (0.2 mm typical), clearance 0.15 mm, no fill between pads.",
+      "floor": "No footprint on the board has pads closer than 0.15 mm (measured: U602 0.150, J301 0.170), so nothing needs the 0.127 mm floor. If the router uses a gap or track under 0.15 mm anywhere, order \"5/5mil\" instead of \"6/6mil\".",
+      "mask": "Black and matte black keep a mask bridge only where pads are 0.22 mm or more apart. J301 and U602 will have none: say so in the order note (done) and expect to clear bridges with flux and braid."
+    },
+    "thermal_relief": "Pads in a pour: thermal relief, 4 spokes of 0.3 mm, 0.25 mm gap, so an iron can heat them (the module's ground and 3.3 V pads above all). Vias: solid connection. Back pour: solid to every via.",
+    "teardrops": "On for vias and plated holes (the 0.6/0.3 mm via has exactly PCBWay's 0.15 mm ring; PCBWay's annular-ring page recommends teardrops against drill wander). On for 0402 and larger pads where the track is under half the pad width. Off on the CSI and RF nets and inside the courtyards of J301 and U602.",
+    "vias": "One size: 0.3 mm drill, 0.6 mm pad, tented both sides. No via in a pad. No via under 0.3 mm drill: it moves the order to a dearer hole tier.",
+    "zones": "Clearance 0.25 mm, minimum width 0.25 mm, islands removed. No copper thieving. No copper on any layer in the antenna keep-out.",
+    "kicad_dru": "(version 1)\n(rule \"csi_pair_geometry\"\n\t(condition \"A.NetClass == 'CSI'\")\n\t(constraint track_width (min 0.15mm) (opt 0.17mm) (max 0.19mm))\n\t(constraint diff_pair_gap (min 0.15mm) (opt 0.18mm) (max 0.21mm))\n\t(constraint diff_pair_uncoupled (max 3mm)))\n(rule \"csi_skew_within_pair\"\n\t(condition \"A.NetClass == 'CSI'\")\n\t(constraint skew (max 0.25mm) (within_diff_pairs)))\n(rule \"csi_to_other_tracks\"\n\t(condition \"A.NetClass == 'CSI' && B.NetClass != 'CSI' && A.Type == 'Track' && B.Type == 'Track'\")\n\t(constraint clearance (min 0.36mm)))\n(rule \"csi_to_pour\"\n\t(condition \"A.NetClass == 'CSI' && A.Type == 'Track' && B.Type == 'Zone'\")\n\t(constraint clearance (min 0.4mm)))\n(rule \"rf_to_pour\"\n\t(condition \"A.NetClass == 'RF' && A.Type == 'Track' && B.Type == 'Zone'\")\n\t(constraint clearance (min 0.5mm)))\n(rule \"npth_to_copper\"\n\t(condition \"A.Pad_Type == 'NPTH, mechanical'\")\n\t(constraint hole_clearance (min 0.3mm)))\n(rule \"hole_to_hole\"\n\t(constraint hole_to_hole (min 0.3mm)))\n(rule \"via_size\"\n\t(condition \"A.Type == 'Via'\")\n\t(constraint via_diameter (min 0.6mm))\n\t(constraint hole_size (min 0.3mm))\n\t(constraint annular_width (min 0.15mm)))\n(rule \"silk_text\"\n\t(condition \"A.Type == 'Text' || A.Type == 'Text Box'\")\n\t(layer \"?.Silkscreen\")\n\t(constraint text_height (min 0.8mm))\n\t(constraint text_thickness (min 0.15mm)))\n",
+    "kicad_dru_note": "Net class names CSI and RF are the ones tools/build_p4_board.py uses. Tried in KiCad 10.0.8 on a scratch board with kicad-cli pcb drc: the file loads, and csi_to_other_tracks, npth_to_copper, hole_to_hole, via_size and silk_text each reported a planted fault. The pair-gap, skew and pour rules were loaded but not exercised. A syntax error in this file is NOT reported by kicad-cli: all custom rules just stop applying, so keep one planted fault as a canary when changing it."
+  },
+  "stackup": [
+    {
+      "name": "F.Mask",
+      "type": "soldermask",
+      "thickness_mm": 0.02,
+      "material": "matte black LPI solder mask",
+      "er": 3.8,
+      "note": "PCBWay publishes no mask thickness or constant. JLCPCB's figures are used: 30 um over laminate, 15 um over a track, er 3.8. 0.02 is a nominal for the 3D model only."
+    },
+    {
+      "name": "F.Cu",
+      "type": "copper",
+      "thickness_mm": 0.035,
+      "material": "copper, 0.5 oz foil plated to 1 oz",
+      "er": null
+    },
+    {
+      "name": "dielectric 1",
+      "type": "prepreg",
+      "thickness_mm": 0.1855,
+      "material": "7628 RC46%",
+      "er": 4.74,
+      "loss_tangent": 0.02,
+      "note": "0.196 mm before pressing. PCBWay lists 0.1855 / 0.1785 / 0.1715 mm after pressing for 70 / 50 / 30 % inner copper left; those equal 0.196 minus 0.035 x (1 - ratio), so over a solid ground plane expect up to 0.196 mm. Loss tangent is a typical FR-4 figure, not PCBWay's."
+    },
+    {
+      "name": "In1.Cu",
+      "type": "copper",
+      "thickness_mm": 0.035,
+      "material": "copper, 1 oz",
+      "er": null
+    },
+    {
+      "name": "dielectric 2",
+      "type": "core",
+      "thickness_mm": 1.03,
+      "material": "FR-4 core TG150",
+      "er": 4.6,
+      "loss_tangent": 0.02,
+      "note": "1.1 mm with its copper. TG150 is the order form's default for multilayer boards; the brand is not stated."
+    },
+    {
+      "name": "In2.Cu",
+      "type": "copper",
+      "thickness_mm": 0.035,
+      "material": "copper, 1 oz",
+      "er": null
+    },
+    {
+      "name": "dielectric 3",
+      "type": "prepreg",
+      "thickness_mm": 0.1855,
+      "material": "7628 RC46%",
+      "er": 4.74,
+      "loss_tangent": 0.02
+    },
+    {
+      "name": "B.Cu",
+      "type": "copper",
+      "thickness_mm": 0.035,
+      "material": "copper, 0.5 oz foil plated to 1 oz",
+      "er": null
+    },
+    {
+      "name": "B.Mask",
+      "type": "soldermask",
+      "thickness_mm": 0.02,
+      "material": "matte black LPI solder mask",
+      "er": 3.8
+    }
+  ],
+  "stackup_notes": {
+    "source": "pcbway.com/multi-layer-laminated-structure.html, structure 1 of the 112 four-layer structures: \"4-layers PCB, Regular, 1.6MM, finished outer copper 1OZ, inner copper 1OZ, inner layer residual copper ratio 70%\". Read from the page itself.",
+    "finished_thickness": "PCBWay states 1.51 mm after lamination and 1.61 mm finished, tolerance +/-10 % (1.45 to 1.77 mm). The 5 mm camera stack should allow for 1.77 mm.",
+    "inner_copper": "The brief said 0.5 oz inner copper. PCBWay does not offer it on this service: the order form's inner copper starts at 1 oz (\"The default inner copper weight is 1 oz\") and none of its 21 standard 1.6 mm four-layer structures has 0.5 oz inside. 1 oz is used here. 0.5 oz is JLCPCB's default.",
+    "which_structure": "PCBWay: \"Inner layer residual copper ratio > 60%, it is suitable to choose a lamination structure with 70%\". In1.Cu is a solid plane and In2.Cu a 3.3 V pour, so 70 % applies.",
+    "extra_cost": "Impedance control and custom stack-up are both under \"Customized Services and Advanced Options\", headed \"We may add extra cost for these special options which will be confirmed after review\". No amount is given. Using a listed standard structure needs no \"Custom stackup\" tick. Impedance tolerance offered: +/-10 % (+/-5 ohm at 50 ohm and below).",
+    "jlcpcb_fallback": [
+      {
+        "name": "F.Cu",
+        "type": "copper",
+        "thickness_mm": 0.035,
+        "material": "copper 1 oz",
+        "er": null
+      },
+      {
+        "name": "dielectric 1",
+        "type": "prepreg",
+        "thickness_mm": 0.2104,
+        "material": "7628 x1",
+        "er": 4.4
+      },
+      {
+        "name": "In1.Cu",
+        "type": "copper",
+        "thickness_mm": 0.0152,
+        "material": "copper 0.5 oz",
+        "er": null
+      },
+      {
+        "name": "dielectric 2",
+        "type": "core",
+        "thickness_mm": 1.065,
+        "material": "FR-4 core",
+        "er": 4.6
+      },
+      {
+        "name": "In2.Cu",
+        "type": "copper",
+        "thickness_mm": 0.0152,
+        "material": "copper 0.5 oz",
+        "er": null
+      },
+      {
+        "name": "dielectric 3",
+        "type": "prepreg",
+        "thickness_mm": 0.2104,
+        "material": "7628 x1",
+        "er": 4.4
+      },
+      {
+        "name": "B.Cu",
+        "type": "copper",
+        "thickness_mm": 0.035,
+        "material": "copper 1 oz",
+        "er": null
+      }
+    ],
+    "jlcpcb_fallback_source": "jlcpcb.com/impedance: \"No requirement\" stack-up and JLC04161H-7628 are the same table for 1.6 mm, 1 oz outer, 0.5 oz inner. Mask: 1.2 mil over laminate, 0.6 mil over a track, er 3.8. JLC04161H-3313 has 0.0994 mm prepreg (er 4.1) and a 1.265 mm core. JLCPCB's help page says standard impedance testing is free at +/-20 % and precision testing is charged."
+  },
+  "rules": [
+    {
+      "name": "minimum track",
+      "value_mm": 0.1,
+      "kind": "fabricator minimum",
+      "fab": "PCBWay",
+      "source": "pcbway.com/capabilities.html",
+      "verified": true,
+      "note": "Standard table: 0.1 mm / 4 mil. No surcharge from 0.15 mm: \"strongly suggest to design trace above 6mil(0.15mm) to save cost\" (pcbway.com/pcb_prototype/PCB_Manufacturing_tolerances.html). Normal-process figure for 1 oz outer copper: 5 mil track, 6 mil gap (Advanced table, same page). Quote form tiers: 3/3, 4/4, 5/5, 6/6, 8/8 mil and up."
+    },
+    {
+      "name": "minimum gap",
+      "value_mm": 0.1,
+      "kind": "fabricator minimum",
+      "fab": "PCBWay",
+      "source": "pcbway.com/capabilities.html",
+      "verified": true,
+      "note": "Limit 0.10 mm; PCBWay's \"normal\" for 1 oz is 0.12 mm (pcbway.com/pcb_prototype/PCB_Manufacturing_tolerances.html)."
+    },
+    {
+      "name": "track or pad to copper pour",
+      "value_mm": 0.18,
+      "kind": "fabricator minimum",
+      "fab": "PCBWay",
+      "source": "pcbway.com/pcb_prototype/PCB_Manufacturing_tolerances.html",
+      "verified": true,
+      "note": "Limit 0.18 mm, normal 0.20 mm."
+    },
+    {
+      "name": "minimum via drill",
+      "value_mm": 0.15,
+      "kind": "fabricator minimum",
+      "fab": "PCBWay",
+      "source": "pcbway.com/capabilities.html",
+      "verified": true,
+      "note": "Quote form tiers: 0.15, 0.2, 0.25, \"0.3mm and up\". The capabilities page charges extra under 0.2 mm; the tolerances page says under 0.3 mm. 0.3 mm is safe on both."
+    },
+    {
+      "name": "minimum annular ring",
+      "value_mm": 0.15,
+      "kind": "fabricator minimum",
+      "fab": "PCBWay",
+      "source": "pcbway.com/capabilities.html",
+      "verified": true,
+      "note": "0.15 mm (6 mil) \"for pads with vias in the middle\". Advanced table, normal process, 1 oz: via 5 mil, component hole 10 mil. Tolerances page: via pad normal 0.15 mm, plated component pad 0.2 mm."
+    },
+    {
+      "name": "hole to hole, vias",
+      "value_mm": 0.28,
+      "kind": "fabricator minimum",
+      "fab": "PCBWay",
+      "source": "pcbway.com/capabilities.html",
+      "verified": true,
+      "note": "Advanced table, normal process: vias up to 0.45 mm at least 11 mil apart, wall to wall; component holes 16 mil (0.41 mm)."
+    },
+    {
+      "name": "hole to copper, inner layers",
+      "value_mm": 0.178,
+      "kind": "fabricator minimum",
+      "fab": "PCBWay",
+      "source": "pcbway.com/capabilities.html",
+      "verified": true,
+      "note": "Advanced table, four layers, normal process: 7 mil from a hole to other copper on an inner layer. Tolerances page: via to copper normal 0.2 mm, limit 0.18 mm."
+    },
+    {
+      "name": "unplated hole to copper",
+      "value_mm": 0.15,
+      "kind": "fabricator minimum",
+      "fab": "PCBWay",
+      "source": "pcbway.com/pcb_prototype/PCB_Manufacturing_tolerances.html",
+      "verified": true,
+      "note": "Limit 0.15 mm, normal 0.2 mm."
+    },
+    {
+      "name": "copper to routed board edge",
+      "value_mm": 0.25,
+      "kind": "fabricator minimum",
+      "fab": "PCBWay",
+      "source": "pcbway.com/pcb_prototype/PCB_Manufacturing_tolerances.html",
+      "verified": true,
+      "note": "Limit 0.25 mm, normal 0.3 mm (the capabilities page gives 0.25 mm normal, 0.20 mm as \"medium difficulty\"). V-cut 0.35 mm, not used."
+    },
+    {
+      "name": "outline and cut-out tolerance",
+      "value_mm": 0.2,
+      "kind": "fabricator minimum",
+      "fab": "PCBWay",
+      "source": "pcbway.com/capabilities.html",
+      "verified": true,
+      "note": "+/-0.2 mm for CNC routing. The Advanced table lists +/-0.15 mm as still normal and tighter as harder."
+    },
+    {
+      "name": "milling cutter",
+      "value_mm": 0.8,
+      "kind": "fabricator minimum",
+      "fab": "PCBWay",
+      "source": "pcbway.com/pcb_prototype/PCB_Milling.html",
+      "verified": true,
+      "note": "Smallest cutter 0.8 mm, standard 2.0 mm, \"special\" in between. An inside corner cannot be sharper than the cutter radius: R1.0 with the standard cutter, R0.4 at best. \"In general, milling does not require any additional charges.\" The camera slot (7.1 x 9.2 mm, drawn with R0.5 corners) needs a 1.0 mm cutter."
+    },
+    {
+      "name": "minimum unplated slot width",
+      "value_mm": 0.8,
+      "kind": "fabricator minimum",
+      "fab": "PCBWay",
+      "source": "pcbway.com/capabilities.html",
+      "verified": true,
+      "note": "Unplated slot 0.8 mm, plated 0.5 mm; length at least twice the width for the normal process. The camera slot is far larger and is a routed cut-out."
+    },
+    {
+      "name": "unplated hole size and tolerance",
+      "value_mm": 0.05,
+      "kind": "fabricator minimum",
+      "fab": "PCBWay",
+      "source": "pcbway.com/capabilities.html",
+      "verified": true,
+      "note": "Drilled holes 0.15 to 6.0 mm; larger are milled. Unplated +/-0.05 mm, plated +/-0.08 mm (standard table); the Advanced table calls +/-0.075 mm normal. Hole position +/-0.075 mm. The two 2.8 mm windows and the 3.2 mm LED hole are ordinary drilled holes."
+    },
+    {
+      "name": "solder mask bridge, black and matte black: pad spacing",
+      "value_mm": 0.22,
+      "kind": "fabricator minimum",
+      "fab": "PCBWay",
+      "source": "pcbway.com/pcb_prototype/PCB_Solder_mask.html",
+      "verified": true,
+      "note": "1 oz copper: pads at least 0.19 mm apart for green, blue, red, purple; \"others require min 0.22mm(9mil)\". The 0.35 mm figure sometimes quoted for matte black is the 3 oz row. Matte black is offered, at extra charge (amount not stated)."
+    },
+    {
+      "name": "solder mask web, black",
+      "value_mm": 0.114,
+      "kind": "fabricator minimum",
+      "fab": "PCBWay",
+      "source": "pcbway.com/capabilities.html",
+      "verified": true,
+      "note": "Advanced table: bridge 4 mil for green, 4.5 mil for \"variegated or black oil\" (normal process); 4 mil as medium difficulty."
+    },
+    {
+      "name": "solder mask opening beyond the pad",
+      "value_mm": 0.05,
+      "kind": "fabricator minimum",
+      "fab": "PCBWay",
+      "source": "pcbway.com/capabilities.html",
+      "verified": true,
+      "note": "At least 2 mil per side in the normal process (1.5 mil medium). Solder mask page: \"the suggested soldermask clearance in GERBER is 2-4 mils\"."
+    },
+    {
+      "name": "silkscreen line width",
+      "value_mm": 0.15,
+      "kind": "fabricator minimum",
+      "fab": "PCBWay",
+      "source": "pcbway.com/capabilities.html",
+      "verified": true,
+      "note": "Minimum character line 0.15 mm, height 0.8 mm, best ratio 1:5. No figure specific to black mask; white legend is the form's default. Silkscreen page: keep legend elements 5 mil apart and off pads and vias."
+    },
+    {
+      "name": "silkscreen text height",
+      "value_mm": 0.8,
+      "kind": "fabricator minimum",
+      "fab": "PCBWay",
+      "source": "pcbway.com/capabilities.html",
+      "verified": true
+    },
+    {
+      "name": "board thickness tolerance",
+      "value_mm": 0.16,
+      "value": "+/-10 %",
+      "kind": "fabricator minimum",
+      "fab": "PCBWay",
+      "source": "pcbway.com/capabilities.html",
+      "verified": true,
+      "note": "+/-10 % for boards 1.0 mm and thicker."
+    },
+    {
+      "name": "smallest and largest board",
+      "value_mm": 3.0,
+      "kind": "fabricator minimum",
+      "fab": "PCBWay",
+      "source": "pcbway.com/capabilities.html",
+      "verified": true,
+      "note": "Standard service: 3 x 3 mm to 560 x 1150 mm (multilayer). The Advanced table calls 20 mm and up normal. 85.60 x 53.98 mm is ordered as single pieces; ten is a listed quantity. No panel is needed for hand assembly."
+    },
+    {
+      "name": "tented via size",
+      "value_mm": 0.3,
+      "kind": "fabricator guidance",
+      "fab": "PCBWay",
+      "source": "pcbway.com/pcb_prototype/PCB_Via_Covering.html",
+      "verified": true,
+      "note": "\"Usually, the vias considered for tenting is done on vias less than or equal to 0.3 mm (diameter)\"; plugging is for 0.4 to 0.5 mm. Tenting is mask over the hole only: it can leave a dimple or a pinhole."
+    },
+    {
+      "name": "castellated (half) holes",
+      "value_mm": 0.4,
+      "kind": "not applicable",
+      "fab": "PCBWay",
+      "source": "pcbway.com/capabilities.html",
+      "verified": true,
+      "note": "Applies to boards that HAVE half holes. This board only carries a castellated module, so the \"Half-cut/Castellated holes\" option stays unticked. PCBWay has no page on soldering a castellated module to a carrier."
+    },
+    {
+      "name": "ENIG thickness",
+      "value_mm": null,
+      "value": "1U\" / 2U\" / 3U\"",
+      "kind": "fabricator minimum",
+      "fab": "PCBWay",
+      "source": "pcbway.com/orderonline.aspx (quote form and its help texts)",
+      "verified": true,
+      "note": "Form options 1, 2 or 3 microinch gold. Capability: nickel 100 to 150 microinch, gold 1 to 8 microinch."
+    },
+    {
+      "name": "product number on the board",
+      "value_mm": null,
+      "value": "remove: +1.50 USD",
+      "kind": "fabricator minimum",
+      "fab": "PCBWay",
+      "source": "pcbway.com/orderonline.aspx (quote form and its help texts)",
+      "verified": true,
+      "note": "PCBWay prints its product number on the board unless told otherwise. \"Yes\" removes it for 1.50 USD; \"Specify a location\" is free and needs the text WayWayWay on a silkscreen layer."
+    },
+    {
+      "name": "impedance tolerance",
+      "value_mm": null,
+      "value": "+/-10 %",
+      "kind": "fabricator minimum",
+      "fab": "PCBWay",
+      "source": "pcbway.com/capabilities.html",
+      "verified": true,
+      "note": "+/-10 %; 50 ohm and below +/-5 ohm. PCBWay: one coat of mask lowers a single line by about 2 ohm and a pair by about 8 ohm (pcbway.com/pcb_prototype/Impedance_Control.html). Its online calculator leaves mask out."
+    },
+    {
+      "name": "minimum track and gap, multilayer",
+      "value_mm": 0.09,
+      "kind": "fabricator minimum",
+      "fab": "JLCPCB",
+      "source": "jlcpcb.com/capabilities/pcb-capabilities",
+      "verified": true,
+      "note": "0.09 / 0.09 mm at 1 oz."
+    },
+    {
+      "name": "via",
+      "value_mm": 0.15,
+      "kind": "fabricator minimum",
+      "fab": "JLCPCB",
+      "source": "jlcpcb.com/capabilities/pcb-capabilities",
+      "verified": true,
+      "note": "Smallest 0.15 mm hole in a 0.25 mm pad; 0.2 mm preferred; holes of 0.2 or 0.25 mm with a pad under 0.45 mm cost more. 0.3 / 0.6 mm is ordinary."
+    },
+    {
+      "name": "annular ring",
+      "value_mm": 0.15,
+      "kind": "fabricator minimum",
+      "fab": "JLCPCB",
+      "source": "jlcpcb.com/capabilities/pcb-capabilities",
+      "verified": true,
+      "note": "Multilayer, 1 oz: 0.20 mm recommended, 0.15 mm absolute minimum."
+    },
+    {
+      "name": "hole to hole",
+      "value_mm": 0.2,
+      "kind": "fabricator minimum",
+      "fab": "JLCPCB",
+      "source": "jlcpcb.com/capabilities/pcb-capabilities",
+      "verified": true,
+      "note": "Vias 0.2 mm; pad holes 0.45 mm."
+    },
+    {
+      "name": "hole to copper",
+      "value_mm": 0.2,
+      "kind": "fabricator minimum",
+      "fab": "JLCPCB",
+      "source": "jlcpcb.com/capabilities/pcb-capabilities",
+      "verified": true,
+      "note": "Inner layers: via hole to copper 0.2 mm, plated pad hole 0.3 mm. Via hole to track 0.2 mm, unplated hole to track 0.2 mm."
+    },
+    {
+      "name": "copper to routed edge or slot",
+      "value_mm": 0.2,
+      "kind": "fabricator minimum",
+      "fab": "JLCPCB",
+      "source": "jlcpcb.com/capabilities/pcb-capabilities",
+      "verified": true,
+      "note": "Routed edges and slots +/-0.2 mm (regular)."
+    },
+    {
+      "name": "unplated hole and slot",
+      "value_mm": 0.5,
+      "kind": "fabricator minimum",
+      "fab": "JLCPCB",
+      "source": "jlcpcb.com/capabilities/pcb-capabilities",
+      "verified": true,
+      "note": "Smallest unplated hole 0.5 mm, unplated slot 1.0 mm (+/-0.2 mm, CNC). Slots with square corners are not supported."
+    },
+    {
+      "name": "solder mask bridge, black: pad spacing",
+      "value_mm": 0.13,
+      "kind": "fabricator minimum",
+      "fab": "JLCPCB",
+      "source": "jlcpcb.com/capabilities/pcb-capabilities",
+      "verified": true,
+      "note": "1 oz: 0.10 mm for green, red, yellow, blue, purple; 0.13 mm for black and white. Openings may be 1:1 with the pad. Colours listed: green, purple, red, yellow, blue, white, black. Matte black is not listed."
+    },
+    {
+      "name": "silkscreen",
+      "value_mm": 0.15,
+      "kind": "fabricator minimum",
+      "fab": "JLCPCB",
+      "source": "jlcpcb.com/capabilities/pcb-capabilities",
+      "verified": true,
+      "note": "Line 0.15 mm, text height 1.0 mm, pad to legend 0.15 mm."
+    },
+    {
+      "name": "inner copper",
+      "value_mm": 0.0175,
+      "kind": "fabricator minimum",
+      "fab": "JLCPCB",
+      "source": "jlcpcb.com/capabilities/pcb-capabilities",
+      "verified": true,
+      "note": "\"Finished copper weight of inner layer is 0.5oz by default\"; the stack-up table gives 0.0152 mm."
+    },
+    {
+      "name": "factory mark",
+      "value_mm": null,
+      "value": "none by default",
+      "kind": "fabricator minimum",
+      "fab": "JLCPCB",
+      "source": "jlcpcb.com/help/article/How-to-mark-on-PCB",
+      "verified": true,
+      "note": "\"No mark will be added on the PCB by default.\""
+    },
+    {
+      "name": "track, signals",
+      "value_mm": 0.2,
+      "kind": "design rule",
+      "fab": "PCBWay",
+      "source": "own choice, margin over the figures above",
+      "verified": false,
+      "note": "0.15 mm at fine-pitch pads. Stays in PCBWay's 6/6 mil tier."
+    },
+    {
+      "name": "track and gap, minimum",
+      "value_mm": 0.15,
+      "kind": "design rule",
+      "fab": "PCBWay",
+      "source": "own choice, margin over the figures above",
+      "verified": false,
+      "note": "1.5 times PCBWay's limit and its own no-surcharge advice."
+    },
+    {
+      "name": "track, supplies",
+      "value_mm": 0.4,
+      "kind": "design rule",
+      "fab": "PCBWay",
+      "source": "hardware/beta/p4/README.md",
+      "verified": false
+    },
+    {
+      "name": "via drill",
+      "value_mm": 0.3,
+      "kind": "design rule",
+      "fab": "PCBWay",
+      "source": "own choice, margin over the figures above",
+      "verified": false,
+      "note": "Twice the limit; the cheapest hole tier; the largest PCBWay tents."
+    },
+    {
+      "name": "via pad",
+      "value_mm": 0.6,
+      "kind": "design rule",
+      "fab": "PCBWay",
+      "source": "own choice, margin over the figures above",
+      "verified": false,
+      "note": "Ring 0.15 mm: PCBWay's stated minimum and normal figure, with nothing to spare, so vias get teardrops. 0.65 mm would add margin if space allows."
+    },
+    {
+      "name": "hole to hole",
+      "value_mm": 0.3,
+      "kind": "design rule",
+      "fab": "PCBWay",
+      "source": "own choice, margin over the figures above",
+      "verified": false,
+      "note": "PCBWay normal is 0.28 mm for vias. KiCad's default of 0.25 mm is too small."
+    },
+    {
+      "name": "hole to copper",
+      "value_mm": 0.25,
+      "kind": "design rule",
+      "fab": "PCBWay",
+      "source": "own choice, margin over the figures above",
+      "verified": false,
+      "note": "Unplated holes (dial windows, LED hole): 0.3 mm."
+    },
+    {
+      "name": "copper to board edge and to the camera slot",
+      "value_mm": 0.3,
+      "kind": "design rule",
+      "fab": "PCBWay",
+      "source": "own choice, margin over the figures above",
+      "verified": false,
+      "note": "PCBWay's normal figure; with +/-0.2 mm on the outline at least 0.1 mm of laminate remains."
+    },
+    {
+      "name": "zone clearance",
+      "value_mm": 0.25,
+      "kind": "design rule",
+      "fab": "PCBWay",
+      "source": "own choice, margin over the figures above",
+      "verified": false,
+      "note": "PCBWay normal 0.2 mm, limit 0.18 mm."
+    },
+    {
+      "name": "zone minimum width",
+      "value_mm": 0.25,
+      "kind": "design rule",
+      "fab": "PCBWay",
+      "source": "own choice, margin over the figures above",
+      "verified": false
+    },
+    {
+      "name": "thermal relief",
+      "value_mm": 0.3,
+      "kind": "design rule",
+      "fab": "PCBWay",
+      "source": "own choice, margin over the figures above",
+      "verified": false,
+      "note": "Spoke 0.3 mm, gap 0.25 mm, four spokes, on every pad in a pour; vias solid."
+    },
+    {
+      "name": "solder mask opening",
+      "value_mm": 0.05,
+      "kind": "design rule",
+      "fab": "PCBWay",
+      "source": "own choice, margin over the figures above",
+      "verified": false,
+      "note": "PCBWay's suggested 2 mil. The board script currently draws 0: also workable, the note lets the fabricator compensate pads. KiCad's minimum web must stay 0 or it reshapes the logo."
+    },
+    {
+      "name": "silkscreen text",
+      "value_mm": 1.0,
+      "kind": "design rule",
+      "fab": "PCBWay",
+      "source": "own choice, margin over the figures above",
+      "verified": false,
+      "note": "Line 0.15 mm, height 1.0 mm (0.8 mm at least). White, front only."
+    },
+    {
+      "name": "CSI pair on F.Cu",
+      "value_mm": 0.17,
+      "kind": "design rule",
+      "fab": "PCBWay",
+      "source": "computed, see impedance",
+      "verified": false,
+      "note": "Track 0.17 mm, gap 0.18 mm."
+    },
+    {
+      "name": "antenna feed on F.Cu",
+      "value_mm": 0.3,
+      "kind": "design rule",
+      "fab": "PCBWay",
+      "source": "computed, see impedance",
+      "verified": false,
+      "note": "Ground fill 0.5 mm away."
+    }
+  ],
+  "impedance": [
+    {
+      "name": "50 ohm single line, front layer",
+      "geometry": "F.Cu track 0.30 mm over In1.Cu ground. PCBWay standard structure: prepreg 0.1855 mm, er 4.74, copper 0.035 mm; mask 30 um over laminate and 15 um over the track, er 3.8 (JLCPCB's mask figures, PCBWay gives none). Ground fill on F.Cu 0.5 mm or more from the track.",
+      "width_mm": 0.3,
+      "result": "48.7 ohm as drawn. 50.2 ohm if the prepreg comes out at 0.196 mm, which a solid ground plane makes likely. 50.6 ohm with no mask. Exactly 50 ohm needs 0.285 mm with mask or 0.307 mm bare.",
+      "tolerance": "Width +/-0.03 mm: -2.4 / +2.6 ohm. Prepreg 0.1715 mm: -2.2 ohm. er 4.4: +1.5 ohm. Ground fill 0.3 mm away: -1.5 ohm; 0.2 mm: -3.3 ohm. The feed is a few millimetres long and ends in a matching network, so +/-10 % is ample.",
+      "cross_check": "Hammerstad-Jensen, no mask: 50.6 ohm. IPC-2141 formula (the one in PCBWay's online calculator, no mask): 48.9 ohm.",
+      "method": "Quasi-static two-dimensional field solve written for this job (finite volume on a graded grid, 2 and 4 um cells at the track, extrapolated to zero cell size; rectangular track section). Z = 1 / (c x sqrt(C x C_air)). Checked against Hammerstad and Jensen's microstrip formula (50.59 ohm against 50.58 ohm for the bare 0.30 mm line; within 0.02 ohm from 0.276 to 0.310 mm) and against Cohn's exact edge-coupled stripline (converging from 46.2 and 47.1 ohm toward 48.3 ohm as the strip thins). Not Polar Si9000 and not a fabricator's calculator."
+    },
+    {
+      "name": "100 ohm edge-coupled pair, front layer (MIPI CSI, about 10 mm)",
+      "geometry": "F.Cu, two tracks 0.17 mm wide, 0.18 mm apart (0.35 mm centre to centre), over In1.Cu ground. PCBWay standard structure: prepreg 0.1855 mm, er 4.74, copper 0.035 mm; mask 30 um over laminate and 15 um over the track, er 3.8 (JLCPCB's mask figures, PCBWay gives none). Other tracks 0.36 mm away, ground fill 0.4 mm away.",
+      "width_mm": 0.17,
+      "gap_mm": 0.18,
+      "result": "100.2 ohm differential (odd mode 50.1 ohm, even mode 74.5 ohm). Effective constant 3.19: 5.96 ps per mm, so 10 mm is 60 ps and the 0.25 mm length match is 1.5 ps.",
+      "other_geometries": "Also 100 ohm with mask: 0.126/0.127, 0.148/0.15, 0.183/0.20, 0.206/0.25 mm. As drawn 0.15/0.15 gives 99.6 ohm and 0.20/0.15 (the board script's old default) 90.3 ohm.",
+      "tolerance": "Etching dominates: tracks 0.02 mm wide or narrow (gap changing the other way) give 93.5 or 107.4 ohm; 0.03 mm gives 90.3 or 111.2. No mask: 108.0. Thick mask (60/30 um): 96.3. Prepreg 0.167 to 0.204 mm: 97.4 to 102.6. er 4.4 to 5.0: 102.9 to 98.3. Copper 0.025 to 0.045 mm: 103.2 to 97.7. Ground fill 0.3 mm away: 99.3; 0.2 mm: 97.7. Everything bad at once: 84 to 117 ohm. PCBWay holds +/-10 % only if impedance control is ordered; without it, its normal width tolerance is +/-20 %, about +/-12 ohm here.",
+      "how_tolerant": "Very, at this length. The pair is 60 ps long, shorter than a D-PHY edge (100 ps or more), so a 15 % error reflects about 7 % and is over within one edge. Lengths, an unbroken ground under the pair and no stubs matter more than the last 10 ohm. This is an estimate: the sensor's lane rate was not looked up.",
+      "cross_check": "IPC-2141 formula (PCBWay's online calculator, no mask): 106.4 ohm against 108.0 ohm from the field solve without mask.",
+      "method": "Quasi-static two-dimensional field solve written for this job (finite volume on a graded grid, 2 and 4 um cells at the track, extrapolated to zero cell size; rectangular track section). Z = 1 / (c x sqrt(C x C_air)). Checked against Hammerstad and Jensen's microstrip formula (50.59 ohm against 50.58 ohm for the bare 0.30 mm line; within 0.02 ohm from 0.276 to 0.310 mm) and against Cohn's exact edge-coupled stripline (converging from 46.2 and 47.1 ohm toward 48.3 ohm as the strip thins). Not Polar Si9000 and not a fabricator's calculator."
+    },
+    {
+      "name": "100 ohm pair on layer 3, if one had to run there",
+      "geometry": "In2.Cu, two tracks 0.13 mm wide, 0.28 mm apart, copper 0.035 mm, pressed into the 7628 prepreg (0.1855 mm, er 4.74) above the B.Cu ground pour, with the 1.03 mm core (er 4.6) and In1.Cu on the other side. The back pour is the reference and must be unbroken under the pair; the 3.3 V pour on In2.Cu must stay 0.4 mm away.",
+      "width_mm": 0.13,
+      "gap_mm": 0.28,
+      "result": "100.2 ohm. 0.127/0.27 mm: 100.1. 0.15/0.35 mm: 99.5. The front-layer geometry (0.17/0.18 mm) gives only 82.7 ohm here, and 0.15/0.15 gives 82.0. A single 50 ohm line on this layer is 0.20 mm.",
+      "tolerance": "Tracks 0.02 mm wide or narrow: 94.1 or 107.0 ohm. Prepreg 0.1715 to 0.196 mm: 98.2 to 101.4. er 4.4: 103.4. No mask effect. About the same sensitivity as the front layer, but the 0.13 mm track is under the 0.15 mm no-surcharge width (order 5/5 mil) and each pair needs two vias per line.",
+      "advice": "Do not use it. The three pairs fit on the front; a 10 mm pair gains nothing from a layer change. The documents say no vias in the pairs.",
+      "method": "Quasi-static two-dimensional field solve written for this job (finite volume on a graded grid, 2 and 4 um cells at the track, extrapolated to zero cell size; rectangular track section). Z = 1 / (c x sqrt(C x C_air)). Checked against Hammerstad and Jensen's microstrip formula (50.59 ohm against 50.58 ohm for the bare 0.30 mm line; within 0.02 ohm from 0.276 to 0.310 mm) and against Cohn's exact edge-coupled stripline (converging from 46.2 and 47.1 ohm toward 48.3 ohm as the strip thins). Not Polar Si9000 and not a fabricator's calculator."
+    },
+    {
+      "name": "the same on JLCPCB's default stack (fallback)",
+      "geometry": "JLC04161H-7628: prepreg 0.2104 mm er 4.4, outer copper 0.035 mm, inner 0.0152 mm, core 1.065 mm er 4.6, JLCPCB's mask figures.",
+      "result": "The PCBWay geometries come out high: pair 0.17/0.18 mm 106.0 ohm, single 0.30 mm 53.9 ohm. For 100 and 50 ohm on this stack: pair 0.174/0.15 or 0.216/0.20 mm, single 0.348 mm. Layer 3 pair 0.15/0.20 mm: 100.9 ohm. On JLC04161H-3313 (0.0994 mm prepreg): single 0.155 mm, pair 0.105/0.15 or 0.121/0.20 mm.",
+      "advice": "If the order moves to JLCPCB, keep the pair as drawn (6 % high, harmless at 10 mm) and widen the antenna feed to 0.35 mm, or regenerate with these figures. Check them in JLCPCB's own calculator first: it could not be driven from here.",
+      "method": "Quasi-static two-dimensional field solve written for this job (finite volume on a graded grid, 2 and 4 um cells at the track, extrapolated to zero cell size; rectangular track section). Z = 1 / (c x sqrt(C x C_air)). Checked against Hammerstad and Jensen's microstrip formula (50.59 ohm against 50.58 ohm for the bare 0.30 mm line; within 0.02 ohm from 0.276 to 0.310 mm) and against Cohn's exact edge-coupled stripline (converging from 46.2 and 47.1 ohm toward 48.3 ohm as the strip thins). Not Polar Si9000 and not a fabricator's calculator."
+    }
+  ],
+  "order": {
+    "fabricator": "PCBWay, Standard PCB, instant quote form",
+    "options": {
+      "Board type": "Single pieces",
+      "Different design in panel": "1",
+      "Size (single)": "85.6 x 53.98 mm",
+      "Quantity (single)": "10",
+      "Layers": "4 Layers",
+      "Material": "FR-4",
+      "FR4-TG": "TG 150-160 (the default)",
+      "Thickness": "1.6",
+      "Min track/spacing": "6/6mil (5/5mil if anything on the board is under 0.15 mm)",
+      "Min hole size": "0.3mm and up",
+      "Solder mask": "Matte black",
+      "Silkscreen": "White",
+      "UV printing Multi-color": "None",
+      "Edge connector": "No",
+      "Surface finish": "Immersion gold (ENIG)",
+      "Thickness of Immersion Gold": "2U\" (my choice: the gold is the logo and is handled; 1U\" is the cheaper default)",
+      "Via process": "Tenting vias (with Gerber files PCBWay follows the files, so the mask layers must have no opening on any via)",
+      "Finished copper": "1 oz Cu",
+      "Inner Copper": "1 oz",
+      "Remove product No.": "Yes (extra 1.50 USD)",
+      "Peelable soldermask": "None",
+      "Hole copper thickness": "Standard (20um)",
+      "UL marking": "None",
+      "Date code": "None",
+      "Add serial numbers": "None",
+      "Impedance control": "TICK (the hardware document says to order it for the pairs; price is set at review)",
+      "Custom stackup": "not ticked (a listed standard structure is used)",
+      "Half-cut/Castellated holes": "NOT ticked (the module is castellated, this board is not)",
+      "Edge plating, Via in pad, All vias filled with resin and capped, Z-axis milling, Countersink": "not ticked",
+      "Paper between PCBs": "tick (protects the matte back; price not stated)",
+      "Other special request": "paste the note below"
+    },
+    "note_text": "4 layers, 1.6 mm, MATTE BLACK mask both sides, white legend on TOP only, ENIG. All parts are on top. The BOTTOM is the visible face of the product.\n\n1. Stack-up: your standard 4-layer 1.6 mm structure (1 oz finished outer, 1 oz inner, 7628 prepreg, 1.03 mm core, inner residual copper above 60 %). L2 is a solid ground plane.\n2. Impedance: nets CSI_D0_P/N, CSI_CK_P/N, CSI_D1_P/N on L1 are 100 ohm differential +/-10 %, reference L2, drawn 0.17 mm track / 0.18 mm gap. You may change track and gap by up to 0.03 mm to reach 100 ohm; tell me the final values. Net RF_OUT / ANT_FEED on L1 (0.30 mm) is 50 ohm, for reference only: do not change it, no coupon needed.\n3. Vias: 0.3 mm hole, 0.6 mm pad, ALL tented (covered by solder mask) on both sides. Not plugged, not filled.\n4. Bottom solder mask: the \"GLOBAL X\" lettering (about 30 x 3 mm) is made of mask openings over copper and must be produced exactly as in the bottom mask file. Do not remove, resize, join or \"repair\" these openings. The square pads with a plated hole under the letters are intended.\n5. NO factory marking on the BOTTOM side: no product number, date code, UL mark or text. \"Remove product No.\" is selected. If a mark cannot be avoided, put it on the TOP silkscreen inside the outline of U201.\n6. Routing: one internal cut-out (camera slot, about 7.1 x 9.2 mm, inside corners R0.5 mm: use a 1.0 mm cutter) and the outline with R3 corners, as on the outline layer. Three non-plated holes: 2 x 2.8 mm and 1 x 3.2 mm. Please hold the slot and these holes to +/-0.1 mm.\n7. Solder mask on pads: keep a mask bridge wherever pads are 0.22 mm or more apart. At J301 (0.35 mm pitch) and U602 (LGA-12) open the mask across each pad row instead; do not reduce any pad. Pad openings may be compensated for your process; the lettering in item 4 may not.\n8. One area at the board edge has no copper on any layer (antenna). Do not add copper balancing or thieving anywhere.\n9. Deliver as single boards, no X-out, with paper between boards so the matte face is not scratched.",
+    "note_depends_on": "Item 2: net names and widths as in design_rules. Item 4: the logo footprint GLOBAL_X_Logo_30mm (J201) on the back. Item 5: U201 is the module. Item 6: slot 7.1 x 9.2 mm with R0.5 from tools/build_p4_board.py; dial windows 2.8 mm (RV501, RV502), LED hole 3.2 mm (D501). Item 7: J301 pad gap 0.17 mm, U602 0.15 mm. Edit the note if any of these change. Also put the note in the Gerber zip as a text file.",
+    "if_impedance_control_is_refused_or_dear": "Untick it and delete item 2. The pair is 10 mm long and its drawn geometry is already on target; the risk is small (see impedance, how_tolerant).",
+    "stencil": {
+      "why": "Not asked for in the P4 documents; the frozen STM32 notes planned a stencil with the boards. My suggestion for hot-plate work.",
+      "Stencil type": "Non-framework",
+      "Stencil side": "Top",
+      "Thickness": "0.08mm (J301's 0.18 x 0.31 mm pads release poorly from 0.10 mm: area ratio 0.57 against 0.71)",
+      "Existing fiducials": "None",
+      "Quantity": "1"
+    },
+    "fallback_jlcpcb": {
+      "warning": "JLCPCB's capabilities page lists no matte black, only black. Moving there changes the look the owner chose; do it only with the owner's consent.",
+      "options": {
+        "Base material": "FR-4",
+        "Layers": "4",
+        "Dimensions": "85.6 x 53.98 mm",
+        "PCB qty": "10",
+        "Delivery format": "Single PCB",
+        "PCB thickness": "1.6",
+        "PCB colour": "Black",
+        "Silkscreen": "White",
+        "Surface finish": "ENIG",
+        "Outer copper weight": "1 oz",
+        "Inner copper weight": "0.5 oz",
+        "Impedance control": "Yes, stack-up JLC04161H-7628",
+        "Via covering": "Tented",
+        "Mark on PCB": "none (JLCPCB adds none by default)",
+        "Confirm production file": "Yes"
+      },
+      "note": "The option names above are from memory of JLCPCB's form, not read today. The stack-up, limits and the marking default are from its pages. Change the antenna feed to 0.35 mm first (see impedance)."
+    }
+  },
+  "castellated_module_notes": [
+    "No fabricator guidance exists for soldering a castellated module to a carrier; these are general practice, not PCBWay's or Waveshare's words.",
+    "ENIG is flat, which lets the module sit down on all 88 pads. Tin the pads thinly (hardware document, assembly order).",
+    "Module pads are 0.7 mm wide, 0.3 mm apart: the black mask keeps a bridge between them (0.2 mm web with 0.05 mm openings).",
+    "Lands must reach beyond the module's edge so an iron touches land and castellation together; the module footprint is another block's work.",
+    "Ground and 3.3 V pads: thermal relief, or the planes take the iron's heat. No via in or touching a pad; tented vias may sit under the module with mask over them and nothing else (hardware document, question 5)."
+  ],
+  "unverified": [
+    "Prices: PCBWay states no amount for matte black, impedance control, 2U\" gold, paper between boards or a 1.0 mm cutter. Only the 1.50 USD for removing the product number is on its page.",
+    "Whether ticking impedance control takes the order out of the automatic quote and adds days.",
+    "PCBWay's solder mask thickness and dielectric constant: not published. JLCPCB's figures were used for both fabricators.",
+    "The real prepreg thickness over a solid ground plane: PCBWay lists 0.1855 mm for 70 % copper; its own arithmetic points to about 0.19 to 0.196 mm for a full plane. Both cases are in the impedance results.",
+    "Dielectric constants 4.74 and 4.6 are PCBWay's figures; the frequency they apply to is not stated. JLCPCB gives 4.4 for the same glass style.",
+    "The impedance figures come from my own field solver, checked against two published formulas only. Track sections were taken as rectangles; real ones are trapezoids.",
+    "The pair's tolerance to mismatch is an estimate; the sensor's lane rate and the D-PHY limits were not looked up.",
+    "PCBWay gives one mask-bridge figure for all colours other than green, blue, red and purple at 1 oz (0.22 mm). That matte black behaves like gloss black at 1 oz is my reading of that sentence.",
+    "Tented 0.3 mm vias on a matte black back: how visible the dimples are. Not on any page.",
+    "Whether PCBWay will hold +/-0.1 mm on the slot and the three holes: its stated routing tolerance is +/-0.2 mm, +/-0.15 mm still \"normal\".",
+    "JLCPCB: no matte black is listed on its capabilities page; a search result (an old forum reply by its staff) says it was withdrawn. Its order-form option names are from memory. Its impedance calculator was not run.",
+    "JLCPCB mask bridge for black (0.13 mm pad spacing) is read from its page, but its page for matte finishes was not found.",
+    "The loss tangent 0.02 in the stack-up is a typical FR-4 value, from no fabricator page.",
+    "Stencil thickness 0.08 mm is my arithmetic on J301's pads, not a fabricator recommendation.",
+    "Lead times."
+  ],
+  "sources": {
+    "read_on_the_fabricators_own_pages_2026-11-30": [
+      "https://www.pcbway.com/capabilities.html",
+      "https://www.pcbway.com/multi-layer-laminated-structure.html",
+      "https://www.pcbway.com/pcb_prototype/PCB_Manufacturing_tolerances.html",
+      "https://www.pcbway.com/pcb_prototype/PCB_Solder_mask.html",
+      "https://www.pcbway.com/pcb_prototype/PCB_Via_Covering.html",
+      "https://www.pcbway.com/helpcenter/ordering_parameter_instruction/Via_Process.html",
+      "https://www.pcbway.com/pcb_prototype/PCB_Milling.html",
+      "https://www.pcbway.com/pcb_prototype/Annular_rings.html",
+      "https://www.pcbway.com/pcb_prototype/PCB_Silkscreen.html",
+      "https://www.pcbway.com/pcb_prototype/Impedance_Control.html",
+      "https://www.pcbway.com/pcb_prototype/impedance_calculator.html",
+      "https://www.pcbway.com/orderonline.aspx",
+      "https://www.pcbway.com/blog/help_center/Notes_of_Product_No_on_Your_PCB_78d5a03c.html",
+      "https://jlcpcb.com/capabilities/pcb-capabilities",
+      "https://jlcpcb.com/impedance",
+      "https://jlcpcb.com/help/article/How-to-mark-on-PCB",
+      "https://jlcpcb.com/help/article/multi-layer-pcb-standard-laminated-structures"
+    ],
+    "third_party_or_search_snippets": [
+      "JLCPCB matte black withdrawn: search summary of an easyeda.com forum thread, years old.",
+      "No PCBWay price for impedance control was found by search either."
+    ],
+    "project": [
+      "hardware/beta/p4/README.md",
+      "docs/custom-pcb/p4-hardware-questions.md (question 5, \"Also to carry into the schematic\")",
+      "docs/decisions/NOTES.md (November 29 and 30)",
+      "docs/prototype/NOTES.md (November 27 and 30)"
+    ]
+  }
+}

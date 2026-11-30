@@ -20,8 +20,8 @@ build_p4_placement_preview.py. Those scripts work in the BACK view (the user's s
 FRONT view (the parts side): x_front = width - x_back, y unchanged, and a rotation is counter-clockwise
 positive as KiCad shows it.
 
-Seeding never overwrites an entry of placement.json that already exists (another tool adds the passives
-there); --reseed recomputes the locked ones only. A part with no placement is parked in a row below the
+Seeding never touches an unlocked entry of placement.json (another tool adds the passives there). Locked entries
+are the mechanically fixed parts and follow the mechanical scripts when those change; --keep-locked stops that. A part with no placement is parked in a row below the
 board and listed, so the board can always be built.
 
 Zones are filled, and the design rules checked, by kicad-cli (pcb drc --refill-zones --save-board): the
@@ -92,7 +92,7 @@ DEFAULT_RULES = {
     'edge_clearance': 0.3, 'hole_clearance': 0.25, 'hole_to_hole': 0.25,
     'diff100_width': 0.2, 'diff100_gap': 0.15,           # about 100 ohm over 0.2 mm of prepreg; the fabricator trims it
     'diff100_to_others': 0.3,                            # other tracks keep this far from a CSI pair
-    'rf50_width': 0.35, 'rf50_clearance': 0.2, 'rf50_to_pour': 0.4,
+    'rf50_width': 0.3, 'rf50_clearance': 0.2, 'rf50_to_pour': 0.4,    # antenna.json's own choice: 0.30 mm track, pour 0.40 mm away
     'zone_clearance': 0.2, 'zone_min_width': 0.2, 'thermal_gap': 0.25, 'thermal_spoke': 0.3,
     'skew_within_pair': 0.25, 'uncoupled_max': 3.0,
 }
@@ -390,7 +390,7 @@ def find_roles(parts, lib):
     roles['module'] = by(lambda p: len(p.get('pins', [])) >= 80 or 'ESP32-P4' in fp_name(p), 'U201', 'module')
     roles['camconn'] = by(lambda p: p.get('block') == 'camera' and p['ref'].startswith('J') and len(p.get('pins', [])) >= 20, 'J301', 'camera connector')
     roles['sd'] = by(lambda p: p.get('block') == 'sd' and p['ref'].startswith('J'), 'J401', 'card socket')
-    roles['pogo'] = by(lambda p: 'pogo' in fp_name(p).lower(), 'J201', 'programming pads')
+    roles['pogo'] = by(lambda p: 'pogo' in fp_name(p).lower(), None, 'programming pads')     # gone since the contacts moved under the logo
     roles['antenna'] = by(lambda p: p['ref'].startswith('AE') or re.search(r'(?i)antenna|_IFA_', fp_name(p)) is not None, None, 'antenna')
     roles['logo'] = by(lambda p: fp_name(p) == logo.NAME, None, 'logo')
 
@@ -718,8 +718,9 @@ def seed_conflicts(parts, lib, seeds):
     return out
 
 
-def update_placement(path, seeds, reseed=False):
-    """Add the seeded parts to placement.json. Existing entries stay as they are; --reseed refreshes locked ones only."""
+def update_placement(path, seeds, keep_locked=False):
+    """Add the seeded parts to placement.json. An unlocked entry is never touched. A locked entry is a position the
+    mechanical design fixes, so it follows the mechanical scripts when they change (--keep-locked leaves it)."""
     path = Path(path)
     current = json.loads(path.read_text()) if path.exists() else {}
     notes, changed = [], False
@@ -733,12 +734,16 @@ def update_placement(path, seeds, reseed=False):
             if not old.get('locked', False):
                 if not same:
                     notes.append(f'{ref}: placement.json has an unlocked entry {old}; the mechanical design gives {entry}. Left as it is.')
-            elif reseed:
+            elif not same and not keep_locked:
                 current[ref] = entry
                 changed = True
                 notes.append(f'{ref}: locked entry refreshed from the mechanical design (was {old})')
             elif not same:
-                notes.append(f'{ref}: placement.json has {old}; the mechanical design now gives {entry}. Left as it is; --reseed refreshes it.')
+                notes.append(f'{ref}: placement.json has {old}; the mechanical design now gives {entry}. Left as it is (--keep-locked).')
+    if 'G1' in current and 'G1' not in seeds and current['G1'].get('locked') and current['G1'].get('side') == 'back':
+        del current['G1']                               # the stand-in logo this script added before a circuit file named the logo
+        changed = True
+        notes.append('G1: removed; the logo is now a part in the circuit files')
     if changed or not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
         lines = [f'  {json.dumps(ref)}: {json.dumps(current[ref])}' for ref in current]
@@ -1109,6 +1114,10 @@ def schematic_nets(sch, tmp):
 def build_board(parts, nets, placement, rules, lib, roles, tmp_pcb, date, sch_nets=None):
     """Everything except the zone fill. Returns (board, report)."""
     sch_nets = sch_nets or {}
+    try:
+        from build_p4_schematic import symbol_path           # the schematic tool's own rule for sheet and symbol ids
+    except Exception:
+        symbol_path = None
     M = mechanical()
     report = dict(unplaced=[], missing_footprints=[], notes=[], openings=[], hidden_refs=[], placed=0, locked=0, pad_problems=[], sch_differs=[])
     board = empty_board(tmp_pcb, rules)
@@ -1149,13 +1158,25 @@ def build_board(parts, nets, placement, rules, lib, roles, tmp_pcb, date, sch_ne
         fp.SetReference(ref)
         fp.SetValue(str(part.get('value', '')))
         # The same fields the schematic's symbols carry (schematic parity compares them): the source goes in Datasheet.
+        # Description, MPN and Manufacturer are always there, empty or not, and the text is cleaned the way the schematic
+        # tool cleans it (one line, no "${").
         for field, key in (('Description', 'description'), ('MPN', 'mpn'), ('Manufacturer', 'manufacturer'), ('Datasheet', 'source'), ('Notes', 'notes')):
-            if part.get(key):
-                fp.SetField(field, str(part[key]))
+            if part.get(key) or field in ('Description', 'MPN', 'Manufacturer'):
+                fp.SetField(field, field_text(part.get(key)))
         for f in fp.GetFields():
             if f.GetName() in ('Description', 'MPN', 'Manufacturer', 'Datasheet', 'Notes'):
                 f.SetVisible(False)
                 f.SetLayer(pcbnew.F_Fab)
+        if symbol_path and part.get('block') != 'mechanical':
+            try:
+                fp.SetPath(pcbnew.KIID_PATH(symbol_path(part['block'], ref)))       # ties the footprint to its schematic symbol
+            except Exception as e:
+                if not report['notes'] or 'symbol path' not in report['notes'][-1]:
+                    report['notes'].append(f'symbol path not set ({e}); parity still matches footprints by reference')
+        if part.get('block') != 'mechanical':
+            # Every part of the circuit files is in KiCad's parts list, as its schematic symbol is, whatever the library
+            # footprint says (KiCad's test-pad footprints exclude themselves, but J101 is the cell that has to be bought).
+            fp.SetExcludedFromBOM(False)
         if part.get('fit', True) is False:
             # Unfitted: do not populate, and out of the position file. It stays in KiCad's own parts list, marked DNP,
             # as the schematic has it (the parts list of tools/build_p4_fab.py puts unfitted footprints in their own section).
@@ -1339,6 +1360,26 @@ def check_logo(fp, lib, entry, report):
             want = (entry['x'] - a[2], entry['y'] + a[1], entry['x'] - a[0], entry['y'] + a[3])       # x mirrored, y as drawn
             assert max(abs(u - v) for u, v in zip(want, b)) < 0.01, f'the logo does not read correctly from the back: a letter is at {b}, not {want}'
         report['notes'].append(f'logo: {len(there)} mask openings on B.Mask, each mirrored left to right about x {entry["x"]} and none turned: it reads from the back')
+    # Its contact pads, against the placement draft's own list (back view), and their nets.
+    if hasattr(draft, 'logo_pads'):
+        said = []
+        for i, (bx, by, function) in enumerate(draft.logo_pads()):
+            pads = [p for p in fp.Pads() if p.GetNumber() == str(i + 1)]
+            assert pads, f'the logo footprint has no pad {i + 1}'
+            for p in pads:
+                px, py = to_mm(p.GetPosition().x) - ORIGIN[0], to_mm(p.GetPosition().y) - ORIGIN[1]
+                assert abs(px - fx(bx)) < 0.01 and abs(py - by) < 0.01, f'logo pad {i + 1} is at front ({px:.3f}, {py:.3f}); the draft has it at ({fx(bx):.3f}, {by:.3f})'
+            nets = sorted({p.GetNetname() or 'no net' for p in pads})
+            said.append(f'{i + 1} {"/".join(nets)} at back-view x {r3(bx)} (front {r3(fx(bx))}), y {r3(by)}')
+        report['notes'].append(f'logo contact pads, each a square and a through pad on one centre, where the draft\'s logo_pads() puts them ({fp.GetReference()}, on {fp.GetLayerName()}): ' + '; '.join(said))
+    for p in fp.Pads():
+        if p.GetNetname() == 'GND':                     # the ground contact merges into the pour: it shows only as its mask opening
+            p.SetLocalZoneConnection(pcbnew.ZONE_CONNECTION_FULL)
+
+
+def field_text(text):
+    """A field's text as tools/build_p4_schematic.py writes it (its clean()): one line, and no "${" or "@{" for KiCad to expand."""
+    return re.sub(r'\s+', ' ', str(text if text is not None else '')).strip().replace('${', '$ {').replace('@{', '@ {')
 
 
 def ref_key(ref):
@@ -1540,9 +1581,10 @@ def kicad_env():
     if not list(home.glob('*/fp-lib-table')):
         scratch = Path(tempfile.gettempdir()) / 'gxb-kicad-config'
         (scratch / '10.0').mkdir(parents=True, exist_ok=True)
-        template = Path('/usr/share/kicad/template/fp-lib-table')
-        if template.exists() and not (scratch / '10.0/fp-lib-table').exists():
-            shutil.copy(template, scratch / '10.0/fp-lib-table')
+        for table in ('fp-lib-table', 'sym-lib-table'):
+            template = Path('/usr/share/kicad/template') / table
+            if template.exists() and not (scratch / '10.0' / table).exists():
+                shutil.copy(template, scratch / '10.0' / table)
         env['KICAD_CONFIG_HOME'] = str(scratch)
     return env
 
@@ -1701,7 +1743,7 @@ def pictures(pcb, folder):
 # Main
 # ---------------------------------------------------------------------------------------------------------
 
-def build(circuit=CIRCUIT, gxb=GXB, out=P4, placement_path=None, rules_path=None, date=None, reseed=False, name=NAME, drc_report=None):
+def build(circuit=CIRCUIT, gxb=GXB, out=P4, placement_path=None, rules_path=None, date=None, keep_locked=False, name=NAME, drc_report=None):
     """Seed, build, fill, check. Returns a dict with everything the summary prints."""
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
@@ -1711,7 +1753,7 @@ def build(circuit=CIRCUIT, gxb=GXB, out=P4, placement_path=None, rules_path=None
     parts, nets, circuit_problems = load_circuit(circuit)
     rules, rule_notes = load_rules(rules_path or out / 'fab-rules.json')
     seeds, why, seed_problems, roles = seed_placement(parts, lib)
-    placement, placement_notes = update_placement(placement_path, seeds, reseed)
+    placement, placement_notes = update_placement(placement_path, seeds, keep_locked)
 
     tmp = Path(tempfile.mkdtemp(prefix='gxb-build-'))
     try:
@@ -1811,7 +1853,7 @@ def main():
     ap.add_argument('--placement', help='placement file (default: <out>/placement.json)')
     ap.add_argument('--fab-rules', help='fabrication rules (default: <out>/fab-rules.json)')
     ap.add_argument('--date', help='date printed on the board (default: today)')
-    ap.add_argument('--reseed', action='store_true', help='recompute locked entries of placement.json from the mechanical design')
+    ap.add_argument('--keep-locked', action='store_true', help='do not refresh locked entries of placement.json when the mechanical design has changed')
     ap.add_argument('--seed-only', action='store_true', help='update placement.json and stop')
     ap.add_argument('--placement-problems', action='store_true', help='print only the placement problems, as JSON')
     ap.add_argument('--no-build', action='store_true', help='with --placement-problems: check the board as it is, do not rebuild')
@@ -1823,13 +1865,13 @@ def main():
         lib = Library(a.gxb)
         parts, _, problems = load_circuit(a.circuit)
         seeds, why, seed_problems, _ = seed_placement(parts, lib)
-        _, notes = update_placement(a.placement or out / 'placement.json', seeds, a.reseed)
+        _, notes = update_placement(a.placement or out / 'placement.json', seeds, a.keep_locked)
         print('\n'.join(why + problems + seed_problems + notes))
         return
     if a.placement_problems and a.no_build:
         print(json.dumps(placement_problems(out / f'{NAME}.kicad_pcb'), indent=1))
         return
-    r = build(a.circuit, a.gxb, out, a.placement, a.fab_rules, a.date, a.reseed, drc_report=a.drc_report)
+    r = build(a.circuit, a.gxb, out, a.placement, a.fab_rules, a.date, a.keep_locked, drc_report=a.drc_report)
     if a.pictures:
         prl = out / f'{NAME}.kicad_prl'
         had_prl = prl.exists()
