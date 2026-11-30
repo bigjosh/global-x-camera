@@ -26,6 +26,13 @@ Where every dimension came from:
   nothing here can calculate by how much, so the copper is TI's, unchanged: the tip can be cut shorter on
   the bench but not made longer.
 - Patch: 15.2 x 5.7 mm, from the placement script, which is imported and checked.
+- Clearance beyond the open tip: TIP_CLEAR, 2.0 mm, added by the verifier on November 30. TI's board ended
+  0.3 mm past the last leg (D3), with nothing beside it. Here the pours would otherwise fill up to the patch's
+  side on every layer, 0.3 mm from the 4.4 mm leg that carries the antenna's highest voltage; a coplanar-gap
+  estimate puts that at 0.1 to 0.2 pF of extra loading, enough to pull the resonance well below the band. The
+  rule area therefore runs 2.0 mm past the patch on that side. 2.0 mm is what the placement leaves: the logo's
+  no-via box on the back starts 2.17 mm from the patch (checked against the placement script). The patch
+  itself, the courtyard and the origin are unchanged.
 
 How it sits. TI's 5.7 mm is 0.3 mm of bare board at the edge (D2), the 0.5 mm top bar, 4.4 mm of arm above the
 ground edge, and 0.5 mm of arm running into the ground (D4). Here the ground edge is the pour's edge along the
@@ -45,8 +52,8 @@ Pads. 1 is the feed (net ANT_FEED): 0.5 x 0.5 mm on the end of the feed arm, jus
 ground: 0.9 x 0.5 mm on the end of the shorting arm, with a via (0.3 mm hole, 0.6 mm pad, all layers) in the
 place of TI's "via to ground". Pads 1 and 2 are joined by the antenna's own copper, so the footprint
 declares them a net tie. Nothing is soldered to it: no paste, no mask opening, no silkscreen, and it is left
-out of the parts list and the position file. The patch is a rule area on all four copper layers: no pour,
-no track, no via.
+out of the parts list and the position file. The patch, with the 2.0 mm beyond the open tip, is a rule area
+on all four copper layers: no pour, no track, no via.
 
 Run:  python3 tools/build_antenna_footprint.py
 """
@@ -84,6 +91,7 @@ TI_GERBER = [
 VIA_DRILL, VIA_PAD = 0.3, 0.6
 BOARD_EDGE_CLEAR = 0.3                        # the patch stops this far from the board edge (placement script)
 COPPER_LAYERS = ('F.Cu', 'In1.Cu', 'In2.Cu', 'B.Cu')
+TIP_CLEAR = 2.0                               # the rule area runs this far past the patch beside the open tip
 
 # Derived, in the footprint's frame (origin at the patch corner, ground edge on y = 0).
 ARM = L6 - D4                                 # 4.4: ground edge to the underside of the top bar
@@ -150,6 +158,13 @@ def patch():
     x, y, w, h = placement.ANTENNA
     assert (round(w, 6), round(h, 6)) == TI_SIZE, 'the placement no longer reserves a 15.2 x 5.7 mm patch'
     assert abs(placement.H - (y + h) - BOARD_EDGE_CLEAR) < 1e-6, 'the patch is no longer 0.3 mm from the board edge'
+    # The rule area's extra TIP_CLEAR lies on the back view's low-x side of the patch. Nothing placed may be in it.
+    import build_logo_footprint as logo
+    taken = [(name, bx, by, bw, bh) for name, bx, by, bw, bh in placement.solid_rects() if name != 'antenna keep-out']
+    taken.append(('logo no-via box', *placement.logo_box(logo.KEEPOUT)))
+    for name, bx, by, bw, bh in taken:
+        clear = bx + bw <= x - TIP_CLEAR + 1e-6 or bx >= x - 1e-6 or by + bh <= y + 1e-6
+        assert clear, f'the {TIP_CLEAR} mm beyond the antenna\'s open tip runs into the {name}'
     return r(placement.W - x - w), r(y), w, h
 
 
@@ -174,7 +189,8 @@ def footprint():
          '\t(descr "Printed 2.4 GHz meandered inverted-F antenna, an exact copy of Texas Instruments AN043 (SWRA117D page 4, '
          f'Figure 3 and Table 1; CC2511 USB dongle). Origin: the corner of the {w:g} x {h:g} mm copper-free patch; ground edge on y = 0, '
          f'board edge at y = {edge:g}. Pad 1 feed, pad 2 ground with a via; the two are joined by the antenna (net tie). '
-         'No copper on any layer in the patch. Draft: not measured; the reference board was 1.0 mm thick.")',
+         f'No copper on any layer in the patch or in the {TIP_CLEAR:g} mm beyond the open tip (x to {r(w + TIP_CLEAR):g}). '
+         'Draft: not measured; the reference board was 1.0 mm thick.")',
          '\t(tags "antenna 2.4GHz inverted-F IFA PCB TI AN043 SWRA117")',
          f'\t(property "Reference" "REF**" (at {r(w / 2)} {r(h + 1.2)} 0) (layer "F.Fab") {font.format(s=1, t=0.15)})',
          f'\t(property "Value" "{NAME}" (at {r(w / 2)} {r(h + 2.7)} 0) (layer "F.Fab") {font.format(s=1, t=0.15)})',
@@ -192,7 +208,8 @@ def footprint():
     o.append(f'\t(fp_text user "board edge" (at {r(w + 1.6)} {r(edge + 0.6)} 0) (layer "Dwgs.User") {font.format(s=0.6, t=0.09)})')
     o.append(f'\t(fp_line (start -1 0) (end {r(w + 3)} 0) {stroke.format(w=0.1)} (layer "Dwgs.User"))')
     o.append(f'\t(fp_text user "ground edge, all layers" (at {r(w - 3.2)} -0.6 0) (layer "Dwgs.User") {font.format(s=0.6, t=0.09)})')
-    o.append(f'\t(fp_text user "no copper on any layer in the patch; keep 2 mm beyond the open tip clear as well" '
+    o.append(f'\t(fp_rect (start {w} 0) (end {r(w + TIP_CLEAR)} {h}) {stroke.format(w=0.1)} (fill no) (layer "Dwgs.User"))')
+    o.append(f'\t(fp_text user "no copper on any layer in the patch or in the {TIP_CLEAR:g} mm beyond the open tip" '
              f'(at {r(w / 2)} {r(h + 4.0)} 0) (layer "Cmts.User") {font.format(s=0.6, t=0.09)})')
     o.append(f'\t(fp_text user "1 feed, 2 ground (via). TI AN043 copper, unchanged; tune at the matching parts" '
              f'(at {r(w / 2)} {r(h + 5.0)} 0) (layer "Cmts.User") {font.format(s=0.6, t=0.09)})')
@@ -203,14 +220,15 @@ def footprint():
                      '(remove_unused_layers no) (zone_connect 2))')
         else:
             o.append(f'\t(pad "{name}" connect rect (at {x} {y}) (size {pw} {ph}) (layers "F.Cu") (zone_connect 2))')
-    # The patch as a rule area on every copper layer.
+    # The patch, and TIP_CLEAR beyond the open tip, as a rule area on every copper layer.
+    kx = r(w + TIP_CLEAR)
     layers = ' '.join(f'"{name}"' for name in COPPER_LAYERS)
-    o.append(f'\t(zone (layers {layers}) (name "antenna patch: no copper") (hatch edge 0.5) (connect_pads (clearance 0)) '
+    o.append(f'\t(zone (layers {layers}) (name "antenna patch and tip clearance: no copper") (hatch edge 0.5) (connect_pads (clearance 0)) '
              '(min_thickness 0.25) '
              '(keepout (tracks not_allowed) (vias not_allowed) (pads allowed) (copperpour not_allowed) (footprints allowed)) '
              '(placement (enabled no) (sheetname "")) '
              '(fill (thermal_gap 0.5) (thermal_bridge_width 0.5) (island_removal_mode 0)) '
-             f'(polygon (pts (xy 0 0) (xy {w} 0) (xy {w} {h}) (xy 0 {h}))))')
+             f'(polygon (pts (xy 0 0) (xy {kx} 0) (xy {kx} {h}) (xy 0 {h}))))')
     o.append('\t(embedded_fonts no)')
     o.append(')')
     return '\n'.join(o) + '\n'
@@ -276,6 +294,7 @@ def main():
           '; KiCad\'s stock footprint is not installed, so that check was skipped'))
     print(f'origin: the patch\'s top-left corner in the front view, board ({px:.2f}, {py:.2f}), rotation 0')
     print(f'patch: x {px:.2f} to {px + w:.2f}, y {py:.2f} to {py + h:.2f}; ground edge y {py:.2f}; board edge y {py + h + BOARD_EDGE_CLEAR:.2f}')
+    print(f'rule area (no pour, track or via, four layers): x {px:.2f} to {px + w + TIP_CLEAR:.2f}, y {py:.2f} to {py + h:.2f}')
     for name, kind, x, y, pw, ph in pads():
         what = f'via, {VIA_DRILL} mm hole' if kind == 'via' else 'copper only'
         print(f'pad {name} ({what}): footprint ({x:.2f}, {y:.2f}), board ({px + x:.2f}, {py + y:.2f}), {pw:g} x {ph:g}')

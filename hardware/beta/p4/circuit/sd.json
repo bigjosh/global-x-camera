@@ -180,7 +180,7 @@
         }
       ],
       "near": "U401.4",
-      "source": "datasheets/power/TI_TPS22918_datasheet.pdf p.14 (Table 2: 470 pF gives 850 us rise at 3.3 V; Table 3: 16 V rating or more); docs/custom-pcb/p4-hardware-questions.md parts table (CT 470 pF)",
+      "source": "datasheets/power/TI_TPS22918_datasheet.pdf p.14 (Table 2: 470 pF gives 850 us rise at 3.3 V) and p.15 (Table 3: 16 V rating or more); docs/custom-pcb/p4-hardware-questions.md parts table (CT 470 pF)",
       "notes": "With 10.1 uF on VSD the inrush is about 30 mA (p.19 equation 9)."
     },
     {
@@ -955,6 +955,8 @@
     "Series resistors: 22 ohm fitted on all six lines, the document's example value. 33 ohm fits the same footprints.",
     "Pull-ups, the unfitted CLK pull-up and the test pads are on the socket side of the series resistors.",
     "A 1 uF input capacitor (C401) is added at the card switch because TI's operating conditions ask for it; the hardware document does not list it for this place.",
+    "TI asks for more capacitance at the switch input than at its output (TPS22918 datasheet p.17, 9.2.2.2). C401 alone is 1 uF against 10.1 uF on VSD; the 3V3 rail's own capacitors (two 22 uF at the regulator, in power.json) are counted as the rest. U401 must be fed from the 3V3 pour, not a long thin track. If 3V3 falls first at power-off, VSD drains back into it through the switch's body diode; that is harmless here.",
+    "Second check, November 30, by an independent reader: every land, the pin order and the four rule areas of the socket footprint were laid over sheet 2 of the Molex drawing and agree; the pin order was also checked against the handedness of KiCad's footprints for three other microSD sockets (Molex 104031-0811, Hirose DM3AT and DM3D). U401 and U402 were read pad by pad against TI's pin tables. One page number in C402's source was corrected; nothing in the circuit changed.",
     "ESD array: TPD6E05U06RVZR is my choice. Its six NC pads are wired to the facing line for straight-through routing.",
     "The module's reference is taken to be U201 in the \"near\" of R407 to R412.",
     "Test pads have fit false because nothing is placed on them.",

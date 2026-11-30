@@ -87,7 +87,7 @@ DEFAULT_RULES = {
     },
     'clearance_min': 0.127, 'track_min': 0.127,          # the floor, only where a part's pads force it
     'clearance': 0.15, 'signal_track': 0.2,              # what signals use
-    'power_track': 0.4, 'power_clearance': 0.2,
+    'power_track': 0.4, 'power_clearance': 0.15,         # wider, not further apart: 0.35 mm pitch pads carry supplies too
     'via_diameter': 0.6, 'via_drill': 0.3, 'via_min_diameter': 0.5, 'drill_min': 0.3, 'annular_min': 0.13,
     'edge_clearance': 0.3, 'hole_clearance': 0.25, 'hole_to_hole': 0.25,
     'diff100_width': 0.2, 'diff100_gap': 0.15,           # about 100 ohm over 0.2 mm of prepreg; the fabricator trims it
@@ -190,11 +190,11 @@ def mechanical():
         module=(fx(draft.MOD_CENTRE[0]), draft.MOD_CENTRE[1]),
         module_pads={str(k): (fx(draft.pad_back(k)[0]), draft.pad_back(k)[1]) for k in range(1, 89)},
         rf_pad=(fx(draft.pad_back(draft.PADS['RF'][0])[0]), draft.pad_back(draft.PADS['RF'][0])[1]),
-        camconn=front_rect(part['camconn']),
-        sd=front_rect(part['sd']),
-        pogo=front_rect(part['pogo']),
-        cell_plus=front_rect(part['bat+']),
-        cell_minus=front_rect(part['bat-']),
+        camconn=front_rect(part['camconn']) if 'camconn' in part else None,       # a block the draft drops is simply not seeded
+        sd=front_rect(part['sd']) if 'sd' in part else None,
+        pogo=front_rect(part['pogo']) if 'pogo' in part else None,
+        cell_plus=front_rect(part['bat+']) if 'bat+' in part else None,
+        cell_minus=front_rect(part['bat-']) if 'bat-' in part else None,
         antenna=front_rect(draft.ANTENNA),
         cell=front_rect(cell),
         housing=(0.0, 0.0, draft.RIGHT_KEEPOUT, H),          # the back view's right edge is the front view's left edge
@@ -484,8 +484,9 @@ def seed_placement(parts, lib):
     # Cell pads, programming pads: centred on the draft's blocks.
     for role, label, key in (('cell_plus', 'cell + pad', 'cell_plus'), ('cell_minus', 'cell - pad', 'cell_minus'), ('pogo', 'programming pads', 'pogo')):
         ref, shape = roles.get(role), shape_of(roles.get(role))
-        if not shape:
-            problems.append(f'{label}: not in the circuit files yet or footprint not found; not seeded')
+        if not shape or M[key] is None or ref == roles.get('logo'):
+            problems.append(f'{label}: ' + ('the placement draft has no block for it' if M[key] is None else
+                                           'not in the circuit files (or not as a part of its own), or footprint not found') + '; not seeded')
             continue
         r = M[key]
         box = shape['pad_box'] if role != 'pogo' else (shape['court'] or shape['extent'])
@@ -534,8 +535,8 @@ def seed_sd(parts, lib, roles, M, put, problems):
     """Card socket: on the draft's block, its mouth flush with the board edge so the card goes in from outside."""
     ref = roles.get('sd')
     shape = lib.shape(parts[ref]['footprint']) if ref in parts else None
-    if not shape:
-        problems.append('card socket: not in the circuit files yet or footprint not found; not seeded')
+    if not shape or M['sd'] is None:
+        problems.append('card socket: not in the circuit files yet, footprint not found, or no block in the placement draft; not seeded')
         return
     r = M['sd']                                               # front view: on the right edge
     body = shape['body'] or shape['court'] or shape['extent']
@@ -567,8 +568,8 @@ def seed_camera(parts, lib, roles, M, put, problems):
     """Camera connector: on the draft's block, long side across the flex, the even row toward the lens."""
     ref = roles.get('camconn')
     shape = lib.shape(parts[ref]['footprint']) if ref in parts else None
-    if not shape:
-        problems.append('camera connector: not in the circuit files yet or footprint not found; not seeded')
+    if not shape or M['camconn'] is None:
+        problems.append('camera connector: not in the circuit files yet, footprint not found, or no block in the placement draft; not seeded')
         return
     r = M['camconn']
     body = shape['body'] or shape['pad_box']
@@ -1046,6 +1047,7 @@ def settings(board, rules, nets):
     ds.m_CopperEdgeClearance = mm(rules['edge_clearance'])
     ds.m_HoleClearance = mm(rules['hole_clearance'])
     ds.m_HoleToHoleMin = mm(rules['hole_to_hole'])
+    ds.m_MinResolvedSpokes = 1                   # a castellated pad between its neighbours and the bare patch under the module has room for one spoke
     ds.m_SolderMaskMinWidth = 0                  # must stay 0: a minimum web would reshape the logo's mask openings
     ds.m_SolderMaskExpansion = 0
     ds.m_TentViasFront = True                    # ordinary covered vias (hardware document, question 5)
@@ -1077,10 +1079,38 @@ def settings(board, rules, nets):
     return classes
 
 
-def build_board(parts, nets, placement, rules, lib, roles, tmp_pcb, date):
+def schematic_nets(sch, tmp):
+    """{(reference, pad): net name} from the schematic, by kicad-cli's netlist export; {} if there is no schematic.
+
+    The board needs it for one thing the circuit files do not hold: the names KiCad gives the nets of unconnected
+    pins ("unconnected-(U102-MR-Pad4)"). A pad without that name counts against schematic parity."""
+    sch = Path(sch)
+    if not sch.exists():
+        return {}
+    prl = sch.with_suffix('.kicad_prl')
+    had_prl = prl.exists()
+    out = Path(tmp) / 'schematic.net'
+    r = run(['kicad-cli', 'sch', 'export', 'netlist', '--format', 'kicadsexpr', '-o', out, sch])
+    if not had_prl and prl.exists():
+        prl.unlink()
+    if r.returncode != 0 or not out.exists():
+        return {}
+    text = out.read_text()
+    text = text[text.find('(nets'):]
+    found = {}
+    heads = list(re.finditer(r'\(net\s*\(code "[^"]*"\)\s*\(name "((?:[^"\\]|\\.)*)"\)', text))
+    for i, m in enumerate(heads):
+        body = text[m.end():heads[i + 1].start() if i + 1 < len(heads) else len(text)]
+        for node in re.finditer(r'\(node\s*\(ref "([^"]+)"\)\s*\(pin "([^"]+)"\)', body):
+            found[(node.group(1), node.group(2))] = m.group(1).replace('\\"', '"')
+    return found
+
+
+def build_board(parts, nets, placement, rules, lib, roles, tmp_pcb, date, sch_nets=None):
     """Everything except the zone fill. Returns (board, report)."""
+    sch_nets = sch_nets or {}
     M = mechanical()
-    report = dict(unplaced=[], missing_footprints=[], notes=[], openings=[], hidden_refs=[], placed=0, locked=0, pad_problems=[])
+    report = dict(unplaced=[], missing_footprints=[], notes=[], openings=[], hidden_refs=[], placed=0, locked=0, pad_problems=[], sch_differs=[])
     board = empty_board(tmp_pcb, rules)
     B = Builder(board, rules)
     settings(board, rules, nets)
@@ -1118,28 +1148,46 @@ def build_board(parts, nets, placement, rules, lib, roles, tmp_pcb, date):
             continue
         fp.SetReference(ref)
         fp.SetValue(str(part.get('value', '')))
-        for field, key in (('Description', 'description'), ('MPN', 'mpn'), ('Manufacturer', 'manufacturer')):
+        # The same fields the schematic's symbols carry (schematic parity compares them): the source goes in Datasheet.
+        for field, key in (('Description', 'description'), ('MPN', 'mpn'), ('Manufacturer', 'manufacturer'), ('Datasheet', 'source'), ('Notes', 'notes')):
             if part.get(key):
                 fp.SetField(field, str(part[key]))
         for f in fp.GetFields():
-            if f.GetName() in ('Description', 'MPN', 'Manufacturer'):
+            if f.GetName() in ('Description', 'MPN', 'Manufacturer', 'Datasheet', 'Notes'):
                 f.SetVisible(False)
                 f.SetLayer(pcbnew.F_Fab)
         if part.get('fit', True) is False:
+            # Unfitted: do not populate, and out of the position file. It stays in KiCad's own parts list, marked DNP,
+            # as the schematic has it (the parts list of tools/build_p4_fab.py puts unfitted footprints in their own section).
             fp.SetDNP(True)
-            fp.SetExcludedFromBOM(True)
             fp.SetExcludedFromPosFiles(True)
         pins = pin_nets(part)
         seen = set()
+        if part.get('block') == 'mechanical' and any(p.GetNumber() for p in fp.Pads()):
+            report['pad_problems'].append(f'{ref}: the logo footprint has contact pads {sorted({p.GetNumber() for p in fp.Pads() if p.GetNumber()})} '
+                                          'but no circuit file describes the logo, so they have no nets')
+            pins = {p.GetNumber(): None for p in fp.Pads()}
         for pad in fp.Pads():
             name = pad.GetNumber()
             if name == '':
                 continue
             seen.add(name)
             if name not in pins:
-                report['pad_problems'].append(f'{ref}: footprint pad {name} is not in the pin list')
+                msg = f'{ref}: footprint pad {name} is not in the pin list'
+                if msg not in report['pad_problems']:
+                    report['pad_problems'].append(msg)
             elif pins[name]:
                 pad.SetNet(net_items[pins[name]])
+                if sch_nets and sch_nets.get((ref, name), pins[name]) != pins[name]:
+                    report['sch_differs'].append(f'{ref}.{name}: circuit file {pins[name]}, schematic {sch_nets[(ref, name)]}')
+            elif sch_nets.get((ref, name), '').startswith('unconnected-'):
+                nc = sch_nets[(ref, name)]                 # the schematic's name for this unconnected pin's net
+                if nc not in net_items:
+                    net_items[nc] = pcbnew.NETINFO_ITEM(board, nc)
+                    board.Add(net_items[nc])
+                pad.SetNet(net_items[nc])
+            elif sch_nets and (ref, name) in sch_nets:
+                report['sch_differs'].append(f'{ref}.{name}: no net in the circuit file, schematic {sch_nets[(ref, name)]}')
         for name in sorted(set(pins) - seen):
             report['pad_problems'].append(f'{ref}: the pin list names pad {name}, which the footprint does not have')
         entry = placement.get(ref)
@@ -1148,10 +1196,17 @@ def build_board(parts, nets, placement, rules, lib, roles, tmp_pcb, date):
             parked.append(fp)
             continue
         pos = P(float(entry['x']), float(entry['y']))
+        rot = float(entry.get('rot', 0))
         fp.SetPosition(pos)
         if entry.get('side') == 'back':
+            # KiCad flips a footprint top-to-bottom and, for a left-to-right flip, turns it half a turn as well: after
+            # this call its orientation reads 180, and that is the footprint not turned. Setting the orientation to 0
+            # here would stand it on its head. "rot" for a part on the back is a further turn, seen from the front.
             fp.Flip(pos, pcbnew.FLIP_DIRECTION_LEFT_RIGHT)
-        fp.SetOrientationDegrees(float(entry.get('rot', 0)))
+            if rot:
+                fp.Rotate(pos, pcbnew.EDA_ANGLE(rot, pcbnew.DEGREES_T))
+        else:
+            fp.SetOrientationDegrees(rot)
         fp.SetLocked(bool(entry.get('locked', False)))
         placed[ref] = fp
         report['placed'] += 1
@@ -1205,16 +1260,40 @@ def build_board(parts, nets, placement, rules, lib, roles, tmp_pcb, date):
     # parts), module (no front copper under the module).
     a = M['antenna']
     B.zone('antenna', (a[0], a[1], a[2], H), CU_LAYERS, keepout=('pour', 'tracks', 'vias'))
-    ant = placed.get(roles.get('antenna'))
+    ant, tip_box = placed.get(roles.get('antenna')), None
     if ant is not None:
-        tip = ANTENNA_TIP_CLEAR.get(ant.GetFPID().GetLibItemName().wx_str() if hasattr(ant.GetFPID().GetLibItemName(), 'wx_str') else str(ant.GetFPID().GetLibItemName()))
+        tip = ANTENNA_TIP_CLEAR.get(ant.GetFPIDAsString().partition(':')[2])
         if tip:
             feed = next((p for p in ant.Pads() if p.GetNumber() == '1'), None)
             fxp = to_mm(feed.GetPosition().x) - ORIGIN[0] if feed else a[0]
-            box = (a[2], a[1], a[2] + tip, H) if abs(fxp - a[0]) < abs(fxp - a[2]) else (a[0] - tip, a[1], a[0], H)
+            box = tip_box = (a[2], a[1], a[2] + tip, H) if abs(fxp - a[0]) < abs(fxp - a[2]) else (a[0] - tip, a[1], a[0], H)
             B.zone('antenna_tip', box, CU_LAYERS, keepout=('pour', 'tracks', 'vias'))
             report['notes'].append(f'antenna: {tip:g} mm beyond the open tip kept free of copper as well (the footprint\'s note), front x {r3(box[0])} to {r3(box[2])}')
     k = M['logo_keepout']
+    lg = placed.get(logo_ref)
+    if lg is not None:                              # the footprint draws its keep-out as its courtyard; take whichever reaches further
+        lg.BuildCourtyardCaches()
+        court = lg.GetCourtyard(pcbnew.B_CrtYd if lg.IsFlipped() else pcbnew.F_CrtYd)
+        if court.OutlineCount():
+            cb = court.BBox()
+            cbox = (to_mm(cb.GetLeft()) - ORIGIN[0], to_mm(cb.GetTop()) - ORIGIN[1], to_mm(cb.GetRight()) - ORIGIN[0], to_mm(cb.GetBottom()) - ORIGIN[1])
+            if max(abs(u - v) for u, v in zip(cbox, k)) > 0.02:
+                report['notes'].append(f'logo keep-out: the placement draft\'s box is front x {r3(k[0])} to {r3(k[2])}, y {r3(k[1])} to {r3(k[3])}; the logo footprint\'s own '
+                                       f'box (its courtyard) is x {r3(cbox[0])} to {r3(cbox[2])}, y {r3(cbox[1])} to {r3(cbox[3])}. The rule areas cover both.')
+            k = union([k, cbox])
+    # How the antenna, the cell pads and the logo sit against each other, in numbers.
+    keep = [('antenna patch', (a[0], a[1], a[2], H))] + ([('antenna tip clearance', tip_box)] if tip_box else [])
+    for name, box in keep:
+        d = gap(box, k)
+        report['notes'].append(f'{name} to the logo keep-out (front x {r3(k[0])} to {r3(k[2])}, y {r3(k[1])} to {r3(k[3])}): '
+                               + (f'{d:.2f} mm apart' if d >= 0 else f'OVERLAP by {-d:.2f} mm: the back pour is cut inside the logo\'s box'))
+        for role in ('cell_plus', 'cell_minus'):
+            fp = placed.get(roles.get(role))
+            if fp is not None:
+                d = min(gap(box, box_of(pad, *ORIGIN)) for pad in fp.Pads())
+                report['notes'].append(f'{name} to {fp.GetReference()} ({role.replace("_", " ")} pad): '
+                                       + (f'{d:.2f} mm apart' if d >= 0 else f'OVERLAP by {-d:.2f} mm: the pad is inside the copper-free area'))
+    report['notes'].append(f'antenna patch to the cell\'s outline: {a[0] - M["cell"][2]:.2f} mm')
     B.zone('logo', k, CU_LAYERS, keepout=('vias',))
     B.zone('logo_back', k, [pcbnew.B_Cu], keepout=('tracks',))
     # The housing-radius strip: no parts. The draft excuses the exposure dial, so the strip starts below its courtyard.
@@ -1240,9 +1319,26 @@ def build_board(parts, nets, placement, rules, lib, roles, tmp_pcb, date):
         report['notes'].append(f'under the module: front copper kept out of a {2 * half:g} mm square (the pads\' inner ends are {2 * inner:g} mm apart); '
                                'vias are allowed there and every via on the board is tented')
 
+    check_logo(placed.get(logo_ref), lib, placement.get(logo_ref), report)
     silkscreen(board, B, placed, parked, M, report, date)
     dimensions(B, M, placed, roles)
     return board, report
+
+
+def check_logo(fp, lib, entry, report):
+    """The logo must read from the back: every letter mirrored left to right about the logo's centre, none upside down."""
+    if fp is None:
+        report['notes'].append('the logo has no placement: it is parked, not on the back')
+        return
+    plain = lib.load(fp.GetFPIDAsString())
+    local = [box_of(g) for g in plain.GraphicalItems() if g.GetClass() == 'PCB_SHAPE' and g.GetLayer() == pcbnew.F_Mask]
+    there = [box_of(g, *ORIGIN) for g in fp.GraphicalItems() if g.GetClass() == 'PCB_SHAPE' and g.GetLayer() == pcbnew.B_Mask]
+    assert fp.IsFlipped() and local and len(local) == len(there), 'the logo is not on the back mask layer'
+    if float(entry.get('rot', 0)) % 360 == 0:
+        for a, b in zip(local, there):
+            want = (entry['x'] - a[2], entry['y'] + a[1], entry['x'] - a[0], entry['y'] + a[3])       # x mirrored, y as drawn
+            assert max(abs(u - v) for u, v in zip(want, b)) < 0.01, f'the logo does not read correctly from the back: a letter is at {b}, not {want}'
+        report['notes'].append(f'logo: {len(there)} mask openings on B.Mask, each mirrored left to right about x {entry["x"]} and none turned: it reads from the back')
 
 
 def ref_key(ref):
@@ -1264,6 +1360,7 @@ def silkscreen(board, B, placed, parked, M, report, date):
             cbox = (to_mm(cb.GetLeft()) - ORIGIN[0], to_mm(cb.GetTop()) - ORIGIN[1], to_mm(cb.GetRight()) - ORIGIN[0], to_mm(cb.GetBottom()) - ORIGIN[1])
         pads = [grow(box_of(p, *ORIGIN), 0.15) for p in fp.Pads()]
         if fp.IsFlipped():
+            obstacles += [(ref, grow(box_of(p, *ORIGIN), 0.15)) for p in fp.Pads() if p.GetDrillSizeX() > 0]      # they come through to the front
             continue
         own[ref] = (cbox or union(pads), pads)
         obstacles += [(ref, b) for b in pads]
@@ -1293,6 +1390,8 @@ def silkscreen(board, B, placed, parked, M, report, date):
         cx, cy = (c[0] + c[2]) / 2, (c[1] + c[3]) / 2
         options = [(cx, c[1] - h / 2 - 0.1, 0), (cx, c[3] + h / 2 + 0.1, 0), (c[2] + w / 2 + 0.1, cy, 0), (c[0] - w / 2 - 0.1, cy, 0),
                    (c[2] + h / 2 + 0.1, cy, 90), (c[0] - h / 2 - 0.1, cy, 90)]
+        if not any(p.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH for p in fp.Pads()):
+            options.append((cx, cy, 0))                 # under the part's own body, if nothing turns or shines there
         for x, y, angle in options:
             box = (x - w / 2, y - h / 2, x + w / 2, y + h / 2) if angle == 0 else (x - h / 2, y - w / 2, x + h / 2, y + w / 2)
             if free(box, ref):
@@ -1617,7 +1716,8 @@ def build(circuit=CIRCUIT, gxb=GXB, out=P4, placement_path=None, rules_path=None
     tmp = Path(tempfile.mkdtemp(prefix='gxb-build-'))
     try:
         tmp_pcb = tmp / f'{name}.kicad_pcb'
-        board, report = build_board(parts, nets, placement, rules, lib, roles, tmp_pcb, date)
+        sch_nets = schematic_nets(out / f'{name}.kicad_sch', tmp)
+        board, report = build_board(parts, nets, placement, rules, lib, roles, tmp_pcb, date, sch_nets)
         assert not any(item.GetLayer() == pcbnew.B_SilkS for item in board.GetDrawings()), 'something is on the back silkscreen'
         pcbnew.SaveBoard(str(tmp_pcb), board)
         (tmp / f'{name}.kicad_dru').write_text(custom_rules(rules, roles))
@@ -1671,7 +1771,8 @@ def print_summary(r, out=sys.stdout):
       f'{len(rep["unplaced"])} parked below the board, {len(rep["missing_footprints"])} without a footprint file')
     for title, items in (('circuit files', r['circuit_problems']), ('fabrication rules', r['rule_notes']), ('seeded from the mechanical design', r['why']),
                          ('seeding problems', r['seed_problems']), ('placement.json', r['placement_notes']), ('openings', rep['openings']),
-                         ('notes', rep['notes']), ('footprint files missing', rep['missing_footprints']), ('pads and pin lists disagree', rep['pad_problems'])):
+                         ('notes', rep['notes']), ('footprint files missing', rep['missing_footprints']), ('pads and pin lists disagree', rep['pad_problems']),
+                         ('schematic and circuit files disagree on a pad\'s net', rep['sch_differs'])):
         if items:
             p(f'\n{title}:')
             for item in items:
@@ -1730,7 +1831,11 @@ def main():
         return
     r = build(a.circuit, a.gxb, out, a.placement, a.fab_rules, a.date, a.reseed, drc_report=a.drc_report)
     if a.pictures:
+        prl = out / f'{NAME}.kicad_prl'
+        had_prl = prl.exists()
         made = pictures(r['pcb'], a.pictures)
+        if not had_prl and prl.exists():
+            prl.unlink()
         log('pictures: ' + ', '.join(str(m) for m in made))
     if a.placement_problems:
         print_summary(r, sys.stderr)
