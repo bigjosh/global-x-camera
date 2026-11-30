@@ -1,0 +1,228 @@
+{
+  "block": "sensors",
+  "parts": [
+    {
+      "ref": "U601",
+      "value": "RV-3032-C7",
+      "mpn": "RV-3032-C7-32.768KHZ-2.5PPM-TA-QC",
+      "manufacturer": "Micro Crystal",
+      "description": "Real-time clock with built-in crystal, I2C address 0x51",
+      "footprint": "Package_SON:MicroCrystal_C7_SON-8_1.5x3.2mm_P0.9mm",
+      "fit": true,
+      "pins": [
+        {"pad": "1", "name": "VBACKUP", "net": "RTC_VBAT", "type": "passive"},
+        {"pad": "2", "name": "SDA", "net": "I2C_SDA", "type": "bidirectional"},
+        {"pad": "3", "name": "INT", "net": null, "type": "no_connect"},
+        {"pad": "4", "name": "EVI", "net": "RTC_EVI", "type": "input"},
+        {"pad": "5", "name": "VSS", "net": "GND", "type": "power_in"},
+        {"pad": "6", "name": "VDD", "net": "3V3", "type": "power_in"},
+        {"pad": "7", "name": "CLKOUT", "net": null, "type": "no_connect"},
+        {"pad": "8", "name": "SCL", "net": "I2C_SCL", "type": "input"}
+      ],
+      "near": null,
+      "source": "datasheets/sensors_timing/RV-3032-C7_datasheet_mirror_copy.pdf p.2 (pin connections, top view) and p.1 (recommended solder pad); RV-3032-C7_application_manual_mirror_copy.pdf p.10 (pin description), p.124 (bus address), p.141 (primary-cell circuit), p.145 (package and solder pad). Micro Crystal's own copies were fetched from microcrystal.com on November 30: the manual (Rev 1.3, May 2023) is word for word the stored mirror copy; the datasheet (v1.4, 11.2022) has the same pin table and solder pad.",
+      "notes": "Pin 3 INT is an open-drain output and nothing uses it: left open, as on the frozen design. Pin 7 CLKOUT is a push-pull output: the manual says leave it open, never tie it to a supply or ground (p.10). It puts out 32.768 kHz from delivery until firmware writes EEPROM C0h = 60h once (clock output off, level switchover, trickle charger off); with nothing on the pad it drives no load meanwhile. Pin 4 EVI must not float and must not go to the backup pin (p.10): 10 k to ground. Pin 1 is a supply input fed through R601; its type is given as passive so the rule check does not ask for a source on RTC_VBAT. Footprint: KiCad's C7 footprint, pad numbers match the datasheet's top view (1 to 4 along one long side, 5 to 8 back along the other). Its pads are 0.95 x 0.65 mm at 1.30 mm row spacing; the maker's land is 0.8 x 0.5 mm at 1.20 mm. KiCad's pad covers the maker's land and the package terminal fully, with 0.125 mm more toe outside the body; gap between neighbouring pads 0.25 mm, between rows 0.35 mm. Kept for the hand build. Layout: thermal relief on pads 5 and 6 where they join a pour (manual p.145). Rework with hot air at 270 C at most; no ultrasonic cleaning (frozen parts list). Placement draft: lower left of the back view, beside the orientation sensor."
+    },
+    {
+      "ref": "C601",
+      "value": "100n",
+      "mpn": "GRM155R71C104KA88D",
+      "manufacturer": "Murata",
+      "description": "RTC supply decoupling, 100 nF 16 V X7R 0402",
+      "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {"pad": "1", "name": "1", "net": "3V3", "type": "passive"},
+        {"pad": "2", "name": "2", "net": "GND", "type": "passive"}
+      ],
+      "near": "U601.6",
+      "source": "RV-3032-C7 application manual p.141 note 2 (100 nF close to the supply pin); part number from docs/custom-pcb/beta-parts-list.md (100 nF line)",
+      "notes": "Pads 5 (VSS) and 6 (VDD) are neighbours: the capacitor sits across them."
+    },
+    {
+      "ref": "C602",
+      "value": "1u",
+      "mpn": "GRM155R61E105KA12D",
+      "manufacturer": "Murata",
+      "description": "RTC backup pin capacitor, 1 uF 25 V X5R 0402",
+      "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {"pad": "1", "name": "1", "net": "RTC_VBAT", "type": "passive"},
+        {"pad": "2", "name": "2", "net": "GND", "type": "passive"}
+      ],
+      "near": "U601.1",
+      "source": "docs/custom-pcb/p4-hardware-questions.md (Also to carry into the schematic: RTC); docs/custom-pcb/beta-parts-list.md (RTC support parts; 1 uF line)",
+      "notes": "The maker's circuit shows 100 nF here (manual p.141); the project fits 1 uF so the clock rides through a brief loss of cell contact. Sits at the pin, between R601 and pad 1."
+    },
+    {
+      "ref": "R601",
+      "value": "1k",
+      "mpn": "RC0402FR-071KL",
+      "manufacturer": "Yageo",
+      "description": "RTC backup pin series resistor from the raw cell, 1 k 1% 0402",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {"pad": "1", "name": "1", "net": "VCELL", "type": "passive"},
+        {"pad": "2", "name": "2", "net": "RTC_VBAT", "type": "passive"}
+      ],
+      "near": "U601.1",
+      "source": "RV-3032-C7 application manual p.141 note 1 (100 to 1000 ohm protection resistor); docs/custom-pcb/beta-parts-list.md (RTC backup-pin series resistor)",
+      "notes": "The only thing this block puts on the raw cell. It carries about 0.2 uA, and at most 4.2 mA into a short. If the placement can, put it at the cell end of the VCELL track instead: the long track is then current-limited too. A 0.15 to 0.2 mm track is enough for this branch."
+    },
+    {
+      "ref": "R602",
+      "value": "10k",
+      "mpn": "RC0402FR-0710KL",
+      "manufacturer": "Yageo",
+      "description": "RTC event input pull-down, 10 k 1% 0402",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {"pad": "1", "name": "1", "net": "RTC_EVI", "type": "passive"},
+        {"pad": "2", "name": "2", "net": "GND", "type": "passive"}
+      ],
+      "near": "U601.4",
+      "source": "RV-3032-C7 application manual p.10 (EVI must not float) and p.141 note 6 (10 k to VSS); docs/custom-pcb/beta-parts-list.md (RTC support parts)",
+      "notes": "Pads 4 (EVI) and 5 (VSS) face each other at one end of the package. Firmware clears or ignores the EVF flag, which sets at every power-on with EVI low (frozen parts list)."
+    },
+    {
+      "ref": "R603",
+      "value": "4k7",
+      "mpn": "RC0402FR-074K7L",
+      "manufacturer": "Yageo",
+      "description": "I2C clock pull-up to 3.3 V, 4.7 k 1% 0402",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {"pad": "1", "name": "1", "net": "3V3", "type": "passive"},
+        {"pad": "2", "name": "2", "net": "I2C_SCL", "type": "passive"}
+      ],
+      "near": "U602.1",
+      "source": "docs/custom-pcb/p4-hardware-questions.md (pin table: GPIO32, pad 59, 4.7 k to 3.3 V); part number from docs/custom-pcb/beta-parts-list.md",
+      "notes": "About 200 ns rise on 50 pF, inside the 300 ns of a 400 kHz bus; 0.7 mA when a part pulls low. ST's own figure shows 10 k (LIS2DW12 datasheet p.19); the project's 4.7 k is kept."
+    },
+    {
+      "ref": "R604",
+      "value": "4k7",
+      "mpn": "RC0402FR-074K7L",
+      "manufacturer": "Yageo",
+      "description": "I2C data pull-up to 3.3 V, 4.7 k 1% 0402",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {"pad": "1", "name": "1", "net": "3V3", "type": "passive"},
+        {"pad": "2", "name": "2", "net": "I2C_SDA", "type": "passive"}
+      ],
+      "near": "U602.4",
+      "source": "docs/custom-pcb/p4-hardware-questions.md (pin table: GPIO33, pad 60, 4.7 k to 3.3 V); part number from docs/custom-pcb/beta-parts-list.md",
+      "notes": "As R603."
+    },
+    {
+      "ref": "U602",
+      "value": "LIS2DW12",
+      "mpn": "LIS2DW12TR",
+      "manufacturer": "STMicroelectronics",
+      "description": "3-axis accelerometer for orientation, I2C address 0x19",
+      "footprint": "Package_LGA:LGA-12_2x2mm_P0.5mm",
+      "fit": true,
+      "pins": [
+        {"pad": "1", "name": "SCL/SPC", "net": "I2C_SCL", "type": "input"},
+        {"pad": "2", "name": "CS", "net": "3V3", "type": "input"},
+        {"pad": "3", "name": "SDO/SA0", "net": "3V3", "type": "input"},
+        {"pad": "4", "name": "SDA/SDI/SDO", "net": "I2C_SDA", "type": "bidirectional"},
+        {"pad": "5", "name": "NC", "net": "GND", "type": "passive"},
+        {"pad": "6", "name": "GND", "net": "GND", "type": "power_in"},
+        {"pad": "7", "name": "RES", "net": "GND", "type": "passive"},
+        {"pad": "8", "name": "GND", "net": "GND", "type": "power_in"},
+        {"pad": "9", "name": "VDD", "net": "3V3", "type": "power_in"},
+        {"pad": "10", "name": "VDD_IO", "net": "3V3", "type": "power_in"},
+        {"pad": "11", "name": "INT2", "net": null, "type": "no_connect"},
+        {"pad": "12", "name": "INT1", "net": "IMU_INT1", "type": "output"}
+      ],
+      "near": "U601.6",
+      "source": "datasheets/sensors_timing/LIS2DW12_datasheet.pdf (DS11811 Rev 9) p.4 (Table 1 and Figure 2, pin description), p.7 (Table 4, supply range), p.19 (Figure 6, connections seen from the top), p.20 (Table 12, pin status), p.28 (bus address), p.56 (Figure 18, package lands); LIS2DW12_AN5038_application_note.pdf p.2 and p.5",
+      "notes": "Supply: 1.62 to 3.6 V on VDD, VDD_IO from 1.62 V to VDD + 0.1 V (p.7); absolute maximum 4.8 V (p.12). 3.3 V is inside the range with 0.3 V to spare; both pins are on the same rail, so VDD is never below VDD_IO (AN5038 p.5). CS tied to VDD_IO selects I2C (p.19). SA0 tied to VDD_IO gives address 0011001b = 0x19 (p.28); its internal pull-up cannot be switched off, so grounding it would waste current (AN5038 p.2). Pin 5 is not connected inside and may go to ground (p.4): tied to ground with its neighbour pin 6. Pin 7 RES to ground (p.4). INT1 and INT2 are push-pull outputs held low after power-up (p.20): INT2 is left open, INT1 goes straight to the module with no part, as the pin table says. Footprint: pad numbers match Figure 6 (1 to 4 down one side, 5 and 6, 7 to 10 up the other side, 11 and 12). Package lands are 0.275 x 0.25 mm at 0.5 mm pitch, centres 0.7625 mm from the middle (p.56); KiCad's pads are 0.375 x 0.35 mm on the same centres, that is the land plus 0.05 mm all round, with 0.15 mm between pads. ST's land pattern note TN0018 could not be fetched. Reflow only: the lands are under the body. Keep it square to the board edges and record its rotation: firmware needs the axis directions. Keep tracks and vias out from under the body on the front layer if routing allows (ST's usual advice for these sensors, recalled, not read)."
+    },
+    {
+      "ref": "C603",
+      "value": "100n",
+      "mpn": "GRM155R71C104KA88D",
+      "manufacturer": "Murata",
+      "description": "Orientation sensor I/O supply decoupling, 100 nF 16 V X7R 0402",
+      "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {"pad": "1", "name": "1", "net": "3V3", "type": "passive"},
+        {"pad": "2", "name": "2", "net": "GND", "type": "passive"}
+      ],
+      "near": "U602.10",
+      "source": "LIS2DW12 datasheet p.19 (Figure 6: 100 nF on Vdd_IO); docs/custom-pcb/beta-parts-list.md (orientation sensor strapping: 100 nF at pin 10)",
+      "notes": ""
+    },
+    {
+      "ref": "C604",
+      "value": "100n",
+      "mpn": "GRM155R71C104KA88D",
+      "manufacturer": "Murata",
+      "description": "Orientation sensor core supply decoupling, 100 nF 16 V X7R 0402",
+      "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {"pad": "1", "name": "1", "net": "3V3", "type": "passive"},
+        {"pad": "2", "name": "2", "net": "GND", "type": "passive"}
+      ],
+      "near": "U602.9",
+      "source": "LIS2DW12 datasheet p.19 (100 nF and 10 uF as near as possible to pin 9); docs/custom-pcb/beta-parts-list.md (100 nF and 10 uF at pin 9)",
+      "notes": "Pin 8 beside pin 9 is ground: the capacitor sits across them."
+    },
+    {
+      "ref": "C605",
+      "value": "10u",
+      "mpn": "GRM188R61A106KE69J",
+      "manufacturer": "Murata",
+      "description": "Orientation sensor core supply bulk capacitor, 10 uF 10 V X5R 0603",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "fit": true,
+      "pins": [
+        {"pad": "1", "name": "1", "net": "3V3", "type": "passive"},
+        {"pad": "2", "name": "2", "net": "GND", "type": "passive"}
+      ],
+      "near": "U602.9",
+      "source": "LIS2DW12 datasheet p.19 (10 uF near pin 9); docs/custom-pcb/beta-parts-list.md (10 uF line: orientation sensor 1)",
+      "notes": "Behind C604, which takes the place next to the pin."
+    }
+  ],
+  "nets": [
+    {"name": "GND", "class": "power", "description": "ground"},
+    {"name": "3V3", "class": "power", "description": "the 3.3 V rail: RTC supply pin, orientation sensor supplies and straps, bus pull-ups"},
+    {"name": "VCELL", "class": "power", "description": "the raw cell, ahead of the latch: here it feeds only R601"},
+    {"name": "RTC_VBAT", "class": "signal", "description": "local: the RTC's backup pin, behind R601, with C602. About 0.2 uA"},
+    {"name": "RTC_EVI", "class": "signal", "description": "local: the RTC's event input, held low by R602"},
+    {"name": "I2C_SCL", "class": "signal", "description": "3.3 V bus clock, module pad 59 (GPIO32), 4.7 k pull-up here"},
+    {"name": "I2C_SDA", "class": "signal", "description": "3.3 V bus data, module pad 60 (GPIO33), 4.7 k pull-up here"},
+    {"name": "IMU_INT1", "class": "signal", "description": "orientation sensor interrupt 1 to module pad 54 (GPIO27); push-pull, low after power-up"}
+  ],
+  "assumptions": [
+    "Bus addresses, 7-bit: RV-3032-C7 0x51 (manual p.124), LIS2DW12 0x19 with SA0 high (datasheet p.28). They do not clash.",
+    "LIS2DW12 supply range 1.62 to 3.6 V covers the 3.3 V rail (datasheet p.7). The document's recollection is confirmed.",
+    "The RTC's INT pin is left open and has no pull-up: the P4 pin table gives it no module pin, and the frozen design left it open too.",
+    "CLKOUT is left open. It toggles at 32.768 kHz into the bare pad until firmware writes EEPROM C0h = 60h on the first boot; until then the part also ignores its backup pin and loses the time at power-off (frozen power tree).",
+    "EVI gets the frozen design's 10 k to ground rather than a direct tie, so the pad can be driven later.",
+    "The backup capacitor is 1 uF as the documents say; the maker's circuit shows 100 nF.",
+    "The orientation sensor keeps the frozen design's three capacitors (100 nF at pin 10, 100 nF and 10 uF at pin 9), which is ST's own set. Pins 9 and 10 are neighbours on one rail, so the 10 uF, or one 100 nF, could be left off if the build needs fewer parts.",
+    "LIS2DW12 pin 5 (not connected inside) is tied to ground, which the datasheet allows, to give pins 5 to 8 one ground shape.",
+    "U601 pin 1 is typed passive, not power_in, because RTC_VBAT is fed through a resistor and has no source pin.",
+    "RTC_VBAT is classed signal although it is a supply feed: it carries well under 1 uA.",
+    "Both standard KiCad footprints are used as they are. The RTC's pads are larger than the maker's land (see U601); the sensor's are the package lands plus 0.05 mm all round, which is the rule recalled from ST's TN0018 but not read there.",
+    "The pull-ups are placed at the orientation sensor (pads 1 and 4, on one side); anywhere on the bus is electrically the same.",
+    "The module block wires pads 59, 60 and 54 to I2C_SCL, I2C_SDA and IMU_INT1; the power block provides 3V3 and VCELL."
+  ],
+  "open": [
+    "ST's land pattern note TN0018 was not read: st.com dropped the automated download and no copy is stored. The footprint was checked against the package drawing in the datasheet (p.56) instead.",
+    "R601 would be better at the cell end of the VCELL track, so that the track across the board is current-limited. Its 'near' is U601.1 because the cell pad's reference belongs to the power block; the placement step may move it.",
+    "Module pad 54 (GPIO27) defaults to a USB function at reset (hardware document, pin table). The sensor's INT1 drives that pad low from power-up until firmware sets it up. The document accepts an input there; the current this draws at reset, if any, was not worked out.",
+    "The RTC manual gives a limit on how fast its supply may fall after all: 550 V/us maximum (maker's manual p.138), which no rail here can reach. The hardware document says no limit was found; it has not been edited."
+  ]
+}
