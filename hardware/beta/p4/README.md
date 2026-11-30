@@ -19,8 +19,12 @@ KiCad 10.0.8 (`kicad-cli`, and the `pcbnew` Python module with the system `pytho
 | `hardware/beta/p4/fab/` | Gerbers, drill files, position file, parts list. |
 | `tools/build_p4_schematic.py` | circuit files to schematic. |
 | `tools/build_p4_board.py` | circuit files, placement and mechanical data to an unrouted board. |
-| `tools/route_p4.py` | Routes the board. |
-| `tools/check_p4.py` | Compares the circuit files, the schematic's netlist and the board's nets; runs ERC and DRC. |
+| `tools/place_p4.py` | Places the parts the mechanical design does not fix. |
+| `tools/route_p4_camera.py` | Routes the camera connector's fan-out and the CSI pairs by rule. |
+| `tools/route_p4.py`, `tools/route_p4_b.py`, `tools/route_p4_freerouting.py` | Route the rest of the board (two routers written here, and a wrapper round Freerouting). |
+| `tools/build_p4_fab.py` | Writes the fabrication files from the finished board. |
+| `tools/check_p4_circuit.py` | Checks the circuit files against these conventions. |
+| `tools/check_p4_schematic.py` | Compares the schematic's netlist with the circuit files and runs ERC. |
 
 ## Blocks, reference designators
 
@@ -80,7 +84,7 @@ Rules:
 - `source` names the page the pin numbers or the value came from. Pin numbers are never from memory: they are read from a stored datasheet or a fetched manufacturer document, and the page is cited.
 - Two-pad parts use pads `1` and `2`.
 - Net names are upper case with underscores. A net that stays inside one block may have any name that begins with the block's name or is plainly local (for example `REG_FB`, `LATCH_GATE`). Nets that cross blocks use exactly the names below.
-- `class` is one of `power` (supply and ground), `signal`, `diff100` (the CSI pairs: the two nets of a pair end in `_P` and `_N`), `rf50` (the antenna feed).
+- `class` is one of `power` (supply and ground), `signal`, `diff100` (the CSI pairs: the two nets of a pair end in `_P` and `_N`), `rf50` (the antenna feed). In the KiCad project these become the net classes `Power`, `Default`, `CSI` and `RF`.
 
 ## Net names that cross blocks
 
@@ -123,13 +127,13 @@ Other shared nets: `REG_PG` (the regulator's power-good, in power), `SHUTTER` ne
 
 ## Board coordinates
 
-- The board is 85.60 x 53.98 mm with 3.0 mm corner radii unless the control-cluster script says otherwise (it is the source: `tools/build_control_cluster_preview.py`).
+- The board is 85.60 x 53.98 mm with 3.18 mm corner radii; the control-cluster script is the source (`tools/build_control_cluster_preview.py`).
 - Board coordinates are the FRONT view (the parts side, the way KiCad shows the board): origin at the board's top-left corner seen from the front, x to the right, y down, in millimetres. Every part is on the front.
 - The placement drawings and notes use the BACK view. Convert with `x_front = 85.60 - x_back`; y is the same.
 - In the KiCad file the board's top-left corner is at (60.0, 50.0) mm on the page. `placement.json` and all reports use board coordinates, not page coordinates.
 - Rotation is in degrees, counter-clockwise positive as seen from the front, as KiCad shows it.
 
-`placement.json`: `{"U101": {"x": 12.3, "y": 4.5, "rot": 90, "locked": false}, ...}`. `locked` marks parts whose position is fixed by the mechanical design.
+`placement.json`: `{"U101": {"x": 12.3, "y": 4.5, "rot": 90, "locked": false}, ...}`. `locked` marks parts whose position is fixed by the mechanical design; the board script sets those from the mechanical scripts each time it runs. `"side": "back"` puts a footprint on the back, flipped left to right; only the logo with its contact pads (J201) is there.
 
 ## Layers
 
