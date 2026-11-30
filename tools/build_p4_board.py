@@ -96,7 +96,8 @@ DEFAULT_RULES = {
     'zone_clearance': 0.2, 'zone_min_width': 0.2, 'thermal_gap': 0.25, 'thermal_spoke': 0.3,
     'skew_within_pair': 0.25, 'uncoupled_max': 3.0,
 }
-NETCLASS_OF = {'signal': 'Default', 'power': 'Power', 'diff100': 'diff100', 'rf50': 'rf50'}
+# Circuit-file class to KiCad net class. Plain names: the board also goes to Freerouting through a DSN export.
+NETCLASS_OF = {'signal': 'Default', 'power': 'Power', 'diff100': 'CSI', 'rf50': 'RF'}
 CLASS_RANK = {'signal': 0, 'power': 1, 'diff100': 2, 'rf50': 3}
 
 mm = pcbnew.FromMM
@@ -269,6 +270,11 @@ def box_of(item, ox=0.0, oy=0.0):
     return to_mm(b.GetLeft()) - ox, to_mm(b.GetTop()) - oy, to_mm(b.GetRight()) - ox, to_mm(b.GetBottom()) - oy
 
 
+def outline_box(shape):
+    """A drawn shape's box without its line width."""
+    return grow(box_of(shape), -to_mm(shape.GetWidth()) / 2)
+
+
 def union(boxes):
     boxes = [b for b in boxes if b]
     if not boxes:
@@ -290,18 +296,21 @@ def measure(fp):
     if court.OutlineCount():
         b = court.BBox()
         court_box = (to_mm(b.GetLeft()), to_mm(b.GetTop()), to_mm(b.GetRight()), to_mm(b.GetBottom()))
-    fab, cuts, copper_art = [], [], []
+    fab, cuts, copper_art, rects = [], [], [], []
     for g in fp.GraphicalItems():
         if g.GetClass() != 'PCB_SHAPE':
             continue
         if g.GetLayer() == pcbnew.F_Fab:
-            fab.append(box_of(g))
+            fab.append(outline_box(g))
+            if g.GetShape() in (pcbnew.SHAPE_T_RECT, pcbnew.SHAPE_T_RECTANGLE):
+                rects.append(outline_box(g))
         elif g.GetLayer() == pcbnew.Edge_Cuts:
-            cuts.append(box_of(g))
+            cuts.append(outline_box(g))
         elif g.GetLayer() in CU_LAYERS:
             copper_art.append(box_of(g))
     pad_box = union([p['box'] for p in pads if p['copper']])
-    return dict(pads=pads, court=court_box, fab=union(fab), cuts=cuts, pad_box=pad_box,
+    body = max(rects, key=lambda b: (b[2] - b[0]) * (b[3] - b[1])) if rects else union(fab)      # the largest rectangle drawn on F.Fab
+    return dict(pads=pads, court=court_box, fab=union(fab), body=body, cuts=cuts, pad_box=pad_box, descr=fp.GetLibDescription(),
                 copper=union([pad_box] + copper_art), zones=len(list(fp.Zones())),
                 extent=union([court_box, union(fab), pad_box] + copper_art))
 
@@ -486,30 +495,7 @@ def seed_placement(parts, lib):
         x, y = (r[0] + r[2]) / 2 - (b[0] + b[2]) / 2, (r[1] + r[3]) / 2 - (b[1] + b[3]) / 2
         put(ref, x, y, rot, f'centred on the placement draft\'s block (front x {r3(r[0])} to {r3(r[2])}, y {r3(r[1])} to {r3(r[3])}).')
 
-    # Antenna: its copper-free patch laid exactly on the draft's patch, feed toward the module's RF pad.
-    ref, shape = roles.get('antenna'), shape_of(roles.get('antenna'))
-    if shape:
-        a, best = M['antenna'], None
-        body = shape['fab'] or shape['court'] or shape['extent']
-        for rot in (0, 90, 180, 270):
-            b = turn_box(body, rot)
-            if abs((b[2] - b[0]) - (a[2] - a[0])) > 0.31 or abs((b[3] - b[1]) - (a[3] - a[1])) > 0.31:
-                continue
-            x, y = a[0] - b[0], a[1] - b[1]
-            feed = next((p for p in shape['pads'] if p['name'] == '1'), shape['pads'][0])
-            px, py = turn(feed['x'], feed['y'], rot)
-            d = math.hypot(x + px - M['rf_pad'][0], y + py - M['rf_pad'][1])
-            if best is None or d < best[0]:
-                best = (d, rot, x, y)
-        if best:
-            put(ref, best[2], best[3], best[1],
-                f'its {r3(body[2] - body[0])} x {r3(body[3] - body[1])} mm patch laid on the draft\'s antenna patch (front x {r3(a[0])} to {r3(a[2])}, '
-                f'y {r3(a[1])} to {r3(a[3])}); of the turns that fit, the one with the feed pad nearest the module\'s RF pad ({best[0]:.2f} mm away).')
-        else:
-            problems.append(f'antenna {ref}: its body does not match the draft\'s {r3(a[2] - a[0])} x {r3(a[3] - a[1])} mm patch at any quarter-turn; not seeded')
-    else:
-        problems.append('antenna: not in the circuit files yet or footprint not found; not seeded')
-
+    seed_antenna(parts, lib, roles, M, put, problems)
     seed_sd(parts, lib, roles, M, put, problems)
     seed_camera(parts, lib, roles, M, put, problems)
 
@@ -535,72 +521,116 @@ def check_module(shape, entry, M):
         assert abs(px - tx) < 0.05 and abs(py - ty) < 0.05, f'module pad {k} is at ({px:.2f}, {py:.2f}), the draft has it at ({tx:.2f}, {ty:.2f})'
 
 
+def stated_direction(text, phrase):
+    """A direction such as "(-y)" or "toward -y" stated after `phrase` in a description or a part's notes."""
+    m = re.search(phrase + r'[^.;]{0,40}?([+-])\s*([xy])\b', text, re.I)
+    if not m:
+        return None
+    sign = 1 if m.group(1) == '+' else -1
+    return (sign, 0) if m.group(2) == 'x' else (0, sign)
+
+
 def seed_sd(parts, lib, roles, M, put, problems):
-    """Card socket: on the draft's block, its mouth on the board edge so the card goes in from outside."""
+    """Card socket: on the draft's block, its mouth flush with the board edge so the card goes in from outside."""
     ref = roles.get('sd')
     shape = lib.shape(parts[ref]['footprint']) if ref in parts else None
     if not shape:
         problems.append('card socket: not in the circuit files yet or footprint not found; not seeded')
         return
     r = M['sd']                                               # front view: on the right edge
-    body = shape['fab'] or shape['court'] or shape['extent']
-    # The mouth is the side away from the row of signal pads (the contacts' tails are at the closed end).
-    sig = [p for p in shape['pads'] if p['copper'] and p['name'].isdigit() and int(p['name']) <= 9]
-    if not sig:
-        problems.append(f'card socket {ref}: no numbered signal pads, so its mouth cannot be found; not seeded')
-        return
-    sx, sy = sum(p['x'] for p in sig) / len(sig), sum(p['y'] for p in sig) / len(sig)
-    bx, by = (body[0] + body[2]) / 2, (body[1] + body[3]) / 2
-    best = None
-    for rot in (0, 90, 180, 270):
-        dx, dy = turn(sx - bx, sy - by, rot)
-        if best is None or dx < best[0]:                      # signal pads as far toward -x (inboard) as possible
-            best = (dx, rot)
-    rot = best[1]
+    body = shape['body'] or shape['court'] or shape['extent']
+    # Which side the card enters: the footprint's description or the part's notes say so ("card entry toward -y").
+    mouth = stated_direction(shape['descr'], 'card entry') or stated_direction(str(parts[ref].get('notes', '')), 'card entry')
+    source = 'the footprint\'s description states the card-entry side'
+    if mouth is None:
+        sig = [q for q in shape['pads'] if q['copper'] and q['name'].isdigit() and int(q['name']) <= 8]
+        if not sig:
+            problems.append(f'card socket {ref}: nothing states the card-entry side and there are no numbered pads to guess from; not seeded')
+            return
+        sx, sy = sum(q['x'] for q in sig) / len(sig) - (body[0] + body[2]) / 2, sum(q['y'] for q in sig) / len(sig) - (body[1] + body[3]) / 2
+        mouth = ((-1 if sx > 0 else 1), 0) if abs(sx) > abs(sy) else (0, (-1 if sy > 0 else 1))
+        source = 'NOTHING STATES THE CARD-ENTRY SIDE: guessed to be opposite the signal pads; check it'
+        problems.append(f'card socket {ref}: card-entry side guessed, not read; check the picture')
+    rot = next(c for c in (0, 90, 180, 270) if all(abs(u - v) < 1e-6 for u, v in zip(turn(mouth[0], mouth[1], c), (1, 0))))
     b = turn_box(body, rot)
     x, y = W - b[2], (r[1] + r[3]) / 2 - (b[1] + b[3]) / 2
+    depth, across = b[2] - b[0], b[3] - b[1]
     put(ref, x, y, rot,
-        f'on the front view\'s right edge (the back view\'s left), centred on y {r3((r[1] + r[3]) / 2)}; turned so the signal pads, '
-        f'which are at the socket\'s closed end, face inboard and the mouth is flush with the board edge. The mouth side is inferred '
-        'from the pads: check it against the footprint and the picture.')
+        f'on the front view\'s right edge (the back view\'s left), body centred on y {r3((r[1] + r[3]) / 2)}, turned so the card-entry side '
+        f'faces the edge ({source}) and the body\'s front is flush with it.')
+    if abs(depth - (r[2] - r[0])) > 0.2 or abs(across - (r[3] - r[1])) > 0.2:
+        problems.append(f'card socket {ref}: its body is {r3(depth)} mm deep from the edge and {r3(across)} mm along it; the placement draft drew '
+                        f'{r3(r[2] - r[0])} x {r3(r[3] - r[1])} mm. It reaches front x {r3(W - depth)}, not {r3(r[0])}.')
 
 
 def seed_camera(parts, lib, roles, M, put, problems):
-    """Camera connector: on the draft's block, long side across the flex."""
+    """Camera connector: on the draft's block, long side across the flex, the even row toward the lens."""
     ref = roles.get('camconn')
     shape = lib.shape(parts[ref]['footprint']) if ref in parts else None
     if not shape:
         problems.append('camera connector: not in the circuit files yet or footprint not found; not seeded')
         return
     r = M['camconn']
-    box = shape['pad_box']
-    rot = 0 if (box[2] - box[0]) >= (box[3] - box[1]) else 90
-    # Of the two turns with the long side across the flex, take the one that keeps the CSI pairs uncrossed:
-    # the connector's CSI pads in the same left-to-right order as the module's CSI pads they go to.
-    nets = pin_nets(parts[ref])
+    body = shape['body'] or shape['pad_box']
+    rot = 0 if (body[2] - body[0]) >= (body[3] - body[1]) else 90
+    cx, cy = (r[0] + r[2]) / 2, (r[1] + r[3]) / 2
+    pads = {q['name']: q for q in shape['pads']}
     best = None
     for cand in (rot, rot + 180):
-        b = turn_box(box, cand)
-        x, y = (r[0] + r[2]) / 2 - (b[0] + b[2]) / 2, (r[1] + r[3]) / 2 - (b[1] + b[3]) / 2
-        cost, n = 0.0, 0
-        mod = roles.get('module')
-        mod_nets = pin_nets(parts[mod]) if mod in parts else {}
-        for pad in shape['pads']:
-            net = nets.get(pad['name'])
-            if not net or not net.startswith('CSI_'):
-                continue
-            for k, mnet in mod_nets.items():
-                if mnet == net and k in M['module_pads']:
-                    px, py = turn(pad['x'], pad['y'], cand)
-                    cost += math.hypot(x + px - M['module_pads'][k][0], y + py - M['module_pads'][k][1])
-                    n += 1
-        if best is None or cost < best[0]:
-            best = (cost, cand % 360, x, y, n)
+        b = turn_box(body, cand)
+        x, y = cx - (b[0] + b[2]) / 2, cy - (b[1] + b[3]) / 2
+        if '1' in pads and '2' in pads:
+            x1, y1 = turn(pads['1']['x'], pads['1']['y'], cand)
+            x2, y2 = turn(pads['2']['x'], pads['2']['y'], cand)
+            toward_lens = (x2 - x1) * (M['lens'][0] - cx) + (y2 - y1) * (M['lens'][1] - cy)       # > 0: pad 2's row is the lens side
+        else:
+            toward_lens = 0
+        if best is None or toward_lens > best[0]:
+            best = (toward_lens, cand % 360, x, y)
     put(ref, best[2], best[3], best[1],
-        f'centred on the draft\'s block (front x {r3(r[0])} to {r3(r[2])}, y {r3(r[1])} to {r3(r[3])}), long side across the flex. '
-        + (f'Of the two possible half-turns this one gives the shorter CSI runs to the module ({best[4]} pads compared). ' if best[4] else
-           'No CSI nets found on it, so the half-turn is a guess. ')
-        + 'WHICH END PIN 1 IS AT IS SET BY THE FLEX\'S PLUG, NOT BY ROUTING: confirm against the camera module\'s drawing.')
+        f'centred on the draft\'s block (front x {r3(r[0])} to {r3(r[2])}, y {r3(r[1])} to {r3(r[3])}), long side across the flex; of the two '
+        'half-turns, the one that puts the even row (pad 2) on the lens side, as camera.json requires (a half turn would put pin 1 on pin 30). '
+        'To be confirmed with a module on a bare board before anything is soldered.')
+    if best[0] <= 0:
+        problems.append(f'camera connector {ref}: pads 1 and 2 do not tell which row faces the lens; the half-turn is a guess')
+
+
+def seed_antenna(parts, lib, roles, M, put, problems):
+    """Antenna: where its block file says its origin goes; checked against the draft's patch, feed toward the RF pad."""
+    ref = roles.get('antenna')
+    shape = lib.shape(parts[ref]['footprint']) if ref in parts else None
+    if not shape:
+        problems.append('antenna: not in the circuit files yet or footprint not found; not seeded')
+        return
+    a, derived = M['antenna'], None
+    body = shape['body'] or shape['court'] or shape['extent']
+    for rot in (0, 90, 180, 270):
+        b = turn_box(body, rot)
+        if abs((b[2] - b[0]) - (a[2] - a[0])) > 0.31 or abs((b[3] - b[1]) - (a[3] - a[1])) > 0.31:
+            continue
+        x, y = a[0] - b[0], a[1] - b[1]
+        feed = next((q for q in shape['pads'] if q['name'] == '1'), shape['pads'][0])
+        px, py = turn(feed['x'], feed['y'], rot)
+        d = math.hypot(x + px - M['rf_pad'][0], y + py - M['rf_pad'][1])
+        if derived is None or d < derived[0]:
+            derived = (d, rot, x, y)
+    stated = re.search(r'origin at front-view \(\s*([\d.]+)\s*,\s*([\d.]+)\s*\),\s*rotation\s*(-?\d+)', str(parts[ref].get('notes', '')))
+    if stated:
+        x, y, rot = float(stated.group(1)), float(stated.group(2)), int(stated.group(3))
+        put(ref, x, y, rot, f'antenna.json states it: "{stated.group(0)}".'
+            + (f' The draft\'s patch (front x {r3(a[0])} to {r3(a[2])}, y {r3(a[1])} to {r3(a[3])}) with the feed nearest the module\'s RF pad '
+               f'gives ({r3(derived[2])}, {r3(derived[3])}) rot {derived[1]}: {"the same" if math.hypot(derived[2] - x, derived[3] - y) < 0.02 and derived[1] == rot % 360 else "DIFFERENT"}.'
+               if derived else ' Its body does not match the draft\'s patch at any quarter-turn.'))
+        if not derived or math.hypot(derived[2] - x, derived[3] - y) >= 0.02 or derived[1] != rot % 360:
+            problems.append(f'antenna {ref}: antenna.json puts its origin at ({x}, {y}) rot {rot}; the placement draft\'s patch gives '
+                            f'{"(" + str(r3(derived[2])) + ", " + str(r3(derived[3])) + ") rot " + str(derived[1]) if derived else "no fit"}. The block file is followed.')
+    elif derived:
+        put(ref, derived[2], derived[3], derived[1],
+            f'its {r3(body[2] - body[0])} x {r3(body[3] - body[1])} mm patch laid on the draft\'s antenna patch (front x {r3(a[0])} to {r3(a[2])}, '
+            f'y {r3(a[1])} to {r3(a[3])}); of the turns that fit, the one with the feed pad nearest the module\'s RF pad ({derived[0]:.2f} mm away). '
+            'antenna.json states no position.')
+    else:
+        problems.append(f'antenna {ref}: no position in antenna.json and its body does not match the draft\'s patch; not seeded')
 
 
 def seed_fets(parts, lib, roles, M, seeds, put, problems):
@@ -635,9 +665,10 @@ def seed_fets(parts, lib, roles, M, seeds, put, problems):
             continue
         drain = next((str(pin.get('pad')) for pin in parts[ref]['pins'] if str(pin.get('name', '')).upper() in ('D', 'DRAIN')), '3')
         best = None
+        outline = shape['fab'] or shape['pad_box']               # the part itself, lead tip to lead tip: the slot is drawn for that
         for rot in (0, 180, 90, 270):
-            b = turn_box(shape['pad_box'], rot)
-            if b[2] - b[0] > w + 0.3 or b[3] - b[1] > h + 0.3:
+            b = turn_box(outline, rot)
+            if b[2] - b[0] > w + 0.1 or b[3] - b[1] > h + 0.1:
                 continue
             pad = next((p for p in shape['pads'] if p['name'] == drain), shape['pads'][0])
             px, py = turn(pad['x'], pad['y'], rot)
@@ -646,6 +677,7 @@ def seed_fets(parts, lib, roles, M, seeds, put, problems):
                 best = (d, rot)
         if best is None:
             problems.append(f'FET row: {ref} ({parts[ref]["footprint"]}) does not fit a {w} x {h} mm slot; not seeded')
+            todo = [t for t in todo if t[0] != ref]
             continue
         mine = [b for _, b in placed_boxes(shape, cx, cy, best[1])]
         clear = min(gap(a, b) for a in mine for b in led_copper)
@@ -680,7 +712,7 @@ def seed_conflicts(parts, lib, seeds):
                     cx, cy, r = (hbox[0] + hbox[2]) / 2, (hbox[1] + hbox[3]) / 2, (hbox[2] - hbox[0]) / 2
                     d = math.hypot(max(c[0] - cx, 0, cx - c[2]), max(c[1] - cy, 0, cy - c[3])) - r
                     if d < DEFAULT_RULES['hole_clearance'] - 1e-6:
-                        out.append(f'locked parts in conflict: the {2 * r:g} mm hole of {rh} is {d:.2f} mm from {rc} pad {nc} '
+                        out.append(f'locked parts in conflict: the {2 * r:g} mm hole of {rh} is {max(d, 0):.2f} mm from {rc} pad {nc} '
                                    f'(the board needs {DEFAULT_RULES["hole_clearance"]} mm)')
     return out
 
@@ -1014,15 +1046,17 @@ def settings(board, rules, nets):
     ds.m_CopperEdgeClearance = mm(rules['edge_clearance'])
     ds.m_HoleClearance = mm(rules['hole_clearance'])
     ds.m_HoleToHoleMin = mm(rules['hole_to_hole'])
+    ds.m_SolderMaskMinWidth = 0                  # must stay 0: a minimum web would reshape the logo's mask openings
+    ds.m_SolderMaskExpansion = 0
     ds.m_TentViasFront = True                    # ordinary covered vias (hardware document, question 5)
     ds.m_TentViasBack = True
     ns = ds.m_NetSettings
     classes = {
         'Default': dict(track=rules['signal_track'], clearance=rules['clearance'], desc='signals'),
         'Power': dict(track=rules['power_track'], clearance=rules['power_clearance'], desc='supplies and ground'),
-        'diff100': dict(track=rules['diff100_width'], clearance=min(rules['clearance'], rules['diff100_gap']), desc='CSI pairs, 100 ohm differential',
+        'CSI': dict(track=rules['diff100_width'], clearance=min(rules['clearance'], rules['diff100_gap']), desc='CSI pairs, 100 ohm differential',
                         dp_width=rules['diff100_width'], dp_gap=rules['diff100_gap']),
-        'rf50': dict(track=rules['rf50_width'], clearance=rules['rf50_clearance'], desc='antenna feed, 50 ohm'),
+        'RF': dict(track=rules['rf50_width'], clearance=rules['rf50_clearance'], desc='antenna feed, 50 ohm'),
     }
     for name, c in classes.items():
         nc = ns.GetDefaultNetclass() if name == 'Default' else pcbnew.NETCLASS(name)
@@ -1166,9 +1200,11 @@ def build_board(parts, nets, placement, rules, lib, roles, tmp_pcb, date):
     if v33 is not None:
         B.zone('3V3 pour', full, [pcbnew.In2_Cu], v33)
 
-    # Rule areas.
+    # Rule areas, plainly named (DRC reports and the DSN export carry the names): antenna and antenna_tip (no pour,
+    # track or via on any layer), logo (no via on any layer), logo_back (no track on B.Cu), housing and cell (no
+    # parts), module (no front copper under the module).
     a = M['antenna']
-    B.zone('antenna patch: no copper', (a[0], a[1], a[2], H), CU_LAYERS, keepout=('pour', 'tracks', 'vias'))
+    B.zone('antenna', (a[0], a[1], a[2], H), CU_LAYERS, keepout=('pour', 'tracks', 'vias'))
     ant = placed.get(roles.get('antenna'))
     if ant is not None:
         tip = ANTENNA_TIP_CLEAR.get(ant.GetFPID().GetLibItemName().wx_str() if hasattr(ant.GetFPID().GetLibItemName(), 'wx_str') else str(ant.GetFPID().GetLibItemName()))
@@ -1176,11 +1212,11 @@ def build_board(parts, nets, placement, rules, lib, roles, tmp_pcb, date):
             feed = next((p for p in ant.Pads() if p.GetNumber() == '1'), None)
             fxp = to_mm(feed.GetPosition().x) - ORIGIN[0] if feed else a[0]
             box = (a[2], a[1], a[2] + tip, H) if abs(fxp - a[0]) < abs(fxp - a[2]) else (a[0] - tip, a[1], a[0], H)
-            B.zone('antenna open tip: no copper', box, CU_LAYERS, keepout=('pour', 'tracks', 'vias'))
+            B.zone('antenna_tip', box, CU_LAYERS, keepout=('pour', 'tracks', 'vias'))
             report['notes'].append(f'antenna: {tip:g} mm beyond the open tip kept free of copper as well (the footprint\'s note), front x {r3(box[0])} to {r3(box[2])}')
     k = M['logo_keepout']
-    B.zone('logo: no vias', k, CU_LAYERS, keepout=('vias',))
-    B.zone('logo: no tracks on the back', k, [pcbnew.B_Cu], keepout=('tracks',))
+    B.zone('logo', k, CU_LAYERS, keepout=('vias',))
+    B.zone('logo_back', k, [pcbnew.B_Cu], keepout=('tracks',))
     # The housing-radius strip: no parts. The draft excuses the exposure dial, so the strip starts below its courtyard.
     hx0, hy0, hx1, hy1 = M['housing']
     exp = placed.get(roles.get('exposure'))
@@ -1190,8 +1226,8 @@ def build_board(parts, nets, placement, rules, lib, roles, tmp_pcb, date):
         hy0 = to_mm(cb.GetBottom()) - ORIGIN[1] + 0.05
     else:
         hy0 = cluster.DIAL_Y - dial.PIN_PAD_Y[1] + 0.3
-    B.zone('housing radius: no parts', (hx0, hy0, hx1, hy1), [pcbnew.F_Cu], keepout=('footprints',))
-    B.zone('cell lies here: no parts', M['cell'], [pcbnew.F_Cu], keepout=('footprints',))
+    B.zone('housing', (hx0, hy0, hx1, hy1), [pcbnew.F_Cu], keepout=('footprints',))
+    B.zone('cell', M['cell'], [pcbnew.F_Cu], keepout=('footprints',))
     mod = placed.get(roles.get('module'))
     if mod is not None:
         mx, my = to_mm(mod.GetPosition().x) - ORIGIN[0], to_mm(mod.GetPosition().y) - ORIGIN[1]
@@ -1200,7 +1236,7 @@ def build_board(parts, nets, placement, rules, lib, roles, tmp_pcb, date):
         inner = min(max(abs(p['x']), abs(p['y'])) - max(p['box'][2] - p['box'][0], p['box'][3] - p['box'][1]) / 2 for p in ring)
         half = inner - MODULE_UNDERSIDE_MARGIN
         what = ('tracks',) if MODULE_UNDERSIDE_POUR else ('tracks', 'pour')
-        B.zone('under the module: mask and tented vias only', (mx - half, my - half, mx + half, my + half), [pcbnew.F_Cu], keepout=what)
+        B.zone('module', (mx - half, my - half, mx + half, my + half), [pcbnew.F_Cu], keepout=what)
         report['notes'].append(f'under the module: front copper kept out of a {2 * half:g} mm square (the pads\' inner ends are {2 * inner:g} mm apart); '
                                'vias are allowed there and every via on the board is tented')
 
@@ -1340,19 +1376,19 @@ def custom_rules(rules, roles):
 
 # CSI pairs: 100 ohm, coupled; on our board 0.25 mm within a pair (hardware document, question 5).
 (rule "CSI pair geometry"
-  (condition "A.NetClass == 'diff100'")
+  (condition "A.NetClass == 'CSI'")
   (constraint diff_pair_gap (min {r['diff100_gap'] - 0.02:g}mm) (opt {r['diff100_gap']:g}mm) (max {r['diff100_gap'] + 0.05:g}mm))
   (constraint diff_pair_uncoupled (max {r['uncoupled_max']:g}mm))
   (constraint skew (max {r['skew_within_pair']:g}mm)))
 
 # Other tracks keep their distance from a CSI pair (the pair's own two tracks are excepted).
 (rule "CSI pair to other tracks"
-  (condition "A.NetClass == 'diff100' && A.Type == 'Track' && B.Type == 'Track' && !AB.isCoupledDiffPair()")
+  (condition "A.NetClass == 'CSI' && A.Type == 'Track' && B.Type == 'Track' && !AB.isCoupledDiffPair()")
   (constraint clearance (min {r['diff100_to_others']:g}mm)))
 
 # The antenna feed is a microstrip over In1.Cu: the front pour stands back so it stays one.
 (rule "antenna feed to pour"
-  (condition "A.NetClass == 'rf50' && B.Type == 'Zone'")
+  (condition "A.NetClass == 'RF' && B.Type == 'Zone'")
   (constraint clearance (min {r['rf50_to_pour']:g}mm)))
 '''
 

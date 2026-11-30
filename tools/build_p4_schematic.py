@@ -24,8 +24,10 @@ How parts are drawn:
   that (the 88-pad module) they are shared between the two sides in pad order, so the symbol reads round the
   part the way its pads run.
   A part with "fit": false carries KiCad's DNP flag (KiCad crosses it out) and the words "not fitted".
-  A part whose "near" names a part on the same sheet is drawn inside that part's dashed frame; the others
-  are gathered in one frame at the end, each with a line saying where it belongs.
+  Each boxed part has a dashed frame with its value and description as the caption. A part whose "near" names
+  a part on the same sheet is drawn inside that part's frame, in the order of the pads it sits beside; a boxed
+  part that has passives of its own keeps its own frame and says "near REF.pad" instead. Passives that belong
+  beside a part on another sheet, or have no "near", are gathered in one frame, each saying where it belongs.
 
 Power flags. KiCad's rule check wants a power_out pin on every net that has a power_in pin. Flags are added
 in two places only, and each is written on the sheet beside the flag and printed when the script runs:
@@ -99,6 +101,12 @@ def S(head, *items):
 
 def uid(*parts):
     return str(uuid.uuid5(NS, '/'.join(str(p) for p in parts)))
+
+
+def symbol_path(block, ref):
+    """The schematic path of a part's symbol, "/sheet id/symbol id": what a board footprint's (path ...) must hold
+    for KiCad to tie the footprint to the symbol. tools/build_p4_board.py can import this."""
+    return f'/{uid("sheet", block)}/{uid(block, "symbol", ref)}'
 
 
 def natural(text):
@@ -242,7 +250,8 @@ def load_circuit(folder):
                 if isinstance(pin['net'], str) and re.search(r'[\s"{}]', pin['net']):
                     bad(f'{ref}.{pad}: net name {pin["net"]!r} has characters a label cannot carry')
                     continue
-                pins.append({'pad': pad, 'name': clean(pin.get('name')) or pad, 'net': pin['net'], 'type': pin['type']})
+                # KiCad turns blanks in a pin name into underscores when it saves; do it here so a save changes nothing
+                pins.append({'pad': pad, 'name': clean(pin.get('name')).replace(' ', '_') or pad, 'net': pin['net'], 'type': pin['type']})
             near = raw.get('near')
             if near is not None and not (isinstance(near, str) and re.fullmatch(r'[A-Z]+\d+\.[^.\s]+', near)):
                 bad(f'{ref}: "near" should be REF.pad, not {near!r}')
@@ -409,7 +418,7 @@ class Symbols:
     """The generated symbol library: one symbol per distinct drawing, shared by the parts that match it."""
 
     def __init__(self):
-        self.by_key, self.names, self.order = {}, {}, []
+        self.by_key, self.names = {}, {}
 
     def name_for(self, part):
         kind = kind_of(part)
@@ -426,7 +435,6 @@ class Symbols:
             name += '_' + part['ref']
         self.by_key[key] = name
         self.names[name] = self.build(name, kind, part)
-        self.order.append(name)
         return name
 
     def flag(self):
@@ -440,7 +448,6 @@ class Symbols:
                 S('symbol', 'PWR_FLAG_0_1', line([(0, 0), (0, 1.27), (-1.016, 1.905), (0, 2.54), (1.016, 1.905), (0, 1.27)])),
                 S('symbol', 'PWR_FLAG_1_1', pin_node({'type': 'power_out', 'name': '', 'pad': '1'}, 0, 0, 90, 0)),
                 S('embedded_fonts', Sym('no'))]
-            self.order.append('PWR_FLAG')
         return 'PWR_FLAG'
 
     @staticmethod
@@ -679,11 +686,22 @@ class NoteBox:
 class Cluster:
     """A part and the parts drawn near it, inside a dashed frame with a caption."""
 
-    def __init__(self, key, caption, root, members, flow_height=None):
-        self.key, self.root, self.placed = key, root, []
-        limit = flow_height or max(root.h if root else 0, 18 * G)
-        x0 = (root.w + G) if root else 0
-        x, y, column_w, height = x0, 0.0, 0.0, root.h if root else 0.0
+    def __init__(self, key, caption, root, members, flow_height, page):
+        self.key, self.root = key, root
+        limit = max(root.h if root else 0, flow_height)
+        while True:                        # the parts near the root run down in columns; taller columns if too wide
+            width, height = self.flow(members, limit)
+            if width + 2 * G <= page[0] - 15.0 - 6 * G or limit > page[1]:
+                break
+            limit += 6 * G
+        self.caption = wrap(caption, max(width, 30 * G))
+        self.top = up(2.2 * len(self.caption) + 1.27)
+        self.w = up(max(width, max(text_width(t) for t in self.caption)) + 2 * G)
+        self.h = self.top + up(height) + G
+
+    def flow(self, members, limit):
+        root, self.placed = self.root, []
+        x, y, column_w, height = (root.w + G) if root else 0.0, 0.0, 0.0, root.h if root else 0.0
         for box in members:
             if y and y + box.h > limit:
                 x, y, column_w = x + column_w + G, 0.0, 0.0
@@ -691,11 +709,7 @@ class Cluster:
             y += box.h
             column_w = max(column_w, box.w)
             height = max(height, y)
-        width = (x + column_w) if members else (root.w if root else 0)
-        self.caption = wrap(caption, max(width, 30 * G))
-        self.top = up(2.2 * len(self.caption) + 1.27)
-        self.w = up(max(width, max(text_width(t) for t in self.caption)) + 2 * G)
-        self.h = self.top + up(height) + G
+        return (x + column_w) if members else (root.w if root else 0.0), height
 
     def draw(self, sheet, x, y):
         sheet.frame(self.key, x, y, x + self.w, y + self.h)
@@ -744,36 +758,46 @@ def title_block(date, *comments):
     return S('title_block', S('title', TITLE), S('date', date), *[S('comment', i, text) for i, text in enumerate(comments, start=1)])
 
 
-def block_boxes(block, flags, first_flag):
+def block_boxes(block, flags, first_flag, page):
     """Everything on a block's sheet, as boxes in drawing order."""
     parts = {part['ref']: part for part in block['parts']}
     power_nets = SUPPLIES | {name for name, net in block['nets'].items() if net.get('class') == 'power'}
 
-    def parent(part):
+    above = {}
+    for part in block['parts']:
         target = part['near'].split('.')[0] if part['near'] else None
-        return target if target in parts and target != part['ref'] else None
+        above[part['ref']] = target if target in parts and target != part['ref'] else None
+    for ref in parts:                      # a ring of parts each "near" the next: cut it at its first part
+        seen, at = {ref}, above[ref]
+        while at is not None and at not in seen:
+            seen.add(at)
+            at = above[at]
+        if at == ref:
+            above[ref] = None
+    followed = {ref for part in block['parts'] if kind_of(part) != 'BOX' for ref in [above[part['ref']]] if ref}
+
+    def parent(part):
+        return above[part['ref']]
+
+    def is_head(part):
+        """A boxed part that gets its own frame: one with nothing to sit beside, or with passives of its own."""
+        return kind_of(part) == 'BOX' and (parent(part) is None or part['ref'] in followed)
 
     def root_of(part):
-        seen = []
-        while True:
-            seen.append(part['ref'])
-            up_ref = parent(part)
-            if up_ref is None or up_ref in seen:
-                return part
-            part = parts[up_ref]
+        while not is_head(part) and parent(part) is not None:
+            part = parts[parent(part)]
+        return part
 
     index = {ref: i for i, ref in enumerate(parts)}
     members, loose = {}, []
     for part in block['parts']:
         root = root_of(part)
-        if root is part and kind_of(part) != 'BOX':
-            loose.append(part)             # a passive with nothing on this sheet to sit beside
-        elif root is part:
+        if root is part and is_head(part):
             members.setdefault(part['ref'], [])
-        elif kind_of(root) != 'BOX':
-            loose.append(part)             # near a passive that is itself loose
-        else:
+        elif is_head(root):
             members.setdefault(root['ref'], []).append(part)
+        else:
+            loose.append(part)             # a passive with nothing on this sheet to sit beside, or a part near one
 
     def chain_key(root):
         pad_order = {pin['pad']: i for i, pin in enumerate(sorted(root['pins'], key=lambda pin: natural(pin['pad'])))}
@@ -796,15 +820,15 @@ def block_boxes(block, flags, first_flag):
         root = parts[ref]
         caption = f'{ref}  {root["value"]}' + (f': {root["description"]}' if root['description'] else '')
         near_here = sorted(members[ref], key=chain_key(root))
-        boxes.append(Cluster(ref, caption, box(root, here=parent(root) is not None or not root['near']), [box(p) for p in near_here]))
+        boxes.append(Cluster(ref, caption, box(root, here=False), [box(p) for p in near_here], 18 * G, page))
     if loose:
         # a loose part's own "near" is elsewhere (or absent); parts chained to it are shown as near it
         boxes.append(Cluster('loose', 'Parts that belong beside a part on another sheet, or have no "near"', None,
-                             [box(part, here=parent(part) is not None or not part['near']) for part in loose], flow_height=24 * G))
+                             [box(part, here=parent(part) is not None) for part in loose], 24 * G, page))
     mine = [(net, reason) for net, where, reason in flags if where == block['block']]
     if mine:
         boxes.append(Cluster('flags', 'Power flags (see tools/build_p4_schematic.py)', None,
-                             [FlagBox(first_flag + i, net, reason) for i, (net, reason) in enumerate(mine)], flow_height=40 * G))
+                             [FlagBox(first_flag + i, net, reason) for i, (net, reason) in enumerate(mine)], 40 * G, page))
     if block['assumptions']:
         boxes.append(NoteBox('assumptions', f'Assumptions ({block["file"]})', block['assumptions']))
     if block['open']:
@@ -822,7 +846,7 @@ def build(blocks, out, date):
         sheet_uuid = uid('sheet', name)
         for paper, width, height in PAPERS:
             sheet = Sheet(name, root_uuid, sheet_uuid, symbols)
-            placed = pack(block_boxes(block, flags, first_flag), width, height)
+            placed = pack(block_boxes(block, flags, first_flag, (width, height)), width, height)
             if placed is not None:
                 break
         else:

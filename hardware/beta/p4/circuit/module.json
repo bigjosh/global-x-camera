@@ -1182,6 +1182,7 @@
     "UART_RX (GPIO38) has no pull-up on the board and floats when no fixture is attached. The documents ask for none; firmware can turn on the pin's own pull-up.",
     "Ground pads 1, 3, 15, 33, 40, 47, 52 and 83 need thermal relief in the pours, or an iron will not solder them.",
     "Whether the stencil should have openings for the module pads at all is the owner's choice.",
+    "Reflashing the radio chip through TP203 to TP205 also needs its GPIO8 high: download mode is GPIO9 low with GPIO8 high, GPIO8 floats by default, and both low is an invalid combination (Espressif ESP32-C6 datasheet v1.6 p.34, fetched November 30, not stored). GPIO8 is module pad 10 (C6_IO8), with no part on the module (schematic p.1). The documents leave pad 10 unconnected, so it has no test pad; its land reaches 0.75 mm beyond the module beside pad 9 and can be held to 3.3 V with a probe or a tack wire. Found by the verifier.",
     "The 1.5 k value on RADIO_EN, the fitted BOOT pull-up and the UART series values are paper values; the document lists the pull-down value as a bench choice."
   ]
 }

@@ -27,6 +27,7 @@ Exits 1 on any netlist difference, any rule-check error, or a KiCad command that
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -34,7 +35,6 @@ import tempfile
 from pathlib import Path
 
 from build_p4_schematic import CIRCUIT, LIB, OUT, PROJECT, SUPPLIES, load_circuit, nets_of, power_flags
-from kicad_sexpr import child, children, parse
 
 STOCK_TABLES = Path('/usr/share/kicad/template')
 # Why each kind of rule-check message can appear here, or what it means when it does.
@@ -49,6 +49,7 @@ REASONS = {
     'pin_not_connected': 'A pin with neither a net nor a no-connect mark; the build marks every "net": null pin, so this is a build fault.',
     'no_connect_connected': 'A pin the circuit file types no_connect but gives a net.',
     'no_connect_dangling': 'A no-connect mark that is on no pin: a build fault.',
+    'unconnected_wire_endpoint': 'A stub with nothing on its far end: a build fault.',
     'label_dangling': 'A label that is on no pin: a build fault.',
     'multiple_net_names': 'Two net names on one wire: a build fault, the netlist comparison above shows which nets merged.',
     'endpoint_off_grid': 'A pin or wire end off KiCad\'s 1.27 mm grid: a build fault, though the connection is still made.',
@@ -101,6 +102,34 @@ def stage(out, work):
                 shutil.copy2(STOCK_TABLES / name, settings / name)
         environment['KICAD_CONFIG_HOME'] = str(work / 'settings')
     return folder / f'{PROJECT}.kicad_sch', environment
+
+
+def parse(text):
+    """KiCad's netlist as nested lists; quoted strings are unescaped, bare words kept as they are."""
+    stack, root = [], None
+    for token in re.findall(r'"(?:\\.|[^"\\])*"|[()]|[^\s()]+', text):
+        if token == '(':
+            node = []
+            if stack:
+                stack[-1].append(node)
+            else:
+                root = node
+            stack.append(node)
+        elif token == ')':
+            stack.pop()
+        elif token.startswith('"'):
+            stack[-1].append(re.sub(r'\\(.)', lambda m: {'n': '\n', 't': '\t', 'r': '\r'}.get(m.group(1), m.group(1)), token[1:-1]))
+        else:
+            stack[-1].append(token)
+    return root
+
+
+def children(node, key):
+    return [n for n in node if isinstance(n, list) and n and n[0] == key]
+
+
+def child(node, key, default=None):
+    return next(iter(children(node, key)), default)
 
 
 def text_of(node, key):
@@ -176,15 +205,22 @@ def compare(blocks, parts, nets, loose):
     return differences
 
 
-def report_rules(path, blocks):
+def report_rules(path, blocks, folder):
     """Print the rule check grouped by kind; returns (errors, warnings)."""
     data = json.loads(path.read_text(encoding='utf-8'))
+    # kicad-cli 10.0.8 lists every message under the root sheet, so find each item's sheet by its uuid
+    sheet_of = {}
+    for file in sorted(folder.glob(f'{PROJECT}*.kicad_sch')):
+        for found in re.findall(r'\(uuid "([0-9a-f-]+)"\)', file.read_text(encoding='utf-8')):
+            sheet_of.setdefault(found, file.stem[len(PROJECT) + 1:] or 'root')
     groups = {}
     for sheet in data.get('sheets', []):
         for violation in sheet.get('violations', []):
-            where = ', '.join(item.get('description', '') for item in violation.get('items', []))
+            where = '; '.join(f'{item.get("description", "")} ({sheet_of.get(item.get("uuid"), sheet.get("path", "?"))} sheet, '
+                              f'x {item.get("pos", {}).get("x", "?")} y {item.get("pos", {}).get("y", "?")})'
+                              for item in violation.get('items', []))
             groups.setdefault((violation.get('severity'), violation.get('type')), []).append(
-                f'{sheet.get("path", "?")} {violation.get("description", "")}: {where}')
+                f'{violation.get("description", "")}: {where}')
     counts = {'error': 0, 'warning': 0}
     for (severity, kind), lines in sorted(groups.items()):
         counts[severity] = counts.get(severity, 0) + len(lines)
@@ -235,7 +271,7 @@ def main():
         print('\n== electrical rule check')
         errors = warnings = None
         if run(['kicad-cli', 'sch', 'erc', '--format', 'json', '--severity-all', '-o', work / 'erc.json', root], environment):
-            errors, warnings = report_rules(work / 'erc.json', blocks)
+            errors, warnings = report_rules(work / 'erc.json', blocks, root.parent)
             print(f'\n{errors} errors, {warnings} warnings')
         failed |= errors is None or bool(errors)
 
