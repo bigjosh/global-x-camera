@@ -21,6 +21,7 @@ from pathlib import Path
 
 import build_control_cluster_preview as cluster
 import build_dial_footprint as dial
+import build_logo_footprint as logo
 import build_shutter_fit_preview as shutter
 
 OUT = Path(__file__).resolve().parents[1] / 'docs/custom-pcb/p4-placement-draft.svg'
@@ -77,6 +78,11 @@ PARTS = [
     ('bat+', 44.0, 43.6, 3.0, 3.6, 'pad', '+'),
     ('bat-', 48.0, 43.6, 3.0, 3.6, 'pad', '−'),
 ]
+# Logo on the back: lettering opened in the mask over the ground pour (user, November 30: gold letters on black,
+# lower left). It sits under the camera opening, where no part has pads on the other side, so keeping vias out
+# of it costs the routing nothing. It needs copper under it, so it stays off the antenna patch.
+LOGO_CENTRE = (LENS[0], 47.5)
+
 ANT_X = MOD_CENTRE[0] + MOD_PADS / 2 - ANT_PRINTED[0]      # under the module's RF corner, on the bottom edge
 ANTENNA = (ANT_X, H - ANT_PRINTED[1] - 0.3, *ANT_PRINTED)
 
@@ -123,6 +129,12 @@ def slot():
     return LENS[0] - c, top, 2 * c, LENS[1] + HEAD / 2 + SLOT_AWAY - top
 
 
+def logo_box(margin=0.0):
+    """The logo's box in the back view, grown by `margin`, as (x, y, w, h)."""
+    w, h = logo.size()
+    return LOGO_CENTRE[0] - w / 2 - margin, LOGO_CENTRE[1] - h / 2 - margin, w + 2 * margin, h + 2 * margin
+
+
 def solid_rects():
     """Everything that occupies the parts side, as (name, x, y, w, h) in the back view."""
     out = [(p[0], p[1], p[2], p[3], p[4]) for p in PARTS]
@@ -157,6 +169,15 @@ def checks():
             gap = max(dx, dy) if min(dx, dy) < 0 else (dx * dx + dy * dy) ** 0.5
             if gap < 1.5:
                 tight.append((gap, na, nb))
+    # The logo's keep-out lies on copper: clear of the openings and the antenna patch, and behind no part's pads.
+    kx, ky, kw, kh = logo_box(logo.KEEPOUT)
+    assert kx >= 1.0 and ky >= 1.0 and kx + kw <= W - RIGHT_KEEPOUT and ky + kh <= H - 1.0, 'the logo keep-out is off the copper'
+    for name, x, y, w, h in rects:
+        dx, dy = max(x - (kx + kw), kx - (x + w)), max(y - (ky + kh), ky - (y + h))
+        assert dx > -1e-6 or dy > -1e-6, f'the logo keep-out lies behind {name}'
+        gap = max(dx, dy) if min(dx, dy) < 0 else (dx * dx + dy * dy) ** 0.5
+        if gap < 1.5:
+            tight.append((gap, 'logo keep-out', name))
     return sorted(tight)
 
 
@@ -207,6 +228,16 @@ def view(front, ox, oy, title):
     text(ax + aw / 2, ay + 2.6, 'antenna', 1.1, '#e8f3ec')
     text(ax + aw / 2, ay + 4.2, 'no copper', 0.9, '#e8f3ec')
 
+    # Logo: lettering on the back, and its keep-out on both faces.
+    kx, ky, kw, kh = logo_box(logo.KEEPOUT)
+    rect(kx, ky, kw, kh, 'fill="none" stroke="#f3deb0" stroke-width="0.1" stroke-dasharray="0.5 0.4"')
+    if front:
+        text(kx + kw / 2, ky + kh / 2 + 0.4, 'logo on the back: no vias', 1.0, '#f3deb0')
+    else:
+        d, rule, lw, _ = logo.outline(logo.LOGO_FILE)
+        lx, ly, _, _ = logo_box()
+        add(f'<path transform="translate({n(ox + lx)} {n(oy + ly)}) scale({logo.LOGO_WIDTH / lw:.5f})" fill="#e0b84e" fill-rule="{rule}" d="{d}"/>')
+
     # Parts.
     for name, x, y, w, h, kind, label in PARTS:
         fill, stroke, ink = STYLE[kind]
@@ -256,7 +287,7 @@ def view(front, ox, oy, title):
 
 
 def build():
-    width, height = 2 * W + 3 * PAD, H + 2 * PAD + 21.2
+    width, height = 2 * W + 3 * PAD, H + 2 * PAD + 23.8
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{n(width * SCALE)}" height="{n(height * SCALE)}" viewBox="0 0 {n(width)} {n(height)}" '
            f'font-family="Helvetica, Arial, sans-serif">',
            f'<rect width="{n(width)}" height="{n(height)}" fill="#f6f5f1"/>',
@@ -273,7 +304,8 @@ def build():
              f'To make the module fit, the cell stands upright under the controls and the lens sits {n(-LENS_SHIFT)} mm nearer the card slot than one third of the width ({n(LENS[0])} mm from the left edge; accepted).',
              f'The cell\'s protection board stays on its tabs at the lower end of the pack. Laid flat it may lengthen the pack: {n(UNFOLD_ALLOWANCE)} mm is left below it (dotted). Its wires go to the two pads beside it.',
              f'The camera opening is a slot {n(SLOT_TOWARD_CONNECTOR + SLOT_AWAY)} mm taller than the head: the flex climbs through it to the connector, and the head slides in it to take up slack before it is fixed.',
-             'Cell, module, lens and card slot share the horizontal centre line. The printed-antenna patch has no copper on any layer, so it shows on the back. Everything not locked is proposed.']
+             'Cell, module, lens and card slot share the horizontal centre line. The printed-antenna patch has no copper on any layer, so it shows on the back. Everything not locked is proposed.',
+             f'The logo is lettering opened in the mask over the back copper, {n(logo.size()[0])} x {n(logo.size()[1])} mm. No via comes up inside the dashed box {n(logo.KEEPOUT)} mm beyond it. The mask is matte black; these colours are only a diagram.']
     for i, s in enumerate(notes):
         out.append(f'<text x="{n(width / 2)}" y="{n(y + i * 2.6)}" font-size="1.45" text-anchor="middle" fill="#333">{s}</text>')
     out.append('</svg>')
@@ -290,6 +322,8 @@ def main():
         pts = [pad_back(k) for k in PADS[group]]
         print(f'  {group:18} pads {PADS[group][0]}-{PADS[group][-1]}: back view x {min(p[0] for p in pts):.2f}-{max(p[0] for p in pts):.2f}, '
               f'y {min(p[1] for p in pts):.2f}-{max(p[1] for p in pts):.2f}')
+    lx, ly, lw, lh = logo_box()
+    print(f'logo {lw:.2f} x {lh:.2f} mm at x {lx:.2f}-{lx + lw:.2f}, y {ly:.2f}-{ly + lh:.2f} (back view); keep-out {logo.KEEPOUT} mm beyond it')
     print('gaps under 1.5 mm:')
     for gap, a, b in tight:
         print(f'  {gap:5.2f} mm  {a} / {b}')

@@ -8,20 +8,20 @@ on the back of the third placement draft, with the keep-out each would need: no 
 Run:  python tools/build_logo_candidates.py
 """
 import json
-import re
 from pathlib import Path
 
 import build_control_cluster_preview as cluster
+import build_logo_footprint as logo
 import build_p4_placement_preview as p4
 import build_shutter_fit_preview as shutter
 
 ROOT = Path(__file__).resolve().parents[1]
-SRC = ROOT / 'hardware/beta/logo/candidates'
+SRC = logo.CANDIDATES
 SHEET = ROOT / 'docs/custom-pcb/logo-candidates.svg'
 PLACED = ROOT / 'docs/custom-pcb/logo-placement-draft.svg'
 MASK, GOLD, INK, DIM = '#151617', '#d6b25c', '#e9e6dc', '#9a968a'
 FULL = 32.0                      # width the candidates are drawn at on the sheet
-KEEPOUT = 1.0                    # margin round the logo with no via and no break in the copper
+KEEPOUT = logo.KEEPOUT           # margin round the logo with no via and no break in the copper
 W, H = p4.W, p4.H
 n = p4.n
 
@@ -30,13 +30,7 @@ def manifest():
     return json.loads((SRC / 'candidates.json').read_text())['groups']
 
 
-def outline(name):
-    """A candidate file as (path data, fill rule, width, height)."""
-    s = (SRC / name).read_text()
-    box = [float(v) for v in re.search(r'viewBox="([^"]+)"', s).group(1).split()]
-    assert abs(box[0]) < 1e-6 and abs(box[1]) < 1e-6, name
-    rule = re.search(r'fill-rule="(\w+)"', s)
-    return re.search(r'\sd="([^"]+)"', s).group(1), rule.group(1) if rule else 'nonzero', box[2], box[3]
+outline = logo.outline
 
 
 def mark(name, x, y, width, colour=GOLD):
@@ -84,7 +78,7 @@ def sheet(groups, title):
 
 # Where a logo could go, in the back view of the placement draft: name, candidate file, width, centre.
 BEHIND_CELL = (p4.CELL_X + p4.CELL_W / 2, p4.MID_Y)
-LOWER_LEFT = (p4.LENS[0], 47.5)
+LOWER_LEFT = p4.LOGO_CENTRE
 MOCKUPS = [
     ('S1, letters opened, 20 mm wide, behind the cell on the centre line', 'S1_ux1-square-bold_positive.svg', 20.0, BEHIND_CELL),
     ('S1, plate opened, 20 mm wide, behind the cell on the centre line', 'S1_ux1-square-bold_plate.svg', 20.0, BEHIND_CELL),

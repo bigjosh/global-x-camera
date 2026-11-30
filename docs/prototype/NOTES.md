@@ -599,3 +599,11 @@ wiring change; target left in recovery with HIGH HOLD for the user's meter.
 **Not checked:** each candidate's thinnest feature at 20 mm wide (0.27 to 0.32 mm) is its designer's own measurement; nothing was checked independently or against a fabricator's limits for matte black mask. No candidate was compared against existing trademarks.
 **Rejected:** nothing yet; the choice, the size and the place are the user's.
 **Evidence:** `tools/build_logo_candidates.py` and its printed checks; the five designers' reports of November 30.
+
+## 2026-11-30  Back logo placed: gold letters, lower left, 28 mm wide
+
+**Why:** shown the candidates, the user asked for gold letters on the black background, at the lower left of the back, "sized appropriately". The message said "here is what I'd like the logo to be" but carried no image, so the lettering was taken to be candidate S1, the squared wide capitals closest to the user's second reference; this is an assumption, told to the user. Size: 28 mm wide (cap height about 2.9 mm), the widest that sits centred under the camera opening with 3 mm to the antenna patch; at that size the designer's thinnest feature scales to about 0.38 mm. Place: centre (25.53, 47.5) mm in the back view. No part in the placement draft has pads behind its keep-out.
+**How it is made:** `tools/build_logo_footprint.py` writes `GLOBAL_X_Logo_28mm.kicad_mod`: mask polygons only, no copper, because copper of its own would make the pour stand off round each letter. KiCad polygons cannot have holes, so letters with counters are single outlines with zero-width slits. The keep-out (1 mm beyond the lettering, no via, unbroken back pour) is drawn on a drawing layer in the footprint and checked in `tools/build_p4_placement_preview.py`; the rule area itself is to be drawn in the board file.
+**Rejected:** the plate polarity; behind the cell; a rule area inside the footprint (its file syntax could not be checked without KiCad installed).
+**Not checked:** the footprint has not been opened in KiCad; fabricator limits for matte black mask; an independent check of geometry, file validity, fabrication and placement was running when this was written.
+**Evidence:** direct user reply, November 30; the scripts' printed checks.
