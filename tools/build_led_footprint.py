@@ -25,7 +25,13 @@ solid; in the side view below it the reflector cup opens toward the lead
 feet. The plan is therefore the part seen from its back, lens away from the
 viewer, which is how it is seen on the board from the parts side. The p.4
 land pattern shows the part's outline the same way round (mark top right) and
-the tape drawing on p.4, seen from the cover tape, has the same handedness.
+the tape drawing on p.4, seen from the cover tape, has the same handedness;
+its section shows the part lens-down in the pocket, back toward the cover
+tape, so that view is of the back. The p.4 mounting sketch settles it without
+line styles: it shows the soldered part from above, and the small square mark
+on the ledge of its back is at the far lead side, left end as drawn. Turned
+so that side is to the right, the mark is at the top right, where the p.1
+plan has it beside pin 1 (checked by the verifier, November 30).
 So the footprint copies the land pattern as drawn, with no mirroring: it is
 already KiCad's view (looking at the parts side, x right, y down). The frozen
 parts list says the opposite ("pin numbers are drawn from the lens side");

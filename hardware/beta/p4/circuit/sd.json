@@ -1,0 +1,972 @@
+{
+  "block": "sd",
+  "parts": [
+    {
+      "ref": "J401",
+      "value": "503398-1892",
+      "mpn": "503398-1892",
+      "manufacturer": "Molex",
+      "description": "microSD socket, push-push, 1.28 mm high, with card-detect switch",
+      "footprint": "GXB:MOLEX_503398-1892_microSD",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "DAT2",
+          "net": "SD_D2",
+          "type": "bidirectional"
+        },
+        {
+          "pad": "2",
+          "name": "CD/DAT3",
+          "net": "SD_D3",
+          "type": "bidirectional"
+        },
+        {
+          "pad": "3",
+          "name": "CMD",
+          "net": "SD_CMD",
+          "type": "bidirectional"
+        },
+        {
+          "pad": "4",
+          "name": "VDD",
+          "net": "VSD",
+          "type": "power_in"
+        },
+        {
+          "pad": "5",
+          "name": "CLK",
+          "net": "SD_CLK",
+          "type": "input"
+        },
+        {
+          "pad": "6",
+          "name": "VSS",
+          "net": "GND",
+          "type": "power_in"
+        },
+        {
+          "pad": "7",
+          "name": "DAT0",
+          "net": "SD_D0",
+          "type": "bidirectional"
+        },
+        {
+          "pad": "8",
+          "name": "DAT1",
+          "net": "SD_D1",
+          "type": "bidirectional"
+        },
+        {
+          "pad": "9",
+          "name": "DETECT_SWITCH",
+          "net": "SD_CD",
+          "type": "passive"
+        },
+        {
+          "pad": "10",
+          "name": "DETECT_LEVER",
+          "net": "GND",
+          "type": "passive"
+        },
+        {
+          "pad": "SH",
+          "name": "SHELL",
+          "net": "GND",
+          "type": "passive"
+        }
+      ],
+      "near": null,
+      "source": "Molex sales drawing SD-503398-003 (PSD 001, EC 635207, 2020/04/02), a mirror copy fetched November 26 and not yet stored under datasheets/: sheet 1 (pin list 1 DAT2 to 8 DAT1 with leaders to the bottom view; note 4, detect switch closed with a card in, open with none; note 7, the detect lever land is the ground land) and sheet 2 (recommended PCB pattern: terminal, shell, detect lever and detect switch lands, pattern prohibition area). docs/prototype/NOTES.md 2026-11-26 (detect switch to ground).",
+      "notes": "KiCad 10.0.8 has no footprint for this part, so GXB:MOLEX_503398-1892_microSD was drawn from sheet 2 by tools/build_microsd_footprint.py. Footprint as drawn: card entry toward -y, terminal lands at that end, pad 1 on the left. Pad 9 is the detect switch and pad 10 the detect lever; SH is the four shell lands. Card detect is active low: SD_CD is low with a card in, high (R414) with none. The footprint carries four rule areas on F.Cu (no track, via or fill): the drawing's pattern prohibition area, under most of the body. Tracks leave the terminal lands through the 1.35 mm strip between the lands and that area, or by a via in the strip. Body 13.1 x 14.05 mm; a locked card ends 2.8 mm beyond the body front (10.215 mm from the footprint origin), an ejected one 6.2 mm. Keep parts clear of the bulge in the courtyard on the right side wall: a card put in upside down sticks out there. Not checked against a part."
+    },
+    {
+      "ref": "U401",
+      "value": "TPS22918",
+      "mpn": "TPS22918DBVR",
+      "manufacturer": "Texas Instruments",
+      "description": "Card power switch, 3V3 to VSD, slew-controlled, with output discharge",
+      "footprint": "Package_TO_SOT_SMD:SOT-23-6",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "VIN",
+          "net": "3V3",
+          "type": "power_in"
+        },
+        {
+          "pad": "2",
+          "name": "GND",
+          "net": "GND",
+          "type": "power_in"
+        },
+        {
+          "pad": "3",
+          "name": "ON",
+          "net": "SD_PWR_EN",
+          "type": "input"
+        },
+        {
+          "pad": "4",
+          "name": "CT",
+          "net": "SD_CT",
+          "type": "passive"
+        },
+        {
+          "pad": "5",
+          "name": "QOD",
+          "net": "SD_QOD",
+          "type": "passive"
+        },
+        {
+          "pad": "6",
+          "name": "VOUT",
+          "net": "VSD",
+          "type": "power_out"
+        }
+      ],
+      "near": "J401.4",
+      "source": "datasheets/power/TI_TPS22918_datasheet.pdf p.3 (pin table, DBV top view), p.28 (land pattern DBV0006A: lands 1.1 x 0.6, 2.6 between rows, 0.95 pitch); docs/custom-pcb/p4-hardware-questions.md parts table (TPS22918DBVR becomes the SD card switch)",
+      "notes": "ON is active high and must not float (p.3): R401 holds it low until firmware drives pad 78. KiCad SOT-23-6 has the same numbering as TI's land pattern; its lands are 1.325 x 0.6 at 2.275 between rows, a little longer inward than TI's. 53 mohm typical at 3.3 V (p.5): about 5 mV for each 100 mA."
+    },
+    {
+      "ref": "C401",
+      "value": "1u",
+      "mpn": "GRM155R61E105KA12D",
+      "manufacturer": "Murata",
+      "description": "Card switch input capacitor, 1 uF 25 V X5R 0402",
+      "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "3V3",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "GND",
+          "type": "passive"
+        }
+      ],
+      "near": "U401.1",
+      "source": "datasheets/power/TI_TPS22918_datasheet.pdf p.4 (recommended CIN 1 uF) and p.17 (9.2.2.1, close to the pins); docs/custom-pcb/p4-hardware-questions.md parts table (1 uF line)",
+      "notes": "Not named for this place in the hardware document; fitted because the datasheet's operating conditions ask for it."
+    },
+    {
+      "ref": "C402",
+      "value": "470p",
+      "mpn": "GRM1555C1H471JA01D",
+      "manufacturer": "Murata",
+      "description": "Card switch slew capacitor on CT, 470 pF 50 V C0G 0402",
+      "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "SD_CT",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "GND",
+          "type": "passive"
+        }
+      ],
+      "near": "U401.4",
+      "source": "datasheets/power/TI_TPS22918_datasheet.pdf p.14 (Table 2: 470 pF gives 850 us rise at 3.3 V; Table 3: 16 V rating or more); docs/custom-pcb/p4-hardware-questions.md parts table (CT 470 pF)",
+      "notes": "With 10.1 uF on VSD the inrush is about 30 mA (p.19 equation 9)."
+    },
+    {
+      "ref": "R401",
+      "value": "10k",
+      "mpn": "RC0402FR-0710KL",
+      "manufacturer": "Yageo",
+      "description": "Pull-down on SD_PWR_EN: card off until firmware turns it on",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "SD_PWR_EN",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "GND",
+          "type": "passive"
+        }
+      ],
+      "near": "U401.3",
+      "source": "docs/custom-pcb/p4-hardware-questions.md pin table (SD power enable, GPIO50, pad 78: 10 k pull-down); datasheets/power/TI_TPS22918_datasheet.pdf p.3 (ON must not float)"
+    },
+    {
+      "ref": "LK401",
+      "value": "0R",
+      "mpn": "RC0402JR-070RL",
+      "manufacturer": "Yageo",
+      "description": "Quick-discharge link, QOD to VSD, fitted",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "SD_QOD",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "VSD",
+          "type": "passive"
+        }
+      ],
+      "near": "U401.5",
+      "source": "docs/custom-pcb/p4-hardware-questions.md \"Card power: fit the load switch's discharge link\" and parts table (QOD link, 0 ohm); datasheets/power/TI_TPS22918_datasheet.pdf p.13 (QOD tied to VOUT: 25 ohm typical at 3.3 V, p.5)",
+      "notes": "Fitted. With it the off card rail falls to 0 V: about 230 us from 90% to 10% with 10 uF (p.13 Table 1). Take it off if LK402 is ever fitted."
+    },
+    {
+      "ref": "LK402",
+      "value": "0R",
+      "mpn": "PMR03EZPJ000",
+      "manufacturer": "Rohm",
+      "description": "Bypass link site across the card switch, 3V3 to VSD, not fitted",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "fit": false,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "3V3",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "VSD",
+          "type": "passive"
+        }
+      ],
+      "near": "U401.6",
+      "source": "docs/custom-pcb/p4-hardware-questions.md parts table (bypass link site, PMR03EZPJ000: SD-switch bypass only); docs/custom-pcb/beta-parts-list.md (0603 site, 0 fitted)",
+      "notes": "Not fitted. If it is ever fitted, remove LK401 or U401 first: otherwise the discharge path loads 3V3 whenever the card is switched off."
+    },
+    {
+      "ref": "C403",
+      "value": "10u",
+      "mpn": "GRM188R61A106KE69J",
+      "manufacturer": "Murata",
+      "description": "Card rail bulk capacitor at the socket, 10 uF 10 V X5R 0603",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "VSD",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "GND",
+          "type": "passive"
+        }
+      ],
+      "near": "J401.4",
+      "source": "docs/custom-pcb/p4-hardware-questions.md \"Card power loss during a write: keep at least 10 uF at the socket\"; parts table (10 uF 0603 line)"
+    },
+    {
+      "ref": "C404",
+      "value": "100n",
+      "mpn": "GRM155R71C104KA88D",
+      "manufacturer": "Murata",
+      "description": "Card rail bypass at the socket, 100 nF 16 V X7R 0402",
+      "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "VSD",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "GND",
+          "type": "passive"
+        }
+      ],
+      "near": "J401.4",
+      "source": "docs/custom-pcb/p4-hardware-questions.md parts table (100 nF line); the block brief asks for 100 nF beside the 10 uF",
+      "notes": "Nearest the VDD land; C403 behind it."
+    },
+    {
+      "ref": "R402",
+      "value": "10k",
+      "mpn": "RC0402FR-0710KL",
+      "manufacturer": "Yageo",
+      "description": "Pull-up on SD CMD to the switched card rail",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "VSD",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "SD_CMD",
+          "type": "passive"
+        }
+      ],
+      "near": "J401.3",
+      "source": "docs/custom-pcb/p4-hardware-questions.md question 1 (10 k on CMD and D0 to D3, to the switched card rail) and pin table"
+    },
+    {
+      "ref": "R403",
+      "value": "10k",
+      "mpn": "RC0402FR-0710KL",
+      "manufacturer": "Yageo",
+      "description": "Pull-up on SD D0 to the switched card rail",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "VSD",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "SD_D0",
+          "type": "passive"
+        }
+      ],
+      "near": "J401.7",
+      "source": "docs/custom-pcb/p4-hardware-questions.md question 1 (10 k on CMD and D0 to D3, to the switched card rail) and pin table"
+    },
+    {
+      "ref": "R404",
+      "value": "10k",
+      "mpn": "RC0402FR-0710KL",
+      "manufacturer": "Yageo",
+      "description": "Pull-up on SD D1 to the switched card rail",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "VSD",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "SD_D1",
+          "type": "passive"
+        }
+      ],
+      "near": "J401.8",
+      "source": "docs/custom-pcb/p4-hardware-questions.md question 1 (10 k on CMD and D0 to D3, to the switched card rail) and pin table"
+    },
+    {
+      "ref": "R405",
+      "value": "10k",
+      "mpn": "RC0402FR-0710KL",
+      "manufacturer": "Yageo",
+      "description": "Pull-up on SD D2 to the switched card rail",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "VSD",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "SD_D2",
+          "type": "passive"
+        }
+      ],
+      "near": "J401.1",
+      "source": "docs/custom-pcb/p4-hardware-questions.md question 1 (10 k on CMD and D0 to D3, to the switched card rail) and pin table"
+    },
+    {
+      "ref": "R406",
+      "value": "10k",
+      "mpn": "RC0402FR-0710KL",
+      "manufacturer": "Yageo",
+      "description": "Pull-up on SD D3 to the switched card rail",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "VSD",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "SD_D3",
+          "type": "passive"
+        }
+      ],
+      "near": "J401.2",
+      "source": "docs/custom-pcb/p4-hardware-questions.md question 1 (10 k on CMD and D0 to D3, to the switched card rail) and pin table"
+    },
+    {
+      "ref": "R407",
+      "value": "22R",
+      "mpn": "RC0402FR-0722RL",
+      "manufacturer": "Yageo",
+      "description": "Series resistor on SD D1, at the module end",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "SD_D1_M",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "SD_D1",
+          "type": "passive"
+        }
+      ],
+      "near": "U201.23",
+      "source": "docs/custom-pcb/p4-hardware-questions.md new parts (22 to 33 ohm 0402 on CLK, CMD and data, for example RC0402FR-0722RL), pin table (pads 23 to 28) and \"Also to carry\" (series resistors at the module end)",
+      "notes": "At the module end, beside the module pad. The module's reference is assumed to be U201."
+    },
+    {
+      "ref": "R408",
+      "value": "22R",
+      "mpn": "RC0402FR-0722RL",
+      "manufacturer": "Yageo",
+      "description": "Series resistor on SD D0, at the module end",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "SD_D0_M",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "SD_D0",
+          "type": "passive"
+        }
+      ],
+      "near": "U201.24",
+      "source": "docs/custom-pcb/p4-hardware-questions.md new parts (22 to 33 ohm 0402 on CLK, CMD and data, for example RC0402FR-0722RL), pin table (pads 23 to 28) and \"Also to carry\" (series resistors at the module end)",
+      "notes": "At the module end, beside the module pad. The module's reference is assumed to be U201."
+    },
+    {
+      "ref": "R409",
+      "value": "22R",
+      "mpn": "RC0402FR-0722RL",
+      "manufacturer": "Yageo",
+      "description": "Series resistor on SD CLK, at the module end",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "SD_CLK_M",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "SD_CLK",
+          "type": "passive"
+        }
+      ],
+      "near": "U201.25",
+      "source": "docs/custom-pcb/p4-hardware-questions.md new parts (22 to 33 ohm 0402 on CLK, CMD and data, for example RC0402FR-0722RL), pin table (pads 23 to 28) and \"Also to carry\" (series resistors at the module end)",
+      "notes": "Closest of the six to its module pad. At the module end, beside the module pad. The module's reference is assumed to be U201."
+    },
+    {
+      "ref": "R410",
+      "value": "22R",
+      "mpn": "RC0402FR-0722RL",
+      "manufacturer": "Yageo",
+      "description": "Series resistor on SD CMD, at the module end",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "SD_CMD_M",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "SD_CMD",
+          "type": "passive"
+        }
+      ],
+      "near": "U201.26",
+      "source": "docs/custom-pcb/p4-hardware-questions.md new parts (22 to 33 ohm 0402 on CLK, CMD and data, for example RC0402FR-0722RL), pin table (pads 23 to 28) and \"Also to carry\" (series resistors at the module end)",
+      "notes": "At the module end, beside the module pad. The module's reference is assumed to be U201."
+    },
+    {
+      "ref": "R411",
+      "value": "22R",
+      "mpn": "RC0402FR-0722RL",
+      "manufacturer": "Yageo",
+      "description": "Series resistor on SD D3, at the module end",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "SD_D3_M",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "SD_D3",
+          "type": "passive"
+        }
+      ],
+      "near": "U201.27",
+      "source": "docs/custom-pcb/p4-hardware-questions.md new parts (22 to 33 ohm 0402 on CLK, CMD and data, for example RC0402FR-0722RL), pin table (pads 23 to 28) and \"Also to carry\" (series resistors at the module end)",
+      "notes": "At the module end, beside the module pad. The module's reference is assumed to be U201."
+    },
+    {
+      "ref": "R412",
+      "value": "22R",
+      "mpn": "RC0402FR-0722RL",
+      "manufacturer": "Yageo",
+      "description": "Series resistor on SD D2, at the module end",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "SD_D2_M",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "SD_D2",
+          "type": "passive"
+        }
+      ],
+      "near": "U201.28",
+      "source": "docs/custom-pcb/p4-hardware-questions.md new parts (22 to 33 ohm 0402 on CLK, CMD and data, for example RC0402FR-0722RL), pin table (pads 23 to 28) and \"Also to carry\" (series resistors at the module end)",
+      "notes": "At the module end, beside the module pad. The module's reference is assumed to be U201."
+    },
+    {
+      "ref": "R413",
+      "value": "10k",
+      "mpn": "RC0402FR-0710KL",
+      "manufacturer": "Yageo",
+      "description": "Pull-up on SD CLK to the switched card rail, not fitted",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "fit": false,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "VSD",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "SD_CLK",
+          "type": "passive"
+        }
+      ],
+      "near": "J401.5",
+      "source": "docs/custom-pcb/p4-hardware-questions.md question 1 and pin table (unfitted pull-up on CLK); \"Can wait for the bench\" (CLK level during a radio session)",
+      "notes": "Not fitted. The document chooses no part; 10 k, the same as the other pull-ups, is my value."
+    },
+    {
+      "ref": "C405",
+      "value": "10p",
+      "mpn": "",
+      "manufacturer": "",
+      "description": "Tuning capacitor on SD CLK to ground, not fitted",
+      "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "fit": false,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "SD_CLK",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "GND",
+          "type": "passive"
+        }
+      ],
+      "near": "R409.2",
+      "source": "docs/custom-pcb/p4-hardware-questions.md question 1 and pin table (unfitted C on CLK); Espressif hardware design guidelines 1.3.11 (reserve a capacitor to ground on CLK)",
+      "notes": "Not fitted. The document chooses no part and leaves the value to the bench; 10 pF is my placeholder, no part number chosen. It sits just after the CLK series resistor, where the two make a filter."
+    },
+    {
+      "ref": "R414",
+      "value": "100k",
+      "mpn": "RC0402FR-07100KL",
+      "manufacturer": "Yageo",
+      "description": "Card-detect pull-up to the always-on 3.3 V",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "3V3",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "SD_CD",
+          "type": "passive"
+        }
+      ],
+      "near": "J401.9",
+      "source": "docs/custom-pcb/p4-hardware-questions.md pin table (SD card detect, GPIO7, pad 22: about 100 k to the always-on 3.3 V) and parts table (100 k line gains the card-detect pull-up)",
+      "notes": "SD_CD is low with a card in and high with none. 33 uA flows while a card is in."
+    },
+    {
+      "ref": "U402",
+      "value": "TPD6E05U06",
+      "mpn": "TPD6E05U06RVZR",
+      "manufacturer": "Texas Instruments",
+      "description": "Six-line ESD array on the card lines at the socket, 0.5 pF a line, not fitted",
+      "footprint": "Package_SON:Texas_R-PUSON-N14",
+      "fit": false,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "NC (opposite pad 14)",
+          "net": "SD_D2",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "NC (opposite pad 13)",
+          "net": "SD_D3",
+          "type": "passive"
+        },
+        {
+          "pad": "3",
+          "name": "NC (opposite pad 12)",
+          "net": "SD_CMD",
+          "type": "passive"
+        },
+        {
+          "pad": "4",
+          "name": "NC (opposite pad 11)",
+          "net": "SD_CLK",
+          "type": "passive"
+        },
+        {
+          "pad": "5",
+          "name": "GND",
+          "net": "GND",
+          "type": "power_in"
+        },
+        {
+          "pad": "6",
+          "name": "NC (opposite pad 9)",
+          "net": "SD_D0",
+          "type": "passive"
+        },
+        {
+          "pad": "7",
+          "name": "NC (opposite pad 8)",
+          "net": "SD_D1",
+          "type": "passive"
+        },
+        {
+          "pad": "8",
+          "name": "D3-",
+          "net": "SD_D1",
+          "type": "passive"
+        },
+        {
+          "pad": "9",
+          "name": "D3+",
+          "net": "SD_D0",
+          "type": "passive"
+        },
+        {
+          "pad": "10",
+          "name": "GND",
+          "net": "GND",
+          "type": "power_in"
+        },
+        {
+          "pad": "11",
+          "name": "D2-",
+          "net": "SD_CLK",
+          "type": "passive"
+        },
+        {
+          "pad": "12",
+          "name": "D2+",
+          "net": "SD_CMD",
+          "type": "passive"
+        },
+        {
+          "pad": "13",
+          "name": "D1-",
+          "net": "SD_D3",
+          "type": "passive"
+        },
+        {
+          "pad": "14",
+          "name": "D1+",
+          "net": "SD_D2",
+          "type": "passive"
+        }
+      ],
+      "near": "J401.5",
+      "source": "TI TPD6E05U06 datasheet SLVSBO7O (Rev. O, August 2024), fetched from ti.com on November 30, not stored: p.5 (RVZ pin table and top view: 14 D1+, 13 D1-, 12 D2+, 11 D2-, 9 D3+, 8 D3-, 5 and 10 GND, 1 to 4, 6 and 7 NC), p.6 (line voltage 0 to 5.5 V), p.22 (package 3.5 x 1.35 mm, 0.5 pitch), p.23 (land pattern: lands 0.2 x 0.5, rows 1.25 apart); docs/custom-pcb/p4-hardware-questions.md \"Also to carry\" (unfitted ESD array footprint at the socket)",
+      "notes": "Not fitted. Chosen by me; the document names no part. Looked up: datasheet read from ti.com today, stock and price not checked. No supply pin, so nothing can feed the card rail through it. The lines are in the socket's order (D2, D3, CMD, CLK, ground, D0, D1) so they run straight through. The six NC pads are not connected inside the part (p.5: for straight-through routing, may float or be grounded); each is put on the net of the pad facing it so a line can enter on one side and leave on the other. The KiCad footprint has the datasheet's numbering; its lands are 0.2 x 0.75 at 1.35 between rows, longer outward than TI's. 0.5 mm pitch with the joints under the body: hot plate only."
+    },
+    {
+      "ref": "TP401",
+      "value": "SD_CLK",
+      "mpn": "",
+      "manufacturer": "",
+      "description": "Test pad: SD CLK, socket side of the series resistor",
+      "footprint": "TestPoint:TestPoint_Pad_D1.0mm",
+      "fit": false,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "SD_CLK",
+          "type": "passive"
+        }
+      ],
+      "near": "R413.2",
+      "source": "docs/custom-pcb/p4-hardware-questions.md \"Also to carry\", test pads (SD CLK, SD CMD, SD D0, the switched card rail)",
+      "notes": "A bare 1.0 mm pad: no part. Keep the stub to it short."
+    },
+    {
+      "ref": "TP402",
+      "value": "SD_CMD",
+      "mpn": "",
+      "manufacturer": "",
+      "description": "Test pad: SD CMD, socket side of the series resistor",
+      "footprint": "TestPoint:TestPoint_Pad_D1.0mm",
+      "fit": false,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "SD_CMD",
+          "type": "passive"
+        }
+      ],
+      "near": "R402.2",
+      "source": "docs/custom-pcb/p4-hardware-questions.md \"Also to carry\", test pads (SD CLK, SD CMD, SD D0, the switched card rail)",
+      "notes": "A bare 1.0 mm pad: no part. Keep the stub to it short."
+    },
+    {
+      "ref": "TP403",
+      "value": "SD_D0",
+      "mpn": "",
+      "manufacturer": "",
+      "description": "Test pad: SD D0, socket side of the series resistor",
+      "footprint": "TestPoint:TestPoint_Pad_D1.0mm",
+      "fit": false,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "SD_D0",
+          "type": "passive"
+        }
+      ],
+      "near": "R403.2",
+      "source": "docs/custom-pcb/p4-hardware-questions.md \"Also to carry\", test pads (SD CLK, SD CMD, SD D0, the switched card rail)",
+      "notes": "A bare 1.0 mm pad: no part. Keep the stub to it short."
+    },
+    {
+      "ref": "TP404",
+      "value": "VSD",
+      "mpn": "",
+      "manufacturer": "",
+      "description": "Test pad: the switched card rail",
+      "footprint": "TestPoint:TestPoint_Pad_D1.0mm",
+      "fit": false,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "VSD",
+          "type": "passive"
+        }
+      ],
+      "near": "C403.1",
+      "source": "docs/custom-pcb/p4-hardware-questions.md \"Also to carry\", test pads (SD CLK, SD CMD, SD D0, the switched card rail)",
+      "notes": "A bare 1.0 mm pad: no part. Keep the stub to it short."
+    }
+  ],
+  "nets": [
+    {
+      "name": "GND",
+      "class": "power",
+      "description": "ground; the socket's shell and detect lever are on it"
+    },
+    {
+      "name": "3V3",
+      "class": "power",
+      "description": "the 3.3 V rail: card switch input and the card-detect pull-up"
+    },
+    {
+      "name": "VSD",
+      "class": "power",
+      "description": "the switched card rail, from U401: socket VDD, its capacitors and the five pull-ups. Off, and discharged to 0 V, until firmware raises SD_PWR_EN"
+    },
+    {
+      "name": "SD_PWR_EN",
+      "class": "signal",
+      "description": "module pad 78 (GPIO50): high turns the card rail on; 10 k to ground here"
+    },
+    {
+      "name": "SD_CD",
+      "class": "signal",
+      "description": "module pad 22 (GPIO7): card detect, low with a card in; 100 k to 3V3 here"
+    },
+    {
+      "name": "SD_D1_M",
+      "class": "signal",
+      "description": "module pad 23 (GPIO8), to R407"
+    },
+    {
+      "name": "SD_D0_M",
+      "class": "signal",
+      "description": "module pad 24 (GPIO9), to R408"
+    },
+    {
+      "name": "SD_CLK_M",
+      "class": "signal",
+      "description": "module pad 25 (GPIO10), to R409; keep this piece as short as it can be"
+    },
+    {
+      "name": "SD_CMD_M",
+      "class": "signal",
+      "description": "module pad 26 (GPIO11), to R410"
+    },
+    {
+      "name": "SD_D3_M",
+      "class": "signal",
+      "description": "module pad 27 (GPIO12), to R411"
+    },
+    {
+      "name": "SD_D2_M",
+      "class": "signal",
+      "description": "module pad 28 (GPIO13), to R412"
+    },
+    {
+      "name": "SD_CLK",
+      "class": "signal",
+      "description": "card clock from R409 to socket pad 5. The six SD_ lines: one layer over unbroken ground, CMD and data within 1.27 mm of this length, under about 50 mm"
+    },
+    {
+      "name": "SD_CMD",
+      "class": "signal",
+      "description": "card command from R410 to socket pad 3"
+    },
+    {
+      "name": "SD_D0",
+      "class": "signal",
+      "description": "card data 0 from R408 to socket pad 7"
+    },
+    {
+      "name": "SD_D1",
+      "class": "signal",
+      "description": "card data 1 from R407 to socket pad 8"
+    },
+    {
+      "name": "SD_D2",
+      "class": "signal",
+      "description": "card data 2 from R412 to socket pad 1"
+    },
+    {
+      "name": "SD_D3",
+      "class": "signal",
+      "description": "card data 3 from R411 to socket pad 2"
+    },
+    {
+      "name": "SD_CT",
+      "class": "signal",
+      "description": "local: the card switch's slew pin, with C402"
+    },
+    {
+      "name": "SD_QOD",
+      "class": "signal",
+      "description": "local: the card switch's discharge pin, joined to VSD by LK401"
+    }
+  ],
+  "assumptions": [
+    "The Molex drawing was read: SD-503398-003, sheets 1 to 3, from a mirror copy fetched on November 26 (SHA-256 84cc2baa1d4e2f7fc9857dd9500d4531ad3ef8902048a128103a8d27ddcaf928). molex.com refused automated download on November 30, so it was not compared with Molex's current issue.",
+    "Card detect polarity, from the drawing: the switch is closed with a card in and open with none (sheet 1 note 4), and the detect lever land is the ground land (sheet 2, flag 7). So SD_CD is low with a card in.",
+    "Socket pin order, from the drawing: in the land pattern pad 1 (DAT2) is the terminal 4.45 mm from the cam-slider side and pad 8 (DAT1) the one nearest the other side. The pin list's leaders point at the bottom view; the top-view order was worked out from the two views being mirror images. Meter one socket against a card before ordering boards.",
+    "The pattern prohibition area on sheet 2 is taken to mean no copper on the socket's side of the board. It is in the footprint as rule areas on F.Cu only; inner layers and the back are free.",
+    "With the socket on the right edge of the front view, card entry toward the edge (footprint turned so -y points to +x), pad 1 (D2) is at the top and pad 8 (D1) at the bottom, the same order as module pads 28 to 23 in the placement draft. So the pin table's order (D1, D0, CLK, CMD, D3, D2 on pads 23 to 28) needs no mirror.",
+    "Series resistors: 22 ohm fitted on all six lines, the document's example value. 33 ohm fits the same footprints.",
+    "Pull-ups, the unfitted CLK pull-up and the test pads are on the socket side of the series resistors.",
+    "A 1 uF input capacitor (C401) is added at the card switch because TI's operating conditions ask for it; the hardware document does not list it for this place.",
+    "ESD array: TPD6E05U06RVZR is my choice. Its six NC pads are wired to the facing line for straight-through routing.",
+    "The module's reference is taken to be U201 in the \"near\" of R407 to R412.",
+    "Test pads have fit false because nothing is placed on them.",
+    "The socket has no separate write-protect or second detect contact; the card-detect line has no series resistor and no ESD part, as the documents ask for none."
+  ],
+  "open": [
+    "Store the Molex drawing in datasheets/connectors with a source file. The copy read is outside the repository: /tmp/claude-0/-home-user-global-x-camera/07e75a8d-8d10-5de2-9000-72491e4a97cc/scratchpad/dl/5033981892_Molex.pdf. The hardware document and the parts list still say the drawing is unread.",
+    "The socket's terminal lands are at the card-entry end, so they sit at the board edge and the six lines must turn back under the socket. The front copper under the body is forbidden, so they go down to In2 by vias in the 1.35 mm strip behind the lands. That breaks the document's \"one layer\" wish for these lines; the ground plane on In1 is still unbroken above them.",
+    "If the owner reads the prohibition area as allowing covered copper, the four rule areas can be taken out of the footprint generator.",
+    "Setback of the socket from the board edge is for the placement step: a locked card ends 10.215 mm from the footprint origin toward -y. The project note of November 26 puts the socket front 2.8 mm inside the housing face for a flush card.",
+    "The fitted values of the series resistors and the CLK capacitor wait for the bench (20 MHz first), as the document says.",
+    "The card rail's fall with LK401 fitted is about 230 us with 10 uF by TI's table; not measured. The document listed the fall as unread.",
+    "Stock was not checked for any part in this block."
+  ]
+}

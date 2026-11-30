@@ -117,10 +117,12 @@ def signal_pads():
     out = []
     for row, yy in ((PLUG_ROW_NEAR_HEAD, y), (PLUG_ROW_FAR, -y)):
         for i, pin in enumerate(row):
-            x_photo = -SPAN / 2 + i * PITCH                 # photograph: head up, contacts toward the viewer
-            out.append((str(pin), round(x_photo, 4), round(yy, 4), SIGNAL_W, round(length, 4)))
-            # Seen from the parts side with the head still up, x mirrors. The footprint then has the head DOWN
-            # (toward +y), a half turn, which mirrors x back and puts the near-head row at +y: same x, y as above.
+            # The rows above are listed as the photograph shows them: contacts toward the viewer, head up.
+            # From the parts side the plug is seen from behind, which mirrors x. The footprint is drawn with
+            # the head toward +y, a half turn from "head up", which mirrors x again and puts the near-head
+            # row at +y. So the photograph's left-to-right order is the footprint's left-to-right order.
+            x = -SPAN / 2 + i * PITCH + 0.0
+            out.append((str(pin), round(x, 4) + 0.0, round(yy, 4), SIGNAL_W, round(length, 4)))
     return out
 
 
@@ -148,6 +150,7 @@ def footprint():
          '\t(attr smd)']
     # Fabrication layer: body, pin 1 corner, which side faces the lens.
     bx, by = BODY_L / 2, BODY_W / 2
+    cx = max(FLEX_HALF_W, bx, POWER_SPAN / 2 + POWER_W / 2) + CLEAR      # courtyard half-length
     o.append(f'\t(fp_rect (start {-bx} {-by}) (end {bx} {by}) {stroke.format(w=0.1)} (fill no) (layer "F.Fab"))')
     one = next(p for p in signal_pads() if p[0] == '1')
     o.append(f'\t(fp_circle (center {one[1]} {round(-by + 0.25, 3)}) (end {round(one[1] + 0.1, 3)} {round(-by + 0.25, 3)}) '
@@ -155,22 +158,21 @@ def footprint():
     o.append(f'\t(fp_text user "LENS THIS SIDE (even row)" (at 0 2.0 0) (layer "F.Fab") {font.format(s=0.5, t=0.08)})')
     o.append(f'\t(fp_line (start -0.4 2.6) (end 0 3.0) {stroke.format(w=0.1)} (layer "F.Fab"))')
     o.append(f'\t(fp_line (start 0.4 2.6) (end 0 3.0) {stroke.format(w=0.1)} (layer "F.Fab"))')
-    o.append(f'\t(fp_text user "1" (at {round(one[1] + 1.3, 3)} -1.6 0) (layer "F.Fab") {font.format(s=0.5, t=0.08)})')
-    o.append(f'\t(fp_text user "2" (at {round(one[1] + 1.3, 3)} 1.45 0) (layer "F.Fab") {font.format(s=0.5, t=0.08)})')
-    o.append(f'\t(fp_text user "29" (at {round(-one[1] - 1.4, 3)} -1.6 0) (layer "F.Fab") {font.format(s=0.5, t=0.08)})')
-    o.append(f'\t(fp_text user "30" (at {round(-one[1] - 1.4, 3)} 1.45 0) (layer "F.Fab") {font.format(s=0.5, t=0.08)})')
+    o.append(f'\t(fp_text user "1" (at {round(cx + 0.35, 3)} -0.745 0) (layer "F.Fab") {font.format(s=0.5, t=0.08)})')
+    o.append(f'\t(fp_text user "2" (at {round(cx + 0.35, 3)} 0.745 0) (layer "F.Fab") {font.format(s=0.5, t=0.08)})')
+    o.append(f'\t(fp_text user "29" (at {round(-cx - 0.45, 3)} -0.745 0) (layer "F.Fab") {font.format(s=0.5, t=0.08)})')
+    o.append(f'\t(fp_text user "30" (at {round(-cx - 0.45, 3)} 0.745 0) (layer "F.Fab") {font.format(s=0.5, t=0.08)})')
     # Notes: the mated flex, and Hirose's no-trace box between the rows.
     o.append(f'\t(fp_rect (start {-FLEX_HALF_W} {-FLEX_TAIL}) (end {FLEX_HALF_W} {round(by + 0.1, 3)}) {stroke.format(w=0.05)} (fill no) (layer "Dwgs.User"))')
     o.append(f'\t(fp_text user "flex, {HEIGHT} mm above the board" (at 0 -1.3 0) (layer "Dwgs.User") {font.format(s=0.3, t=0.045)})')
     nx, ny = POWER_SPAN / 2 - POWER_W / 2, SIGNAL_INNER / 2
     o.append(f'\t(fp_rect (start {round(-nx, 4)} {-ny}) (end {round(nx, 4)} {ny}) {stroke.format(w=0.05)} (fill no) (layer "Cmts.User"))')
-    o.append(f'\t(fp_text user "tracks here only under solder mask; no vias (Hirose)" (at 0 0 0) (layer "Cmts.User") {font.format(s=0.2, t=0.03)})')
+    o.append(f'\t(fp_text user "under solder mask only; no vias (Hirose)" (at 0 0 0) (layer "Cmts.User") {font.format(s=0.2, t=0.03)})')
     o.append(f'\t(fp_text user "pad N mates module plug pin N; even row toward the lens" (at 0 -3.4 0) (layer "Cmts.User") {font.format(s=0.4, t=0.06)})')
     # Silk: one dot at pin 1, outside the flex outline.
     o.append(f'\t(fp_circle (center {one[1]} {round(-FLEX_TAIL - CLEAR - 0.3, 3)}) (end {round(one[1] + 0.1, 3)} {round(-FLEX_TAIL - CLEAR - 0.3, 3)}) '
              f'{stroke.format(w=0.12)} (fill yes) (layer "F.SilkS"))')
     # Courtyard: the pads, the body and the flex that lies over the board on the far side.
-    cx = max(FLEX_HALF_W, bx, POWER_SPAN / 2 + POWER_W / 2) + CLEAR
     o.append(f'\t(fp_rect (start {-cx} {round(-FLEX_TAIL - CLEAR, 3)}) (end {cx} {round(POWER_OUTER / 2 + CLEAR, 3)}) '
              f'{stroke.format(w=0.05)} (fill no) (layer "F.CrtYd"))')
     # Pads. Mask and paste openings equal the copper.

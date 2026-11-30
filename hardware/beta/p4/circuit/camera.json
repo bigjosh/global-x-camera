@@ -1,0 +1,1280 @@
+{
+  "block": "camera",
+  "parts": [
+    {
+      "ref": "J301",
+      "value": "BM28B0.6-30DS",
+      "mpn": "BM28B0.6-30DS/2-0.35V(51)",
+      "manufacturer": "Hirose",
+      "description": "Camera connector: board-to-FPC receptacle, 30 contacts at 0.35 mm, 0.6 mm stacking height; mates the plug on the CAM-6G3-073CLR flex",
+      "footprint": "GXB:Hirose_BM28B0.6-30DS-2-0.35V_2x15_P0.35mm",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "VANA_2V8",
+          "net": "CAM_2V8",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "GND",
+          "net": "GND",
+          "type": "passive"
+        },
+        {
+          "pad": "3",
+          "name": "GND",
+          "net": "GND",
+          "type": "passive"
+        },
+        {
+          "pad": "4",
+          "name": "VCORE_1V15",
+          "net": "CAM_1V2",
+          "type": "passive"
+        },
+        {
+          "pad": "5",
+          "name": "VDDIO_1V8",
+          "net": "CAM_1V8",
+          "type": "passive"
+        },
+        {
+          "pad": "6",
+          "name": "XSHUTDOWN",
+          "net": "CAM_XSHUT",
+          "type": "passive"
+        },
+        {
+          "pad": "7",
+          "name": "GPIO0",
+          "net": "CAM_GPIO0",
+          "type": "passive"
+        },
+        {
+          "pad": "8",
+          "name": "GND",
+          "net": "GND",
+          "type": "passive"
+        },
+        {
+          "pad": "9",
+          "name": "GPIO1",
+          "net": "CAM_STROBE",
+          "type": "passive"
+        },
+        {
+          "pad": "10",
+          "name": "DATA1P",
+          "net": "CSI_D0_P",
+          "type": "passive"
+        },
+        {
+          "pad": "11",
+          "name": "GPIO2",
+          "net": null,
+          "type": "no_connect"
+        },
+        {
+          "pad": "12",
+          "name": "DATA1N",
+          "net": "CSI_D0_N",
+          "type": "passive"
+        },
+        {
+          "pad": "13",
+          "name": "GPIO3",
+          "net": null,
+          "type": "no_connect"
+        },
+        {
+          "pad": "14",
+          "name": "GND",
+          "net": "GND",
+          "type": "passive"
+        },
+        {
+          "pad": "15",
+          "name": "GPIO4",
+          "net": null,
+          "type": "no_connect"
+        },
+        {
+          "pad": "16",
+          "name": "CLKP",
+          "net": "CSI_CK_P",
+          "type": "passive"
+        },
+        {
+          "pad": "17",
+          "name": "GPIO5",
+          "net": null,
+          "type": "no_connect"
+        },
+        {
+          "pad": "18",
+          "name": "CLKN",
+          "net": "CSI_CK_N",
+          "type": "passive"
+        },
+        {
+          "pad": "19",
+          "name": "NC",
+          "net": null,
+          "type": "no_connect"
+        },
+        {
+          "pad": "20",
+          "name": "GND",
+          "net": "GND",
+          "type": "passive"
+        },
+        {
+          "pad": "21",
+          "name": "NC",
+          "net": null,
+          "type": "no_connect"
+        },
+        {
+          "pad": "22",
+          "name": "DATA2P",
+          "net": "CSI_D1_P",
+          "type": "passive"
+        },
+        {
+          "pad": "23",
+          "name": "GND",
+          "net": "GND",
+          "type": "passive"
+        },
+        {
+          "pad": "24",
+          "name": "DATA2N",
+          "net": "CSI_D1_N",
+          "type": "passive"
+        },
+        {
+          "pad": "25",
+          "name": "SCL",
+          "net": "CAM_SCL",
+          "type": "passive"
+        },
+        {
+          "pad": "26",
+          "name": "GND",
+          "net": "GND",
+          "type": "passive"
+        },
+        {
+          "pad": "27",
+          "name": "SDA",
+          "net": "CAM_SDA",
+          "type": "passive"
+        },
+        {
+          "pad": "28",
+          "name": "CLKIN",
+          "net": "CAM_CLK",
+          "type": "passive"
+        },
+        {
+          "pad": "29",
+          "name": "GND",
+          "net": "GND",
+          "type": "passive"
+        },
+        {
+          "pad": "30",
+          "name": "GND",
+          "net": "GND",
+          "type": "passive"
+        },
+        {
+          "pad": "MP",
+          "name": "HOLD_DOWN",
+          "net": "GND",
+          "type": "passive"
+        }
+      ],
+      "near": null,
+      "source": "Signals by pin number: datasheets/camera/CAM-56G3_DB5264_module_brief.pdf p.2 (figure 1); the same on datasheets/camera/STEVAL-CAM-M0I_PCB4280D_schematic.pdf sheet 2 (J2, BM28B0.6-30DS) and on datasheets/camera/CAM-5G0-079CLR_schematic.pdf (J1, the plug of the sister module, hold-downs 31 to 34 on GND). Pad positions: tools/build_camera_connector_footprint.py (two routes, stated there). Land pattern: datasheets/connectors/BM28B0.6-30DS_51_drawing.pdf p.1. Which rail is which: datasheets/camera/VD56G3_DS12968_datasheet.pdf p.19 Table 7 and p.31 (VANA 2.8 V, VDDIO 1.8 V, VCORE 1.15 V nominal, 1.08 to 1.26 V).",
+      "notes": "Pad N mates module plug pin N. Hirose does not number the contacts (the connector has no polarity); the numbers are ST's, as on its adapter board. Footprint at rotation 0, parts-side view: even row (2 to 30) at +y with pad 2 at +x, odd row (1 to 29) at -y with pad 1 at +x. THE EVEN ROW MUST FACE THE LENS: a half turn puts pin 1 on pin 30 and 2.8 V on a ground pin. On the placement draft the connector is above the lens in the front view, so rotation is 0. Pads 11, 13, 15, 17 (sensor GPIO2 to GPIO5) are unused and open; 19 and 21 are NC on the module. MP: the four hold-down pads, grounded. Courtyard covers the flex (8.0 mm wide, 1.6 mm past the connector centre on the odd-row side, 0.6 mm above the board): no part under it. Reflow with an 0.08 mm stencil, 250 C peak, two cycles at most, no flux by hand; 10 mating cycles (frozen parts list). Check the orientation with a module on a bare board before soldering anything."
+    },
+    {
+      "ref": "U301",
+      "value": "TLV70028",
+      "mpn": "TLV70028DDCR",
+      "manufacturer": "Texas Instruments",
+      "description": "Sensor 2.8 V regulator, 200 mA LDO, SOT-23-THIN (DDC)",
+      "footprint": "Package_TO_SOT_SMD:TSOT-23-5",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "IN",
+          "net": "3V3",
+          "type": "power_in"
+        },
+        {
+          "pad": "2",
+          "name": "GND",
+          "net": "GND",
+          "type": "power_in"
+        },
+        {
+          "pad": "3",
+          "name": "EN",
+          "net": "3V3",
+          "type": "input"
+        },
+        {
+          "pad": "4",
+          "name": "NC",
+          "net": "GND",
+          "type": "passive"
+        },
+        {
+          "pad": "5",
+          "name": "OUT",
+          "net": "CAM_2V8",
+          "type": "power_out"
+        }
+      ],
+      "near": "J301.1",
+      "source": "datasheets/power/TI_TLV700_datasheet.pdf p.4 (DDC package top view and pin functions: 1 IN, 2 GND, 3 EN, 4 NC, 5 OUT), p.6 (2 to 5.5 V in, 2%, enable above 0.9 V), p.11 (EN may be tied to IN), p.39 to 40 (DDC0005A outline and land), orderable table (this part number); docs/custom-pcb/p4-hardware-questions.md question 4",
+      "notes": "Feeds VANA (J301 pad 1), 25 mA at most. Enable tied to input: the rail rises with 3.3 V. Pad 4 is NC; TI allows it on ground (p.4). KiCad TSOT-23-5 (JEDEC MO-193, which TI's DDC drawing names): pads 1.325 x 0.6 at 2.27 mm row spacing against TI's 1.1 x 0.6 at 2.7; it covers the lead foot (ends 1.28 to 1.53 mm from centre) with the pad ending at 1.8. Place the three regulators off the pin 1 end of J301."
+    },
+    {
+      "ref": "C301",
+      "value": "1u",
+      "mpn": "GRM155R61E105KA12D",
+      "manufacturer": "Murata",
+      "description": "U301 input capacitor, 1 uF 25 V X5R 0402",
+      "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "3V3",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "GND",
+          "type": "passive"
+        }
+      ],
+      "near": "U301.1",
+      "source": "datasheets/power/TI_TLV700_datasheet.pdf p.4 and p.13 (1 uF ceramic at IN); part number from docs/custom-pcb/beta-parts-list.md (1 uF line)"
+    },
+    {
+      "ref": "C302",
+      "value": "1u",
+      "mpn": "GRM155R61E105KA12D",
+      "manufacturer": "Murata",
+      "description": "U301 output capacitor, 1 uF 25 V X5R 0402",
+      "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "CAM_2V8",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "GND",
+          "type": "passive"
+        }
+      ],
+      "near": "U301.5",
+      "source": "datasheets/power/TI_TLV700_datasheet.pdf p.4 and p.13 (1 uF ceramic at OUT for stability); part number from docs/custom-pcb/beta-parts-list.md (1 uF line)"
+    },
+    {
+      "ref": "U302",
+      "value": "TLV70018",
+      "mpn": "TLV70018DDCR",
+      "manufacturer": "Texas Instruments",
+      "description": "Sensor 1.8 V regulator, 200 mA LDO, SOT-23-THIN (DDC)",
+      "footprint": "Package_TO_SOT_SMD:TSOT-23-5",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "IN",
+          "net": "3V3",
+          "type": "power_in"
+        },
+        {
+          "pad": "2",
+          "name": "GND",
+          "net": "GND",
+          "type": "power_in"
+        },
+        {
+          "pad": "3",
+          "name": "EN",
+          "net": "3V3",
+          "type": "input"
+        },
+        {
+          "pad": "4",
+          "name": "NC",
+          "net": "GND",
+          "type": "passive"
+        },
+        {
+          "pad": "5",
+          "name": "OUT",
+          "net": "CAM_1V8",
+          "type": "power_out"
+        }
+      ],
+      "near": "J301.1",
+      "source": "datasheets/power/TI_TLV700_datasheet.pdf p.4 (DDC package top view and pin functions: 1 IN, 2 GND, 3 EN, 4 NC, 5 OUT), p.6 (2 to 5.5 V in, 2%, enable above 0.9 V), p.11 (EN may be tied to IN), p.39 to 40 (DDC0005A outline and land), orderable table (this part number); docs/custom-pcb/p4-hardware-questions.md question 4",
+      "notes": "Feeds VDDIO (J301 pad 5) and the oscillator only, about 13 mA. Never tied to VO4; the bus pull-ups are not on this rail. The part number was picked from memory in the hardware document; it is in TI's orderable table in the stored datasheet. Footprint and pad 4 as U301."
+    },
+    {
+      "ref": "C303",
+      "value": "1u",
+      "mpn": "GRM155R61E105KA12D",
+      "manufacturer": "Murata",
+      "description": "U302 input capacitor, 1 uF 25 V X5R 0402",
+      "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "3V3",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "GND",
+          "type": "passive"
+        }
+      ],
+      "near": "U302.1",
+      "source": "datasheets/power/TI_TLV700_datasheet.pdf p.4 and p.13 (1 uF ceramic at IN); part number from docs/custom-pcb/beta-parts-list.md (1 uF line)"
+    },
+    {
+      "ref": "C304",
+      "value": "1u",
+      "mpn": "GRM155R61E105KA12D",
+      "manufacturer": "Murata",
+      "description": "U302 output capacitor, 1 uF 25 V X5R 0402",
+      "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "CAM_1V8",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "GND",
+          "type": "passive"
+        }
+      ],
+      "near": "U302.5",
+      "source": "datasheets/power/TI_TLV700_datasheet.pdf p.4 and p.13 (1 uF ceramic at OUT for stability); part number from docs/custom-pcb/beta-parts-list.md (1 uF line)"
+    },
+    {
+      "ref": "U303",
+      "value": "TLV70012",
+      "mpn": "TLV70012DDCR",
+      "manufacturer": "Texas Instruments",
+      "description": "Sensor 1.2 V regulator, 200 mA LDO, SOT-23-THIN (DDC)",
+      "footprint": "Package_TO_SOT_SMD:TSOT-23-5",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "IN",
+          "net": "3V3",
+          "type": "power_in"
+        },
+        {
+          "pad": "2",
+          "name": "GND",
+          "net": "GND",
+          "type": "power_in"
+        },
+        {
+          "pad": "3",
+          "name": "EN",
+          "net": "3V3",
+          "type": "input"
+        },
+        {
+          "pad": "4",
+          "name": "NC",
+          "net": "GND",
+          "type": "passive"
+        },
+        {
+          "pad": "5",
+          "name": "OUT",
+          "net": "CAM_1V2",
+          "type": "power_out"
+        }
+      ],
+      "near": "J301.1",
+      "source": "datasheets/power/TI_TLV700_datasheet.pdf p.4 (DDC package top view and pin functions: 1 IN, 2 GND, 3 EN, 4 NC, 5 OUT), p.6 (2 to 5.5 V in, 2%, enable above 0.9 V), p.11 (EN may be tied to IN), p.39 to 40 (DDC0005A outline and land), orderable table (this part number); docs/custom-pcb/p4-hardware-questions.md question 4",
+      "notes": "Feeds VCORE (J301 pad 4): 1.176 to 1.224 V against the sensor's 1.08 to 1.26 V (DS12968 p.31). 86 mA at most while streaming, so 0.18 W and about 43 C rise at 236 C/W (arithmetic; TLV700 p.5): give pads 2 and 4 ground copper. Footprint and pad 4 as U301."
+    },
+    {
+      "ref": "C305",
+      "value": "1u",
+      "mpn": "GRM155R61E105KA12D",
+      "manufacturer": "Murata",
+      "description": "U303 input capacitor, 1 uF 25 V X5R 0402",
+      "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "3V3",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "GND",
+          "type": "passive"
+        }
+      ],
+      "near": "U303.1",
+      "source": "datasheets/power/TI_TLV700_datasheet.pdf p.4 and p.13 (1 uF ceramic at IN); part number from docs/custom-pcb/beta-parts-list.md (1 uF line)"
+    },
+    {
+      "ref": "C306",
+      "value": "1u",
+      "mpn": "GRM155R61E105KA12D",
+      "manufacturer": "Murata",
+      "description": "U303 output capacitor, 1 uF 25 V X5R 0402",
+      "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "CAM_1V2",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "GND",
+          "type": "passive"
+        }
+      ],
+      "near": "U303.5",
+      "source": "datasheets/power/TI_TLV700_datasheet.pdf p.4 and p.13 (1 uF ceramic at OUT for stability); part number from docs/custom-pcb/beta-parts-list.md (1 uF line)"
+    },
+    {
+      "ref": "C307",
+      "value": "10u",
+      "mpn": "GRM188R61A106KE69J",
+      "manufacturer": "Murata",
+      "description": "VANA bulk at the connector, 10 uF 10 V X5R 0603",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "CAM_2V8",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "GND",
+          "type": "passive"
+        }
+      ],
+      "near": "J301.1",
+      "source": "datasheets/camera/STEVAL-CAM-M0I_PCB4280D_schematic.pdf sheet 2 (bulk and 100 nF on each rail at J2; ST fits 4.7 uF); datasheets/camera/VD56G3_DS12968_datasheet.pdf p.24 Table 9 (external: 10 uF on VANA and VCORE, 1 uF on VDDIO); docs/custom-pcb/beta-parts-list.md design values (10 uF at the camera connector)",
+      "notes": "ST's adapter fits 4.7 uF here; the sensor datasheet asks for 10 uF outside the module. 10 uF 0603 is the frozen design's value and a part already on the list. Sits off the pin 1 end of J301, outside the flex."
+    },
+    {
+      "ref": "C308",
+      "value": "100n",
+      "mpn": "GRM155R71C104KA88D",
+      "manufacturer": "Murata",
+      "description": "VANA 100 nF at the connector, 16 V X7R 0402",
+      "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "CAM_2V8",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "GND",
+          "type": "passive"
+        }
+      ],
+      "near": "J301.1",
+      "source": "datasheets/camera/STEVAL-CAM-M0I_PCB4280D_schematic.pdf sheet 2 (bulk and 100 nF on each rail at J2; ST fits 4.7 uF); datasheets/camera/VD56G3_DS12968_datasheet.pdf p.24 Table 9 (external: 10 uF on VANA and VCORE, 1 uF on VDDIO); docs/custom-pcb/beta-parts-list.md design values (10 uF at the camera connector)",
+      "notes": "As ST's C2."
+    },
+    {
+      "ref": "C309",
+      "value": "10u",
+      "mpn": "GRM188R61A106KE69J",
+      "manufacturer": "Murata",
+      "description": "VCORE bulk at the connector, 10 uF 10 V X5R 0603",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "CAM_1V2",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "GND",
+          "type": "passive"
+        }
+      ],
+      "near": "J301.4",
+      "source": "datasheets/camera/STEVAL-CAM-M0I_PCB4280D_schematic.pdf sheet 2 (bulk and 100 nF on each rail at J2; ST fits 4.7 uF); datasheets/camera/VD56G3_DS12968_datasheet.pdf p.24 Table 9 (external: 10 uF on VANA and VCORE, 1 uF on VDDIO); docs/custom-pcb/beta-parts-list.md design values (10 uF at the camera connector)",
+      "notes": "ST's adapter fits 4.7 uF here; the sensor datasheet asks for 10 uF outside the module. 10 uF 0603 is the frozen design's value and a part already on the list. Sits off the pin 1 end of J301, outside the flex."
+    },
+    {
+      "ref": "C310",
+      "value": "100n",
+      "mpn": "GRM155R71C104KA88D",
+      "manufacturer": "Murata",
+      "description": "VCORE 100 nF at the connector, 16 V X7R 0402",
+      "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "CAM_1V2",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "GND",
+          "type": "passive"
+        }
+      ],
+      "near": "J301.4",
+      "source": "datasheets/camera/STEVAL-CAM-M0I_PCB4280D_schematic.pdf sheet 2 (bulk and 100 nF on each rail at J2; ST fits 4.7 uF); datasheets/camera/VD56G3_DS12968_datasheet.pdf p.24 Table 9 (external: 10 uF on VANA and VCORE, 1 uF on VDDIO); docs/custom-pcb/beta-parts-list.md design values (10 uF at the camera connector)",
+      "notes": "As ST's C3."
+    },
+    {
+      "ref": "C311",
+      "value": "10u",
+      "mpn": "GRM188R61A106KE69J",
+      "manufacturer": "Murata",
+      "description": "VDDIO bulk at the connector, 10 uF 10 V X5R 0603",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "CAM_1V8",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "GND",
+          "type": "passive"
+        }
+      ],
+      "near": "J301.5",
+      "source": "datasheets/camera/STEVAL-CAM-M0I_PCB4280D_schematic.pdf sheet 2 (bulk and 100 nF on each rail at J2; ST fits 4.7 uF); datasheets/camera/VD56G3_DS12968_datasheet.pdf p.24 Table 9 (external: 10 uF on VANA and VCORE, 1 uF on VDDIO); docs/custom-pcb/beta-parts-list.md design values (10 uF at the camera connector)",
+      "notes": "ST's adapter fits 4.7 uF here; the sensor datasheet asks for 1 uF outside the module. 10 uF 0603 is the frozen design's value and a part already on the list. Sits off the pin 1 end of J301, outside the flex. 10 uF keeps one part for all three rails; 1 uF or 4.7 uF would also do."
+    },
+    {
+      "ref": "C312",
+      "value": "100n",
+      "mpn": "GRM155R71C104KA88D",
+      "manufacturer": "Murata",
+      "description": "VDDIO 100 nF at the connector, 16 V X7R 0402",
+      "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "CAM_1V8",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "GND",
+          "type": "passive"
+        }
+      ],
+      "near": "J301.5",
+      "source": "datasheets/camera/STEVAL-CAM-M0I_PCB4280D_schematic.pdf sheet 2 (bulk and 100 nF on each rail at J2; ST fits 4.7 uF); datasheets/camera/VD56G3_DS12968_datasheet.pdf p.24 Table 9 (external: 10 uF on VANA and VCORE, 1 uF on VDDIO); docs/custom-pcb/beta-parts-list.md design values (10 uF at the camera connector)",
+      "notes": "As ST's C7."
+    },
+    {
+      "ref": "Y301",
+      "value": "12MHz",
+      "mpn": "ECS-2520MVLC-120-CN-TR",
+      "manufacturer": "ECS",
+      "description": "Sensor clock: 12 MHz CMOS oscillator, 1.6 to 3.6 V, 2.5 x 2.0 mm",
+      "footprint": "Oscillator:Oscillator_SMD_ECS_2520MV-xxx-xx-4Pin_2.5x2.0mm",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "TRI_STATE",
+          "net": "CAM_1V8",
+          "type": "input"
+        },
+        {
+          "pad": "2",
+          "name": "GND",
+          "net": "GND",
+          "type": "power_in"
+        },
+        {
+          "pad": "3",
+          "name": "OUTPUT",
+          "net": "CAM_CLK_OSC",
+          "type": "output"
+        },
+        {
+          "pad": "4",
+          "name": "VDD",
+          "net": "CAM_1V8",
+          "type": "power_in"
+        }
+      ],
+      "near": "J301.28",
+      "source": "ECS-2520MVLC datasheet, Rev. 2022, p.1 (pad connections 1 tri-state, 2 ground, 3 output, 4 Vdd; bottom view; suggested land; start-up 5 ms maximum; rise and fall 7 ns maximum; 1.5 mA), fetched from ecsxtal.com/store/pdf/ECS-2520MVLC.pdf on November 30, not stored in the repository. Wiring as datasheets/camera/STEVAL-CAM-M0I_PCB4280D_schematic.pdf sheet 2 (Y1: pad 1 to VDDIO, 100 nF on pad 4).",
+      "notes": "Pad 1 high or open runs the output; tied to the rail as ST does. On CAM_1V8 so the clock never exceeds VDDIO + 0.3 V. KiCad's ECS 2520MV footprint is ECS's suggested land (0.9 x 0.8 mm pads, 0.95 and 0.65 mm apart) turned a quarter turn, numbered counter-clockwise from above as the datasheet's bottom view requires. Pad 1 is the chamfered pad underneath; a part fitted half a turn round has its supply reversed. Pad 28 of J301 is at the end of the connector nearest the processor module."
+    },
+    {
+      "ref": "C313",
+      "value": "100n",
+      "mpn": "GRM155R71C104KA88D",
+      "manufacturer": "Murata",
+      "description": "Oscillator supply decoupling, 100 nF 16 V X7R 0402",
+      "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "CAM_1V8",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "GND",
+          "type": "passive"
+        }
+      ],
+      "near": "Y301.4",
+      "source": "datasheets/camera/STEVAL-CAM-M0I_PCB4280D_schematic.pdf sheet 2 (C5); part number from docs/custom-pcb/beta-parts-list.md (100 nF line)"
+    },
+    {
+      "ref": "R301",
+      "value": "33R",
+      "mpn": "RC0402FR-0733RL",
+      "manufacturer": "Yageo",
+      "description": "Oscillator output series resistor, 33 ohm 1% 0402",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "CAM_CLK_OSC",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "CAM_CLK",
+          "type": "passive"
+        }
+      ],
+      "near": "Y301.3",
+      "source": "docs/custom-pcb/p4-hardware-questions.md question 4 and new parts (33 ohm at the oscillator output)",
+      "notes": "ST's adapter has no resistor here. Part number formed from Yageo's code by me, not looked up."
+    },
+    {
+      "ref": "R302",
+      "value": "2k2",
+      "mpn": "RC0402FR-072K2L",
+      "manufacturer": "Yageo",
+      "description": "Camera I2C clock pull-up to VO4, 2.2 k 1% 0402",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "VO4",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "CAM_SCL",
+          "type": "passive"
+        }
+      ],
+      "near": "U201.66",
+      "source": "docs/custom-pcb/p4-hardware-questions.md question 1 (2.2 k from SCL and SDA to pad 66, beside pad 66); part number from docs/custom-pcb/beta-parts-list.md (2.2 k line)",
+      "notes": "To VO4 only, never to CAM_1V8 or 3V3."
+    },
+    {
+      "ref": "R303",
+      "value": "2k2",
+      "mpn": "RC0402FR-072K2L",
+      "manufacturer": "Yageo",
+      "description": "Camera I2C data pull-up to VO4, 2.2 k 1% 0402",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "VO4",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "CAM_SDA",
+          "type": "passive"
+        }
+      ],
+      "near": "U201.66",
+      "source": "docs/custom-pcb/p4-hardware-questions.md question 1 (2.2 k from SCL and SDA to pad 66, beside pad 66); part number from docs/custom-pcb/beta-parts-list.md (2.2 k line)",
+      "notes": "To VO4 only, never to CAM_1V8 or 3V3."
+    },
+    {
+      "ref": "C314",
+      "value": "100n",
+      "mpn": "GRM155R71C104KA88D",
+      "manufacturer": "Murata",
+      "description": "Optional VO4 decoupling, 100 nF 0402, not fitted",
+      "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "fit": false,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "VO4",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "GND",
+          "type": "passive"
+        }
+      ],
+      "near": "U201.66",
+      "source": "docs/custom-pcb/p4-hardware-questions.md question 1 and new parts (optional 100 nF at pad 66)",
+      "notes": "Footprint only. The module already has 11.1 uF on VO4."
+    },
+    {
+      "ref": "R304",
+      "value": "1k",
+      "mpn": "RC0402FR-071KL",
+      "manufacturer": "Yageo",
+      "description": "XSHUTDOWN series resistor at the module pad, 1.0 k 1% 0402",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "CAM_XSHUT_M",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "CAM_XSHUT",
+          "type": "passive"
+        }
+      ],
+      "near": "U201.75",
+      "source": "docs/custom-pcb/p4-hardware-questions.md question 1 (1.0 k in series at the module pad); part number from docs/custom-pcb/beta-parts-list.md (1.0 k line)"
+    },
+    {
+      "ref": "R305",
+      "value": "22k",
+      "mpn": "RC0402FR-0722KL",
+      "manufacturer": "Yageo",
+      "description": "XSHUTDOWN pull-down at the connector, 22 k 1% 0402",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "CAM_XSHUT",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "GND",
+          "type": "passive"
+        }
+      ],
+      "near": "J301.6",
+      "source": "docs/custom-pcb/p4-hardware-questions.md question 1 and new parts (22 k to ground at the connector)",
+      "notes": "Holds the sensor in reset until the boot hook drives the pin. Pad 6 is in the row that faces the lens opening, so the resistor sits off the pin 1 end of J301. Part number formed from Yageo's code by me, not looked up."
+    },
+    {
+      "ref": "R306",
+      "value": "1k",
+      "mpn": "RC0402FR-071KL",
+      "manufacturer": "Yageo",
+      "description": "Strobe series resistor, 1.0 k 1% 0402",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "fit": true,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "CAM_STROBE",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "CAM_STROBE_M",
+          "type": "passive"
+        }
+      ],
+      "near": "J301.9",
+      "source": "docs/custom-pcb/p4-hardware-questions.md question 1 (1.0 k in series); frozen pin table (series resistor at the sensor side); part number from docs/custom-pcb/beta-parts-list.md (1.0 k line)",
+      "notes": "The sensor drives this line, so the resistor is at the connector end."
+    },
+    {
+      "ref": "R307",
+      "value": "100k",
+      "mpn": "RC0402FR-07100KL",
+      "manufacturer": "Yageo",
+      "description": "Strobe pull-down, 100 k 0402, not fitted",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "fit": false,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "CAM_STROBE",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "GND",
+          "type": "passive"
+        }
+      ],
+      "near": "J301.9",
+      "source": "docs/custom-pcb/p4-hardware-questions.md question 1 (unfitted 100 k pull-down footprint); part number from docs/custom-pcb/beta-parts-list.md (100 k line)",
+      "notes": "Footprint only."
+    },
+    {
+      "ref": "LK301",
+      "value": "0R (not fitted)",
+      "mpn": "RC0402JR-070RL",
+      "manufacturer": "Yageo",
+      "description": "Link from sensor GPIO0 to the strobe line, 0402, not fitted",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "fit": false,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "CAM_GPIO0",
+          "type": "passive"
+        },
+        {
+          "pad": "2",
+          "name": "2",
+          "net": "CAM_STROBE",
+          "type": "passive"
+        }
+      ],
+      "near": "J301.7",
+      "source": "docs/custom-pcb/p4-hardware-questions.md pin table notes (sensor GPIO0: a pad and an unfitted link) and \"Still to decide\" (a pad and an unfitted 0 ohm link are enough for the trigger); part number from docs/custom-pcb/beta-parts-list.md (0 ohm link)",
+      "notes": "Fitted, it puts GPIO0 on the strobe line, so the processor's strobe pin reaches GPIO0 through R306: for a frame-start trigger, or to keep the strobe on GPIO0 as the prototype firmware has it. GPIO0 and GPIO1 are then tied together: firmware must leave one of them an input."
+    },
+    {
+      "ref": "TP301",
+      "value": "CAM_XSHUT",
+      "mpn": "",
+      "manufacturer": "",
+      "description": "Test pad, XSHUTDOWN at the sensor",
+      "footprint": "TestPoint:TestPoint_Pad_D1.0mm",
+      "fit": false,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "CAM_XSHUT",
+          "type": "passive"
+        }
+      ],
+      "near": "J301.6",
+      "source": "docs/custom-pcb/p4-hardware-questions.md (Also to carry into the schematic: test pads)",
+      "notes": "Bare 1.0 mm pad, no part."
+    },
+    {
+      "ref": "TP302",
+      "value": "CAM_CLK",
+      "mpn": "",
+      "manufacturer": "",
+      "description": "Test pad, sensor clock, sensor side of R301",
+      "footprint": "TestPoint:TestPoint_Pad_D1.0mm",
+      "fit": false,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "CAM_CLK",
+          "type": "passive"
+        }
+      ],
+      "near": "J301.28",
+      "source": "docs/custom-pcb/p4-hardware-questions.md (Also to carry into the schematic: test pads)",
+      "notes": "Bare 1.0 mm pad, no part."
+    },
+    {
+      "ref": "TP303",
+      "value": "CAM_SCL",
+      "mpn": "",
+      "manufacturer": "",
+      "description": "Test pad, camera I2C clock",
+      "footprint": "TestPoint:TestPoint_Pad_D1.0mm",
+      "fit": false,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "CAM_SCL",
+          "type": "passive"
+        }
+      ],
+      "near": "J301.25",
+      "source": "docs/custom-pcb/p4-hardware-questions.md (Also to carry into the schematic: test pads)",
+      "notes": "Bare 1.0 mm pad, no part."
+    },
+    {
+      "ref": "TP304",
+      "value": "CAM_SDA",
+      "mpn": "",
+      "manufacturer": "",
+      "description": "Test pad, camera I2C data",
+      "footprint": "TestPoint:TestPoint_Pad_D1.0mm",
+      "fit": false,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "CAM_SDA",
+          "type": "passive"
+        }
+      ],
+      "near": "J301.27",
+      "source": "docs/custom-pcb/p4-hardware-questions.md (Also to carry into the schematic: test pads)",
+      "notes": "Bare 1.0 mm pad, no part."
+    },
+    {
+      "ref": "TP305",
+      "value": "CAM_STROBE",
+      "mpn": "",
+      "manufacturer": "",
+      "description": "Test pad, strobe, sensor side of R306",
+      "footprint": "TestPoint:TestPoint_Pad_D1.0mm",
+      "fit": false,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "CAM_STROBE",
+          "type": "passive"
+        }
+      ],
+      "near": "J301.9",
+      "source": "docs/custom-pcb/p4-hardware-questions.md (Also to carry into the schematic: test pads)",
+      "notes": "Bare 1.0 mm pad, no part."
+    },
+    {
+      "ref": "TP306",
+      "value": "CAM_GPIO0",
+      "mpn": "",
+      "manufacturer": "",
+      "description": "Test pad, sensor GPIO0",
+      "footprint": "TestPoint:TestPoint_Pad_D1.0mm",
+      "fit": false,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "CAM_GPIO0",
+          "type": "passive"
+        }
+      ],
+      "near": "J301.7",
+      "source": "docs/custom-pcb/p4-hardware-questions.md (Also to carry into the schematic: test pads)",
+      "notes": "Bare 1.0 mm pad, no part."
+    },
+    {
+      "ref": "TP307",
+      "value": "CAM_2V8",
+      "mpn": "",
+      "manufacturer": "",
+      "description": "Test pad, sensor 2.8 V rail",
+      "footprint": "TestPoint:TestPoint_Pad_D1.0mm",
+      "fit": false,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "CAM_2V8",
+          "type": "passive"
+        }
+      ],
+      "near": "U301.5",
+      "source": "docs/custom-pcb/p4-hardware-questions.md (Also to carry into the schematic: test pads)",
+      "notes": "Bare 1.0 mm pad, no part."
+    },
+    {
+      "ref": "TP308",
+      "value": "CAM_1V8",
+      "mpn": "",
+      "manufacturer": "",
+      "description": "Test pad, sensor 1.8 V rail",
+      "footprint": "TestPoint:TestPoint_Pad_D1.0mm",
+      "fit": false,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "CAM_1V8",
+          "type": "passive"
+        }
+      ],
+      "near": "U302.5",
+      "source": "docs/custom-pcb/p4-hardware-questions.md (Also to carry into the schematic: test pads)",
+      "notes": "Bare 1.0 mm pad, no part."
+    },
+    {
+      "ref": "TP309",
+      "value": "CAM_1V2",
+      "mpn": "",
+      "manufacturer": "",
+      "description": "Test pad, sensor 1.2 V rail",
+      "footprint": "TestPoint:TestPoint_Pad_D1.0mm",
+      "fit": false,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "CAM_1V2",
+          "type": "passive"
+        }
+      ],
+      "near": "U303.5",
+      "source": "docs/custom-pcb/p4-hardware-questions.md (Also to carry into the schematic: test pads)",
+      "notes": "Bare 1.0 mm pad, no part."
+    },
+    {
+      "ref": "TP310",
+      "value": "VO4",
+      "mpn": "",
+      "manufacturer": "",
+      "description": "Test pad, VO4, module pad 66: shows its level before the hook, its rise and its settled voltage",
+      "footprint": "TestPoint:TestPoint_Pad_D1.0mm",
+      "fit": false,
+      "pins": [
+        {
+          "pad": "1",
+          "name": "1",
+          "net": "VO4",
+          "type": "passive"
+        }
+      ],
+      "near": "U201.66",
+      "source": "docs/custom-pcb/p4-hardware-questions.md (Also to carry into the schematic: test pads)",
+      "notes": "Bare 1.0 mm pad, no part."
+    }
+  ],
+  "nets": [
+    {
+      "name": "GND",
+      "class": "power",
+      "description": "ground"
+    },
+    {
+      "name": "3V3",
+      "class": "power",
+      "description": "the 3.3 V rail; feeds the three sensor regulators and their enables"
+    },
+    {
+      "name": "VO4",
+      "class": "power",
+      "description": "module pad 66, 1.8 V from the boot hook: the two bus pull-ups, an unfitted 100 nF and a test pad, nothing else"
+    },
+    {
+      "name": "CAM_2V8",
+      "class": "power",
+      "description": "sensor analog supply VANA, 2.8 V, U301 to J301 pad 1"
+    },
+    {
+      "name": "CAM_1V8",
+      "class": "power",
+      "description": "sensor I/O supply VDDIO, 1.8 V, U302 to J301 pad 5 and the oscillator"
+    },
+    {
+      "name": "CAM_1V2",
+      "class": "power",
+      "description": "sensor core supply VCORE, 1.2 V, U303 to J301 pad 4"
+    },
+    {
+      "name": "CSI_D0_P",
+      "class": "diff100",
+      "description": "sensor DATA1P, J301 pad 10, to module pad 42"
+    },
+    {
+      "name": "CSI_D0_N",
+      "class": "diff100",
+      "description": "sensor DATA1N, J301 pad 12, to module pad 41"
+    },
+    {
+      "name": "CSI_CK_P",
+      "class": "diff100",
+      "description": "sensor CLKP, J301 pad 16, to module pad 43"
+    },
+    {
+      "name": "CSI_CK_N",
+      "class": "diff100",
+      "description": "sensor CLKN, J301 pad 18, to module pad 44"
+    },
+    {
+      "name": "CSI_D1_P",
+      "class": "diff100",
+      "description": "sensor DATA2P, J301 pad 22, to module pad 46"
+    },
+    {
+      "name": "CSI_D1_N",
+      "class": "diff100",
+      "description": "sensor DATA2N, J301 pad 24, to module pad 45"
+    },
+    {
+      "name": "CAM_SCL",
+      "class": "signal",
+      "description": "camera I2C clock, module pad 73 to J301 pad 25, pulled up to VO4"
+    },
+    {
+      "name": "CAM_SDA",
+      "class": "signal",
+      "description": "camera I2C data, module pad 74 to J301 pad 27, pulled up to VO4"
+    },
+    {
+      "name": "CAM_XSHUT_M",
+      "class": "signal",
+      "description": "XSHUTDOWN at module pad 75, ahead of R304"
+    },
+    {
+      "name": "CAM_XSHUT",
+      "class": "signal",
+      "description": "XSHUTDOWN at J301 pad 6, with 22 k to ground"
+    },
+    {
+      "name": "CAM_STROBE_M",
+      "class": "signal",
+      "description": "strobe at module pad 76, after R306"
+    },
+    {
+      "name": "CAM_STROBE",
+      "class": "signal",
+      "description": "sensor GPIO1, J301 pad 9: the strobe output"
+    },
+    {
+      "name": "CAM_GPIO0",
+      "class": "signal",
+      "description": "sensor GPIO0, J301 pad 7: test pad and unfitted link only (local)"
+    },
+    {
+      "name": "CAM_CLK_OSC",
+      "class": "signal",
+      "description": "12 MHz at the oscillator output, ahead of R301 (local)"
+    },
+    {
+      "name": "CAM_CLK",
+      "class": "signal",
+      "description": "12 MHz at J301 pad 28, sensor CLKIN (local)"
+    }
+  ],
+  "assumptions": [
+    "J301 pad by pad (pad N mates module plug pin N): 1 VANA_2V8 = CAM_2V8; 2 GND = GND; 3 GND = GND; 4 VCORE_1V15 = CAM_1V2; 5 VDDIO_1V8 = CAM_1V8; 6 XSHUTDOWN = CAM_XSHUT; 7 GPIO0 = CAM_GPIO0; 8 GND = GND; 9 GPIO1 = CAM_STROBE; 10 DATA1P = CSI_D0_P; 11 GPIO2 = open; 12 DATA1N = CSI_D0_N; 13 GPIO3 = open; 14 GND = GND; 15 GPIO4 = open; 16 CLKP = CSI_CK_P; 17 GPIO5 = open; 18 CLKN = CSI_CK_N; 19 NC = open; 20 GND = GND; 21 NC = open; 22 DATA2P = CSI_D1_P; 23 GND = GND; 24 DATA2N = CSI_D1_N; 25 SCL = CAM_SCL; 26 GND = GND; 27 SDA = CAM_SDA; 28 CLKIN = CAM_CLK; 29 GND = GND; 30 GND = GND; MP hold-downs = GND.",
+    "Signal for each pin number: DB5264 figure 1, ST's adapter schematic (J2) and the sister module's schematic (J1) agree on all 30. The CAM-6G3 module's own schematic is not stored.",
+    "Where each number sits on the footprint, route 1: ST prints 30 over 29 at one end of the plug and 02 over 01 at the other (DB5264 p.2 photograph, contact side, head up: 30 and 29 on the left; the row nearer the head is the even row). The plug mates face down, so from the parts side left and right swap.",
+    "Route 2, not using the printed numbers: on the flex in the same photograph the row nearer the head has two-contact groups at positions 3-4, 6-7 and 9-10 from the left with a contact on the ground hatch between the last two, and the other row has two bare stubs at positions 4-5. Only the numbering of route 1 puts the three CSI pairs, a ground and the two NC pins there. The generator script asserts this and rejects the other three numberings.",
+    "The lens looks out of the parts side and the flex comes up through the slot with its plug facing the board (prototype notes, November 30). If the module were mounted any other way the footprint orientation must be worked out again.",
+    "Hirose numbers nothing on this connector and calls it non-polarised; \"Hirose's numbering\" is taken to be ST's use of it. The frozen STM32 documents never settled the orientation (they left it for a module in hand), so nothing in the repository confirms it beyond the photograph.",
+    "Hold-down pads are ground: shown on the sister module's schematic only.",
+    "CSI wired true: DATA1 to lane 0, DATA2 to lane 1, P to P. Firmware must then clear all three P/N swap bits and the lane-map swap in the sensor (OIF_CTRL 0x030c). The prototype firmware sets all three P/N swaps (out_itf {2,1,1,1,0}) because ST's adapter crosses them; carried over unchanged it gives no image.",
+    "The strobe is taken from sensor GPIO1 (pad 9): DS12968 p.13 lists GPIO1 to 7 as strobe outputs and GPIO0 as the frame-start input. No document names the pin. The prototype uses GPIO0 because ST's adapter passes nothing else; firmware moves the strobe to GPIO1, or LK301 is fitted.",
+    "The GPIO0 link goes to the strobe line, the reading of \"the strobe now has its pin and resistor; a pad and an unfitted 0 ohm link are enough for the trigger\". No spare module pin is used.",
+    "Sensor rails: VANA 2.8 V to pad 1, VCORE 1.2 V to pad 4 (the module calls it 1.15 V; 1.08 to 1.26 V allowed), VDDIO 1.8 V to pad 5 (DS12968 p.19, p.31).",
+    "Sequencing: supplies and clock may come up in any order while XSHUTDOWN is low (DS12968 p.26); R305 holds it low. The oscillator needs up to 5 ms after CAM_1V8 (ECS datasheet), so firmware releases XSHUTDOWN no sooner than that after 3.3 V. Power-down: standby, XSHUTDOWN low, then rails (p.27).",
+    "Enables tied to inputs: with 3.3 V ramping from the buck-boost the three outputs follow it up, so there is no separate inrush pulse. The 0 ohm option to move an enable to a GPIO is not on the board: the documents give it no pin.",
+    "Each regulator has 1 uF in and 1 uF out at its pins (TLV700 datasheet) and each rail has 10 uF and 100 nF at the connector (ST's arrangement, the sensor datasheet's 10 uF). 10 uF 0603 on all three rails keeps one part number; ST fits 4.7 uF.",
+    "TLV700 pad 4 (NC) is grounded for heat, which TI allows. KiCad TSOT-23-5 is used for TI's DDC package (both JEDEC MO-193).",
+    "Sensor GPIO2 to GPIO5 are left open, as inputs or low outputs after reset (DS12968 p.19); ST brings three of them to test points only.",
+    "Paste openings on J301 equal the pads, which is Hirose's pattern for an 0.08 mm stencil. Mask opening equals the pad, leaving 0.17 mm dams for the black mask.",
+    "Part numbers RC0402FR-0733RL and RC0402FR-0722KL were formed from Yageo's code and not looked up. The others are from the frozen parts list or the stored datasheets. Stock was not checked.",
+    "near = U201.66, U201.75: the module is U201 in module.json as read on November 30."
+  ],
+  "open": [
+    "ORIENTATION OF J301 rests on one ST photograph read two ways. Before the boards are ordered, or at the latest before J301 is soldered, lay a module on the pattern and check that pin 01 printed on the flex lands on pad 1. A half turn destroys nothing only if caught before power.",
+    "ESCAPE FROM THE EVEN ROW. The row that faces the lens opening carries all three CSI pairs, the clock input, XSHUTDOWN, VCORE and six grounds (pads 2 to 30). In the placement draft the opening's edge is 0.85 mm from those pads, room for about two tracks. The other way out is the 1.18 mm channel between the pad rows, toward the two ends of the connector: three tracks at 0.15 mm, four at 0.127 mm, under solder mask (Hirose). This cannot be routed as the draft stands without vias under or beside the connector, a smaller via than 0.3/0.6 mm, or moving the opening's edge. Layout must settle it first. The odd row (VANA, VDDIO, SCL, SDA, GPIOs) faces away from the lens and is free.",
+    "CSI CROSSING. On one layer, with the pairs leaving the even row toward the lens, the clock pair arrives at the module the right way round and both data pairs arrive with P and N exchanged (the module has clock as P,N and data as N,P; the connector has all three as P,N). Leaving through the channel instead reverses it: data the right way round but on the other lane (DATA1 on lane 1, which the sensor can remap), clock exchanged, which is not allowed. Swapping the lane order alone does not help. The file wires everything true, so each data pair has to cross once with vias. If layout cannot, exchange the nets on J301 pads 10 and 12 and on pads 22 and 24 (never 16 and 18) and have firmware set the sensor's two data-lane swap bits; the prototype already runs with those bits set, so the sensor side is proven, but the hardware document says to avoid it.",
+    "The CSI pads on the module (41 to 46) are about 5 to 10 mm from J301 in the draft (module pads at x 50.5 to 53.5, J301 centre at 60.07, 20.54 in the front view): the pairs are short.",
+    "The flex must climb 2.2 mm in about 3 mm; the connector position (6.45 mm from the lens centre) is an estimate to try with a module on 1.6 mm board (prototype notes).",
+    "Whether the camera module has its own pull-ups on SCL, SDA or XSHUTDOWN is unknown (its schematic is not stored). One would hold pins of the unpowered bank at 1.8 V through 1 k or the bus.",
+    "Whether sensor GPIO1 or GPIO0 is driven or only pulled low in reset is not stated; R307 is there if the strobe line floats.",
+    "The ECS oscillator datasheet was read from the maker's site and is not stored in datasheets/. Its 5 ms start-up is a maximum; no typical is given.",
+    "XSHUTDOWN high level at the sensor with 1 k and 22 k is 0.957 of the pin's output: measure on the first board (hardware document, question 1).",
+    "A 0.08 mm stencil for the whole board, or a step-down at J301, is an ordering decision; with 0.1 mm the paste on J301 is 25% over Hirose's figure.",
+    "Nothing was checked against a part, a module or a board."
+  ]
+}
