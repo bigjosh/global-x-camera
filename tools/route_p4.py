@@ -90,7 +90,7 @@ long route_astar(int W, int H, int L, const unsigned char *blk, const unsigned c
                  int *out, long max_out, long *stats)
 {
     long ww = x1 - x0 + 1, wh = y1 - y0 + 1, plane = (long)W * H;
-    long nstate = ww * wh * L * 9, i, nexp = 0, goal = -1, n = 0;
+    long nstate = ww * wh * L * 9, i, nexp = 0, goal = -1, n = 0, clipped = 0;
     int *g = malloc(nstate * sizeof(int)); unsigned char *par = malloc(nstate);
     int minl = INT_MAX, l;
     if (!g || !par) { free(g); free(par); return -3; }
@@ -121,7 +121,7 @@ long route_astar(int W, int H, int L, const unsigned char *blk, const unsigned c
             if (!((ldirs[l] >> nd) & 1)) continue;
             if (d != 8) { turn = nd > d ? nd - d : d - nd; if (turn > 4) turn = 8 - turn; if (turn >= 3 || (turn == 2 && bend90 < 0)) continue; }
             int nx = x + DX[nd] * stride, ny = y + DY[nd] * stride;
-            if (nx < x0 || nx > x1 || ny < y0 || ny > y1) continue;
+            if (nx < x0 || nx > x1 || ny < y0 || ny > y1) { if (nx >= 0 && nx < W && ny >= 0 && ny < H) clipped = 1; continue; }
             for (k = 1; k <= stride; k++) {
                 long cc = (long)l * plane + (long)(y + DY[nd] * k) * W + (x + DX[nd] * k);
                 unsigned char b = blk[cc];
@@ -175,7 +175,7 @@ long route_astar(int W, int H, int L, const unsigned char *blk, const unsigned c
         }
     }
 done:
-    stats[0] = nexp; free(g); free(par); return n;
+    stats[0] = nexp; stats[2] = clipped; free(g); free(par); return n;
 }
 '''
 
@@ -214,8 +214,13 @@ DY = (0, 1, 1, 1, 0, -1, -1, -1)
 
 def py_astar(W, H, L, blk, viab, hist, tcost, tdir, src, ax, ay, lcost, ldirs, via_cost, bend45, bend90, neck_cost,
              soft_cost, soft_via, stride, x0, y0, x1, y1, max_exp, hweight):
-    """The search of KERNEL_C, line for line, for machines without a compiler. Returns (path, expansions, cost)."""
+    """The search of KERNEL_C, line for line, for machines without a compiler.
+
+    Returns (path, expansions, cost, state) with state 'found', 'none' (nothing reachable is a target), 'clipped'
+    (none inside the window, but the window cut the search short) or 'limit' (gave up after max_exp).
+    """
     minl = min(c for c in lcost if c > 0)
+    info = {'clipped': False}
     g, par, heap = {}, {}, []
     for sl, sx, sy, sc in src:
         if x0 <= sx <= x1 and y0 <= sy <= y1 and lcost[sl] > 0:
@@ -249,7 +254,7 @@ def py_astar(W, H, L, blk, viab, hist, tcost, tdir, src, ax, ay, lcost, ldirs, v
             heapq.heappush(heap, (gc + t, -gc, 1, s))
         nexp += 1
         if nexp > max_exp:
-            return None, nexp, 0
+            return None, nexp, 0, 'limit'
         for nd in range(8):
             if not (ldirs[l] >> nd) & 1:
                 continue
@@ -262,6 +267,8 @@ def py_astar(W, H, L, blk, viab, hist, tcost, tdir, src, ax, ay, lcost, ldirs, v
                     continue
             nx, ny = x + DX[nd] * stride, y + DY[nd] * stride
             if nx < x0 or nx > x1 or ny < y0 or ny > y1:
+                if 0 <= nx < W and 0 <= ny < H:
+                    info['clipped'] = True
                 continue
             cost, bad = 0, False
             for k in range(1, stride + 1):
@@ -305,7 +312,7 @@ def py_astar(W, H, L, blk, viab, hist, tcost, tdir, src, ax, ay, lcost, ldirs, v
                     par[ns] = s
                     heapq.heappush(heap, (ng + h(x, y), -ng, 0, ns))
     if goal is None:
-        return None, nexp, 0
+        return None, nexp, 0, 'clipped' if info['clipped'] else 'none'
     path, s = [], goal
     while s is not None:
         p = par[s]
@@ -315,7 +322,7 @@ def py_astar(W, H, L, blk, viab, hist, tcost, tdir, src, ax, ay, lcost, ldirs, v
             for k in range(1, stride):
                 path.append((s[0], s[1] - DX[d] * k, s[2] - DY[d] * k))
         s = p
-    return path, nexp, g[goal]
+    return path, nexp, g[goal], 'found'
 
 
 # ---------------------------------------------------------------------------------------------- geometry
@@ -862,7 +869,8 @@ class Maps:
         self.hist = np.zeros((self.L, G.H, G.W), dtype=np.uint16)
         self.hist_used = False
         self.out = np.zeros(3 * 200000, dtype=np.int32)
-        self.stats = np.zeros(2, dtype=np.int64)
+        self.stats = np.zeros(3, dtype=np.int64)
+        self.state = 'none'
         self.expansions = 0
         self.plane_masks = {}
 
@@ -1071,13 +1079,14 @@ class Maps:
                             ptr(self.out), len(self.out) // 3, ptr(self.stats))
             self.expansions += int(self.stats[0])
             self.last_cost = int(self.stats[1])
+            self.state = 'found' if n > 0 else 'limit' if n < 0 else 'clipped' if self.stats[2] else 'none'
             if n <= 0:
                 return None
             path = self.out[:3 * n].reshape(-1, 3)[::-1]
             return [(int(a), int(b), int(c)) for a, b, c in path]
-        path, nexp, cost = py_astar(G.W, G.H, self.L, self.blk, self.viab, hist, self.tcost, self.tdir if use_tdir else None, src,
-                                    aim[0], aim[1], lcost, ldirs, via_cost, bend45, bend90, NECK_COST, soft_cost, soft_via, stride,
-                                    i0, j0, i1 - 1, j1 - 1, max_exp, hweight)
+        path, nexp, cost, self.state = py_astar(G.W, G.H, self.L, self.blk, self.viab, hist, self.tcost, self.tdir if use_tdir else None,
+                                                src, aim[0], aim[1], lcost, ldirs, via_cost, bend45, bend90, NECK_COST, soft_cost,
+                                                soft_via, stride, i0, j0, i1 - 1, j1 - 1, max_exp, hweight)
         self.expansions += nexp
         self.last_cost = cost
         return path[::-1] if path else None
@@ -1258,11 +1267,22 @@ class Router:
             tin = [t for t in targets if i0 <= t[1] < i1 and j0 <= t[2] < j1 and M.blk[t[0], t[2], t[1]] < (3 if soft else 2)]
             if not src or not tin:
                 continue
+            if margin is None:
+                # Before walking the whole board, see whether the far end is walled in: search back from it a little way.
+                back = [(t[0], t[1], t[2], 0) for t in tin]
+                self.set_targets([(c[0], c[1], c[2], 0xFF) for c in src])
+                M.search(back, (si, sj), win, lcost, B.ldirs, via_cost, soft=soft, max_exp=60000, use_tdir=False)
+                self.clear_targets(src)
+                if M.state == 'none':
+                    return None
             self.set_targets(tin)
-            path = M.search(src, (aim[1], aim[2]), win, lcost, B.ldirs, via_cost, soft=soft, bend45=bend45)
+            path = M.search(src, (aim[1], aim[2]), win, lcost, B.ldirs, via_cost, soft=soft, bend45=bend45,
+                            max_exp=3000000 if margin is None else 1500000)
             self.clear_targets(tin)
             if path:
                 return path
+            if M.state == 'none':                            # every reachable point was tried: a larger window cannot help
+                return None
         return None
 
     # -- from a path to copper
@@ -1563,10 +1583,13 @@ class Router:
         while queue:
             net = queue.pop(0)
             turns += 1
+            t1 = time.time()
             self.unrouted.pop(net.code, None)
             fails = self.route_tree(net, front, tag=net.stage)
             if fails and not self.time_up() and not self.args.no_ripup:
                 fails = self.route_tree(net, front, soft=True, tag=net.stage, queue=queue)
+            if self.args.verbose:
+                self.log(f'  {net.name}: {len(net.pads)} pads, {time.time() - t1:.1f} s, {len(fails)} apart, queue {len(queue)}')
             if fails:
                 self.unrouted[net.code] = [(a, b, 'no path on the front or the second layer') for a, b in fails]
         self.log(f'{tag}: {len(order)} nets in {turns} turns, {sum(n.rips for n in order)} rip-ups, '
@@ -1875,6 +1898,7 @@ def main():
     ap.add_argument('--drc-rounds', type=int, default=3, help='repair rounds after the design-rule check')
     ap.add_argument('--python-search', action='store_true', help='use the Python search even if a C compiler is present')
     ap.add_argument('--report', default=None, help='where to write the JSON report')
+    ap.add_argument('--verbose', action='store_true', help='log every net as it is routed')
     args = ap.parse_args()
     args.stages = [s.strip() for s in args.stages.split(',') if s.strip()]
     started = time.time()

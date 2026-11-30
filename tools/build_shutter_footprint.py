@@ -136,7 +136,7 @@ def footprint():
     o.append(f'\t(fp_text user "{order}; 1 is at the lever pivot. To be confirmed with a meter" (at 0 {round(note_y + 2.0, 3)} 0) (layer "Cmts.User") {font.format(s=0.6, t=0.09)})')
     # Silk: terminal 1 marker, beside its pad and clear of the case.
     one = kx(terminals()[0][2])
-    o.append(f'\t(fp_text user "1" (at {round(one + math.copysign(PAD_W / 2 + 0.55, one), 3)} {ky(PAD_Y[1]) - 0.7} 0) (layer "F.SilkS") {font.format(s=0.8, t=0.12)})')
+    o.append(f'\t(fp_text user "1" (at {round(one + math.copysign(PAD_W / 2 + 0.55, one), 3)} {ky(PAD_Y[1]) - 0.7} 0) (layer "F.SilkS") {font.format(s=0.8, t=0.15)})')
     # Courtyard: the case width, from the lever's free position to the end of the pads.
     cx = half + 0.25
     o.append(f'\t(fp_rect (start {-cx} {round(-LEVER_PROUD - 0.25, 3)}) (end {cx} {ky(PAD_Y[1]) + 0.25}) {stroke.format(w=0.05)} (fill no) (layer "F.CrtYd"))')

@@ -91,7 +91,7 @@ def footprint():
              f'(layer "Cmts.User") {font.format(s=0.6, t=0.09)})')
     # Silk: terminal 1 marker, outside everything that moves or solders.
     one = kx(TERMINALS[0][1])
-    o.append(f'\t(fp_text user "1" (at {one + 1.5} {ky(PIN_PAD_Y[1]) - 0.5} 0) (layer "F.SilkS") {font.format(s=0.8, t=0.12)})')
+    o.append(f'\t(fp_text user "1" (at {one + 1.5} {ky(PIN_PAD_Y[1]) - 0.5} 0) (layer "F.SilkS") {font.format(s=0.8, t=0.15)})')
     # Courtyard.
     cx = TAB_PAD_X[1] + 0.25
     o.append(f'\t(fp_rect (start {-cx} {-(KNOB_R_MAX + 0.25)}) (end {cx} {ky(PIN_PAD_Y[1]) + 0.25}) {stroke.format(w=0.05)} (fill no) (layer "F.CrtYd"))')

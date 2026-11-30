@@ -70,6 +70,9 @@ BACK_COST = 4.0           # a millimetre on the back, the visible face
 SOFT_COST = 0.6           # per lattice step inside another routed net's clearance, when looking for what to rip up
 UNDER_PART_PEN = 3        # extra cost (sixteenths per step) under a part with a ring of pads, such as the module
 STUB_BEYOND = 0.30        # a fine pad's straight escape runs this far beyond the pad's end
+CORRIDOR = 1.6            # how far in front of a signal pad a plane via is unwelcome
+CORRIDOR_HALF = 0.5       # and how far to each side of the pad's axis
+CORRIDOR_PEN = 14         # its cost: a quarter millimetre of track per unit for a via there
 AXIS_ASPECT = 1.4         # a pad this much longer than wide leaves along its long axis
 PAD_VIA_GAP = 0.15        # a via stays this far from any pad's copper: the board is hand soldered
 LATTICE_MARGIN = 0.006    # added to every lattice clearance test; covers the chord between lattice points
@@ -890,7 +893,8 @@ class Fields:
         self.n2 = np.zeros(shp, np.int32)
         self.hole = np.full(shp[1:], 9.0, np.float32)
         self.padd = np.full(shp[1:], 9.0, np.float32)
-        self.pen = np.zeros(shp, np.uint8)
+        self.pen = np.zeros(shp, np.uint8)             # cost under a ring of pads, for ordinary routing
+        self.pen_stub = np.zeros(shp, np.uint8)        # cost in front of other pads' escapes, for placing plane vias
         self.dyn = {}              # id -> (fl or None for a hole, shape, net, clearance)
         self.next_id = 1
         self.s1 = None
@@ -1303,10 +1307,22 @@ class Router:
                 L = p.long / 2 + STUB_BEYOND
                 F.stamp(p.fls[0], ('cap', p.x, p.y, p.x + dx * L, p.y + dy * L, d.min_track / 2), p.net, d.clr(p.net))
         F.freeze()
+        # A plane via should not sit where a signal pad wants to leave: mark those corridors for the via search.
+        for p in d.pads:
+            if p.fine and p.net and d.nets[p.net].kind != 'plane' and 0 in p.fls:
+                dx, dy = DIRS[p.out]
+                n = math.hypot(dx, dy)
+                ux, uy = dx / n, dy / n
+                L = p.long / 2 + CORRIDOR
+                prim = ('rr', p.x + ux * L / 2, p.y + uy * L / 2, L / 2, CORRIDOR_HALF, 0.0, ux, -uy)
+                w = F.window(prim_bbox(prim), 0.0)
+                if w:
+                    inside = prim_dist(prim, F.xs[w[0]:w[2] + 1][None, :], F.ys[w[1]:w[3] + 1][:, None]) <= 0
+                    F.pen_stub[0, w[1]:w[3] + 1, w[0]:w[2] + 1][inside] = CORRIDOR_PEN
         if self.lib is not None:
             if self.lib.rt_init(F.nx, F.ny, len(self.rls)) != 0:
                 self.lib = None
-        for arr in ('d1', 'd2', 'n1', 's1', 's2', 'sn1', 'hole', 'shole', 'padd', 'pen'):
+        for arr in ('d1', 'd2', 'n1', 's1', 's2', 'sn1', 'hole', 'shole', 'padd', 'pen', 'pen_stub'):
             assert getattr(F, arr).flags['C_CONTIGUOUS']
         self._init_groups()
         log('fields built')
@@ -1438,13 +1454,13 @@ class Router:
 
     # -- one search -----------------------------------------------------------------------------------------------
     def params(self, net, w, layers, own=None, soft=False, window=None, goal_via=False, via_cost=VIA_COST,
-               turn_cost=TURN_COST, max_expand=3000000, allow_via=None, pen=True, need=None):
+               turn_cost=TURN_COST, max_expand=3000000, allow_via=None, pen='route', need=None):
         F, d = self.F, self.d
         p = Params()
         p.nx, p.ny, p.nfl, p.nrl = F.nx, F.ny, d.nfl, len(self.rls)
         for name in ('d1', 'd2', 'n1', 's1', 's2', 'sn1', 'hole', 'shole', 'padd'):
             setattr(p, name, getattr(F, name).ctypes.data)
-        p.pen = F.pen.ctypes.data if pen else None
+        p.pen = {'route': F.pen, 'stub': F.pen_stub}[pen].ctypes.data if pen else None
         nb = self.rls[-1] if d.nfl > 1 else -1
         for rl, fl in enumerate(self.rls):
             p.rl_field[rl] = fl
@@ -1515,36 +1531,32 @@ class Router:
         return out, vias
 
     def smooth(self, fl, c, need, own, reach=8):
-        """Widen one-step chamfers at right-angle corners to up to `reach` lattice steps where the field allows."""
+        """Where two 45 degree bends in the same sense sit close together (a clipped corner), move them apart, up to
+        `reach` lattice steps between them, as far as the field allows."""
         F = self.F
         c = list(c)
+        sign = lambda v: (v > 0) - (v < 0)
         i = 1
         while i < len(c) - 2:
             a, p, q, b = c[i - 1], c[i], c[i + 1], c[i + 2]
             dv = (q[0] - p[0], q[1] - p[1])
             m = max(abs(dv[0]), abs(dv[1]))
-            if dv[0] and dv[1] and m < reach:
-                u = (p[0] - a[0], p[1] - a[1])
-                v = (b[0] - q[0], b[1] - q[1])
-                lu, lv = max(abs(u[0]), abs(u[1])), max(abs(v[0]), abs(v[1]))
-                if (u[0] == 0 or u[1] == 0) and (v[0] == 0 or v[1] == 0) and u[0] * v[0] + u[1] * v[1] == 0 and lu and lv:
-                    su, sv = (u[0] // lu, u[1] // lu), (v[0] // lv, v[1] // lv)
-                    if (su[0] + sv[0], su[1] + sv[1]) == (dv[0] // m, dv[1] // m):
-                        t = min(reach - m, lu - 1, lv - 1)
-                        while t > 0:
-                            p2 = (p[0] - su[0] * t, p[1] - su[1] * t)
-                            k = np.arange(m + t + 1)
-                            xs, ys = p2[0] + k * (dv[0] // m), p2[1] + k * (dv[1] // m)
-                            if (F.eff(fl, xs, ys, own) > need).all():
-                                c[i], c[i + 1] = p2, (q[0] + sv[0] * t, q[1] + sv[1] * t)
-                                break
-                            t -= 1
+            sd = (sign(dv[0]), sign(dv[1]))
+            u, v = (p[0] - a[0], p[1] - a[1]), (b[0] - q[0], b[1] - q[1])
+            lu, lv = max(abs(u[0]), abs(u[1])), max(abs(v[0]), abs(v[1]))
+            su, sv = (sign(u[0]), sign(u[1])), (sign(v[0]), sign(v[1]))
+            k = 1 if (sd[0] and sd[1]) else 2
+            if m < reach and (su[0] + sv[0], su[1] + sv[1]) == (k * sd[0], k * sd[1]):
+                t = min((reach - m + k - 1) // k, lu - 1, lv - 1)
+                while t > 0:
+                    p2 = (p[0] - su[0] * t, p[1] - su[1] * t)
+                    j = np.arange(m + k * t + 1)
+                    if (F.eff(fl, p2[0] + j * sd[0], p2[1] + j * sd[1], own) > need).all():
+                        c[i], c[i + 1] = p2, (q[0] + sv[0] * t, q[1] + sv[1] * t)
+                        break
+                    t -= 1
             i += 1
-        out = [c[0]]
-        for pt in c[1:]:
-            if pt != out[-1]:
-                out.append(pt)
-        return out
+        return c
 
     def build(self, net, w, path, src, dst, kind, own=None, clr=None):
         """Turn a lattice path into a Route with exact ends, or None if the exact check fails."""
@@ -1898,12 +1910,12 @@ class Router:
                 c = (pad.x, pad.y)
                 lat = s * half
                 pts = tidy([c, (c[0] + dx * a, c[1] + dy * a),
-                            (M[0] + lx * lat + dx * (a + delta), M[1] + ly * lat + dy * (a + delta)),
-                            (M[0] + lx * lat + dx * t, M[1] + ly * lat + dy * t)])
+                            (M[0] + lx * lat + dx * (a + delta), M[1] + ly * lat + dy * (a + delta))])
                 if turns_ok(pts) and F.exact_ok(0, sample(pts), w / 2, (net.code, -1), clr):
                     stubs[net.code] = pts
             if len(stubs) == 2:
-                out.append(dict(G=G, ix=ix, iy=iy, d=d_idx, s=sg, stubs=stubs, g0=g0))
+                out.append(dict(G=G, Gs=(M[0] + dx * (a + delta), M[1] + dy * (a + delta)), ix=ix, iy=iy, d=d_idx, s=sg,
+                                stubs=stubs, g0=g0))
         return out
 
     def route_pair(self, np_, nn):
@@ -1945,13 +1957,13 @@ class Router:
             return entry
         _, path, ea = best
         runs, _ = self.split_path(path)
-        c = self.smooth(0, runs[0][1], need_c, own, reach=10)
+        c = self.smooth(0, runs[0][1], need_c, own, reach=6)
         eb = [e for e in B if (e['ix'], e['iy']) == tuple(c[-1]) and e['s'] == -ea['s']][0]
         L = [F.xy(*q) for q in c]
         centre = None
         for q in refit_start(L, ea['G'], ea['d']):
             for z in refit_start(tidy(q)[::-1], eb['G'], eb['d']):
-                z = tidy(z[::-1])
+                z = tidy([ea['Gs']] + z[::-1] + [eb['Gs']])
                 if len(z) >= 2 and turns_ok(z, 45.0):
                     centre = z
                     break
@@ -2009,9 +2021,12 @@ class Router:
             src = self.pad_terms(pad, net, w)
             if not src:
                 continue
+            for t in src:
+                t.g0 = 0.0                                       # inward is as good as outward for a via
             dst = [t for r in self.routes[net.code] if r.kind == 'stub' for t in r.terms
                    if t.rl == rl and win[0] <= t.ix <= win[2] and win[1] <= t.iy <= win[3]]
-            p = self.params(net, w, [fl], goal_via=True, via_cost=STUB_VIA_COST, window=win, max_expand=600000, allow_via=False)
+            p = self.params(net, w, [fl], goal_via=True, via_cost=STUB_VIA_COST, window=win, max_expand=600000, allow_via=False,
+                            pen='stub')
             path, cost = self.search(p, src, dst)
             if path is None:
                 continue
@@ -2028,9 +2043,13 @@ class Router:
         for n in d.nets.values():
             if n.kind != 'plane':
                 continue
+            pth = [q for q in n.pads if q.hole is not None and not q.smd]
             for p in n.pads:
-                if p.smd and p.fls and p.fls[0] != n.plane:
-                    todo.append((n, p))
+                if not p.smd or not p.fls or p.fls[0] == n.plane:
+                    continue
+                if any(float(prim_dist(p.prims[p.fls[0]], q.x, q.y)) <= 0 for q in pth):
+                    continue                                   # it sits on a plated hole of its own net already
+                todo.append((n, p))
         todo.sort(key=lambda t: (not t[1].fine, t[1].short, t[1].x, t[1].y))
         self.plane_todo = todo
         self.plane_fail = []
@@ -2073,8 +2092,7 @@ class Router:
             log(f'rf {n.name}: {"routed" if ok else "NOT routed"} on the front')
         self.plane_stubs()
         order = [n for n in self.uncoupled]
-        order += sorted((n for n in nets if n.kind == 'power'), key=self.span)
-        order += sorted((n for n in nets if n.kind == 'signal'), key=self.span)
+        order += sorted((n for n in nets if n.kind in ('power', 'signal')), key=self.span)
         order = [n for n in order if len(self.groups[n.code]) > 1]
         front_only = {n.code for n in self.uncoupled}
         pending = []

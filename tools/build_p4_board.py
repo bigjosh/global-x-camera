@@ -95,6 +95,7 @@ DEFAULT_RULES = {
     'rf50_width': 0.3, 'rf50_clearance': 0.2, 'rf50_to_pour': 0.4,    # antenna.json's own choice: 0.30 mm track, pour 0.40 mm away
     'zone_clearance': 0.2, 'zone_min_width': 0.2, 'thermal_gap': 0.25, 'thermal_spoke': 0.3,
     'skew_within_pair': 0.25, 'uncoupled_max': 3.0,
+    'solder_mask_expansion': 0.0, 'silk_line': REF_LINE, 'silk_text_height_min': REF_SIZE,
 }
 # Circuit-file class to KiCad net class. Plain names: the board also goes to Freerouting through a DSN export.
 NETCLASS_OF = {'signal': 'Default', 'power': 'Power', 'diff100': 'CSI', 'rf50': 'RF'}
@@ -237,6 +238,26 @@ def load_circuit(folder):
                 problems.append(f'{part["ref"]}.{pin.get("pad")}: net {pin["net"]} is not declared in a "nets" list; treated as signal')
                 nets[pin['net']] = 'signal'
     return parts, nets, problems
+
+
+def block_texts(folder):
+    """{block: its "open" and "assumptions" lines as one text}: where a block's author states a position in words."""
+    out = {}
+    for path in sorted(Path(folder).glob('*.json')):
+        try:
+            data = json.loads(path.read_text())
+        except ValueError:
+            continue
+        out[data.get('block', path.stem)] = ' '.join(str(t) for key in ('open', 'assumptions') for t in data.get(key, []))
+    return out
+
+
+def stated_positions(text):
+    """Positions a block file states in the form "Q501 (17.1, 13.1) rot 0" or "LED (22.4, 12.6) rot 180", front view."""
+    found = {}
+    for m in re.finditer(r'\b([A-Z]{1,3}\d{3}|LED|HOLD FET)\s*\(\s*([\d.]+)\s*,\s*([\d.]+)\s*\)\s*rot(?:ation)?\s*(\d+)', text):
+        found.setdefault(m.group(1), (float(m.group(2)), float(m.group(3)), int(m.group(4))))
+    return found
 
 
 class Library:
@@ -421,9 +442,10 @@ def find_roles(parts, lib):
 # Seeding placement.json
 # ---------------------------------------------------------------------------------------------------------
 
-def seed_placement(parts, lib):
+def seed_placement(parts, lib, texts=None):
     """Placement of every part the mechanical design fixes: ({ref: entry}, derivations, problems, roles)."""
     M = mechanical()
+    said = stated_positions((texts or {}).get('controls', ''))          # the controls block's own, checked, arrangement
     roles, notes = find_roles(parts, lib)
     seeds, why, problems = {}, [], list(notes)
 
@@ -471,7 +493,13 @@ def seed_placement(parts, lib):
 
     # LED: on the hole centre, long side along the edge as the fit drawing has its body.
     ref, shape = roles.get('led'), shape_of(roles.get('led'))
-    if shape:
+    if shape and 'LED' in said:
+        x, y, rot = said['LED']
+        put(ref, x, y, rot,
+            f'controls.json states it ("LED ({x:g}, {y:g}) rot {rot}"), because this LED\'s footprint drills a {next((q["drill"] for q in shape["pads"] if q["npth"]), 0):g} mm '
+            f'hole and at the control cluster script\'s centre ({r3(M["led"][0])}, {M["led"][1]}) that hole touches the switch\'s pad. '
+            f'It is {math.hypot(x - M["led"][0], y - M["led"][1]):.2f} mm from the script\'s centre.')
+    elif shape:
         body = shape['fab'] or shape['extent']
         wide = (body[2] - body[0]) >= (body[3] - body[1])
         rot = 0 if wide == (M['led_body'][0] >= M['led_body'][1]) else 90
@@ -507,7 +535,7 @@ def seed_placement(parts, lib):
         'not turned, so it reads from the back.', side='back')
     roles['logo'] = logo_ref
 
-    seed_fets(parts, lib, roles, M, seeds, put, problems)
+    seed_fets(parts, lib, roles, M, seeds, put, problems, said)
     problems += seed_conflicts(parts, lib, seeds)
     return seeds, why, problems, roles
 
@@ -634,9 +662,21 @@ def seed_antenna(parts, lib, roles, M, put, problems):
         problems.append(f'antenna {ref}: no position in antenna.json and its body does not match the draft\'s patch; not seeded')
 
 
-def seed_fets(parts, lib, roles, M, seeds, put, problems):
-    """The FET row beside the LED. A slot is used only if a FET's lands there clear the LED's real land pattern."""
+def seed_fets(parts, lib, roles, M, seeds, put, problems, said=None):
+    """The FETs beside the LED: where the controls block states them, else the fit script's row, a slot being used
+    only if a FET's lands there clear the LED's real land pattern."""
     led = roles.get('led')
+    stated = [(ref, role) for ref, role in roles['fets'] if role.startswith('LED') and ref in (said or {})]
+    if stated and len(stated) == sum(1 for _, role in roles['fets'] if role.startswith('LED')):
+        for ref, role in stated:
+            x, y, rot = said[ref]
+            put(ref, x, y, rot, f'{role} FET: controls.json states it ("{ref} ({x:g}, {y:g}) rot {rot}"): two columns either side of the LED, '
+                'because four in a row as tools/build_shutter_fit_preview.py fets() draws them do not clear the real lands.')
+        for ref, role in roles['fets']:
+            if not role.startswith('LED'):
+                where = f' The controls block keeps {said["HOLD FET"][:2]} rot {said["HOLD FET"][2]} free for it.' if 'HOLD FET' in said else ''
+                problems.append(f'{ref} ({role} FET) is not locked beside the LED: it belongs with the latch and is left for the placement tool.{where}')
+        return
     if led not in seeds:
         if roles['fets']:
             problems.append('FET row: the LED is not placed, so the FETs beside it are not seeded')
@@ -806,6 +846,22 @@ def apply_fab_rules(rules, data, notes):
             taken.append(f'{key}={value * scale:g}')
 
     design = next((data[k] for k in ('design_rules', 'design', 'rules', 'board_rules') if isinstance(data.get(k), dict)), data)
+    # The file's design_rules use this script's own names for most figures: take every one that matches.
+    direct = set()
+    for key, value in design.items():
+        if key in DEFAULT_RULES and isinstance(value, (int, float)) and not isinstance(value, bool):
+            rules[key] = float(value)
+            direct.add(key)
+            taken.append(f'{key}={value:g}')
+    for cls, mine, theirs in (('diff100', 'diff100_to_others', 'to_other_tracks'), ('diff100', 'uncoupled_max', 'uncoupled_max'),
+                              ('diff100', 'diff100_to_pour', 'to_pour')):
+        value = design.get(cls, {}).get(theirs) if isinstance(design.get(cls), dict) else None
+        if isinstance(value, (int, float)):
+            rules[mine] = float(value)
+            taken.append(f'{mine}={value:g}')
+    if isinstance(design.get('kicad_dru'), str) and design['kicad_dru'].lstrip().startswith('(version 1)'):
+        rules['kicad_dru'] = design['kicad_dru']
+        taken.append('its kicad_dru rules')
     for key, names in (('clearance', ('clearance', 'clearance_mm', 'track_gap', 'gap', 'spacing')),
                        ('signal_track', ('signal_track', 'signal_width', 'track', 'track_width', 'track_mm')),
                        ('power_track', ('power_track', 'power_width', 'supply_track')),
@@ -813,7 +869,7 @@ def apply_fab_rules(rules, data, notes):
                        ('edge_clearance', ('edge_clearance', 'copper_to_edge', 'copper_edge_clearance')),
                        ('hole_clearance', ('hole_clearance', 'hole_to_copper')), ('hole_to_hole', ('hole_to_hole',)),
                        ('annular_min', ('annular_min', 'min_annular_ring', 'annular_ring'))):
-        value = find_number(design, *names)
+        value = None if key in direct else find_number(design, *names)
         if value is not None:
             rules[key] = value
             taken.append(f'{key}={value:g}')
@@ -836,6 +892,9 @@ def apply_fab_rules(rules, data, notes):
     stack = data.get('stackup')
     layers = stack.get('layers') if isinstance(stack, dict) else stack if isinstance(stack, list) else None
     if isinstance(layers, list) and layers:
+        mask = next((l for l in layers if 'mask' in str(l.get('type', '')).lower()), None)
+        if mask and isinstance(mask.get('thickness_mm', mask.get('thickness')), (int, float)):
+            rules['stackup']['mask'] = mask.get('thickness_mm', mask.get('thickness'))
         rules['stackup_layers'] = layers
         taken.append(f'stackup of {len(layers)} layers')
     notes.append('taken from fab-rules.json: ' + (', '.join(taken) if taken else 'nothing recognised'))
@@ -1054,7 +1113,7 @@ def settings(board, rules, nets):
     ds.m_HoleToHoleMin = mm(rules['hole_to_hole'])
     ds.m_MinResolvedSpokes = 1                   # a castellated pad between its neighbours and the bare patch under the module has room for one spoke
     ds.m_SolderMaskMinWidth = 0                  # must stay 0: a minimum web would reshape the logo's mask openings
-    ds.m_SolderMaskExpansion = 0
+    ds.m_SolderMaskExpansion = mm(rules['solder_mask_expansion'])    # pads only; a pad's own margin (J301, the logo) still wins
     ds.m_TentViasFront = True                    # ordinary covered vias (hardware document, question 5)
     ds.m_TentViasBack = True
     ns = ds.m_NetSettings
@@ -1119,7 +1178,7 @@ def build_board(parts, nets, placement, rules, lib, roles, tmp_pcb, date, sch_ne
     except Exception:
         symbol_path = None
     M = mechanical()
-    report = dict(unplaced=[], missing_footprints=[], notes=[], openings=[], hidden_refs=[], placed=0, locked=0, pad_problems=[], sch_differs=[])
+    report = dict(unplaced=[], missing_footprints=[], notes=[], openings=[], hidden_refs=[], placed=0, locked=0, pad_problems=[], sch_differs=[], no_paste=0, no_paste_refs=[])
     board = empty_board(tmp_pcb, rules)
     B = Builder(board, rules)
     settings(board, rules, nets)
@@ -1182,6 +1241,14 @@ def build_board(parts, nets, placement, rules, lib, roles, tmp_pcb, date, sch_ne
             # as the schematic has it (the parts list of tools/build_p4_fab.py puts unfitted footprints in their own section).
             fp.SetDNP(True)
             fp.SetExcludedFromPosFiles(True)
+            # No solder paste on a footprint that gets no part. KiCad's plots have no "skip DNP" for paste, so the
+            # footprint gets its own paste margin of minus half the pad each side, which leaves no opening. (Taking the
+            # paste layer off the pads works too, but KiCad then reports the footprint as differing from its library.)
+            stripped = sum(1 for pad in fp.Pads() if pad.GetLayerSet().Contains(pcbnew.F_Paste))
+            if stripped:
+                fp.SetLocalSolderPasteMarginRatio(-0.5)
+                report['no_paste'] += stripped
+                report['no_paste_refs'].append(ref)
         pins = pin_nets(part)
         seen = set()
         if part.get('block') == 'mechanical' and any(p.GetNumber() for p in fp.Pads()):
@@ -1340,6 +1407,9 @@ def build_board(parts, nets, placement, rules, lib, roles, tmp_pcb, date, sch_ne
         report['notes'].append(f'under the module: front copper kept out of a {2 * half:g} mm square (the pads\' inner ends are {2 * inner:g} mm apart); '
                                'vias are allowed there and every via on the board is tented')
 
+    if report['no_paste']:
+        report['notes'].append(f'unfitted footprints: {len(report["no_paste_refs"])} footprints ({report["no_paste"]} pads) carry a paste margin that leaves no '
+                               'opening, so the stencil has none for a part that is not fitted')
     check_logo(placed.get(logo_ref), lib, placement.get(logo_ref), report)
     silkscreen(board, B, placed, parked, M, report, date)
     dimensions(B, M, placed, roles)
@@ -1390,6 +1460,7 @@ def ref_key(ref):
 def silkscreen(board, B, placed, parked, M, report, date):
     """Front: small reference designators where there is room, hidden where there is not; the board's name.
     Back: nothing at all."""
+    REF_SIZE, REF_LINE = B.rules['silk_text_height_min'], B.rules['silk_line']       # the fabricator's smallest legible text
     size = pcbnew.VECTOR2I(mm(REF_SIZE), mm(REF_SIZE))
     obstacles, own = [], {}
     for ref, fp in placed.items():
@@ -1500,9 +1571,7 @@ def dimensions(B, M, placed, roles):
 def custom_rules(rules, roles):
     """gxb.kicad_dru: only what net classes, board constraints and rule areas cannot say."""
     r = rules
-    return f'''(version 1)
-# Generated by tools/build_p4_board.py. Rules that a net class, the board constraints or a rule area cannot express.
-
+    structure = '''
 # README, Layers: In1.Cu is a solid ground plane with no tracks.
 (rule "ground plane carries no tracks"
   (layer In1.Cu)
@@ -1513,7 +1582,15 @@ def custom_rules(rules, roles):
   (layer B.Cu)
   (severity warning)
   (constraint disallow track))
-
+'''
+    if r.get('kicad_dru'):
+        # fab-rules.json brings its own rules, tried by its author in KiCad 10.0.8; this script adds the two about layers.
+        # Mind its warning: kicad-cli does not report a syntax error here, the rules just stop applying.
+        return ('(version 1)\n# Generated by tools/build_p4_board.py: the rules of hardware/beta/p4/fab-rules.json (design_rules.kicad_dru), '
+                'then two about the layers.\n' + r['kicad_dru'].lstrip()[len('(version 1)'):].strip('\n') + '\n' + structure)
+    return f'''(version 1)
+# Generated by tools/build_p4_board.py. Rules that a net class, the board constraints or a rule area cannot express.
+{structure}
 # CSI pairs: 100 ohm, coupled; on our board 0.25 mm within a pair (hardware document, question 5).
 (rule "CSI pair geometry"
   (condition "A.NetClass == 'CSI'")
@@ -1625,13 +1702,20 @@ def owners(board):
     return out
 
 
-def summarise_drc(data, pcb, unplaced=()):
+def control_group(roles):
+    """The switch, the dials, the LED and its FETs: their courtyards overlap by design (controls.json, "FET row";
+    the fit scripts check the bodies and lands), so overlaps among them are waived."""
+    refs = {roles.get(k) for k in ('switch', 'asa', 'exposure', 'led')} | {ref for ref, role in roles.get('fets', []) if role.startswith('LED')}
+    return {r for r in refs if r}
+
+
+def summarise_drc(data, pcb, unplaced=(), group=()):
     """Counts by type, and the placement problems a placement tool can act on."""
     board = pcbnew.LoadBoard(str(pcb))
     own = owners(board)
     unplaced = set(unplaced)
     counts = {}
-    problems = dict(courtyard_overlaps=[], off_board=[], in_keepout=[], unplaced=sorted(unplaced, key=ref_key))
+    problems = dict(courtyard_overlaps=[], off_board=[], in_keepout=[], unplaced=sorted(unplaced, key=ref_key), waived=[])
     other = []
 
     def where(v):
@@ -1643,12 +1727,16 @@ def summarise_drc(data, pcb, unplaced=()):
             refs = [own.get(i.get('uuid'), (None, False)) for i in v.get('items', [])]
             names = [r[0] for r in refs if r[0]]
             parked = bool(names) and all(n in unplaced for n in names)
-            label = v['type'] + (' (parked parts)' if parked and kind == 'violations' else '')
+            waived = v['type'] == 'courtyards_overlap' and len(names) == 2 and all(n in group for n in names)
+            label = v['type'] + (' (parked parts)' if parked and kind == 'violations' else ' (waived: inside the control group, by design)' if waived else '')
             counts[label] = counts.get(label, 0) + 1
             if kind != 'violations' or parked:
                 continue
             x, y = where(v)
-            if v['type'] == 'courtyards_overlap':
+            if waived:
+                problems['waived'].append(dict(type='courtyards_overlap', a=names[0], b=names[1], x=x, y=y,
+                                               why='inside the control group; the lands and bodies clear (controls.json, fit scripts)'))
+            elif v['type'] == 'courtyards_overlap':
                 problems['courtyard_overlaps'].append(dict(a=names[0] if names else None, b=names[1] if len(names) > 1 else None, x=x, y=y,
                                                            both_locked=len(refs) > 1 and all(r[1] for r in refs)))
             elif v['type'] == 'items_not_allowed' and names and 'Footprint' in v['items'][0]['description']:
@@ -1752,7 +1840,7 @@ def build(circuit=CIRCUIT, gxb=GXB, out=P4, placement_path=None, rules_path=None
     lib = Library(gxb)
     parts, nets, circuit_problems = load_circuit(circuit)
     rules, rule_notes = load_rules(rules_path or out / 'fab-rules.json')
-    seeds, why, seed_problems, roles = seed_placement(parts, lib)
+    seeds, why, seed_problems, roles = seed_placement(parts, lib, block_texts(circuit))
     placement, placement_notes = update_placement(placement_path, seeds, keep_locked)
 
     tmp = Path(tempfile.mkdtemp(prefix='gxb-build-'))
@@ -1782,7 +1870,7 @@ def build(circuit=CIRCUIT, gxb=GXB, out=P4, placement_path=None, rules_path=None
         data = run_drc(dest_pcb, drc_report)
         if not had_prl and (out / f'{name}.kicad_prl').exists():
             (out / f'{name}.kicad_prl').unlink()                   # KiCad's per-user view state: not ours to leave behind
-        counts, problems, other = summarise_drc(data, dest_pcb, report['unplaced'])
+        counts, problems, other = summarise_drc(data, dest_pcb, report['unplaced'], control_group(roles))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     return dict(parts=len(parts), nets=len(nets), circuit_problems=circuit_problems, rule_notes=rule_notes, seeds=seeds, why=why,
@@ -1790,9 +1878,11 @@ def build(circuit=CIRCUIT, gxb=GXB, out=P4, placement_path=None, rules_path=None
                 other=other, parity=data['parity_checked'], pcb=dest_pcb, roles=roles, rules=rules)
 
 
-def placement_problems(pcb=P4 / f'{NAME}.kicad_pcb'):
-    """The placement problems of a board that is already built: {courtyard_overlaps, off_board, in_keepout, unplaced}."""
+def placement_problems(pcb=P4 / f'{NAME}.kicad_pcb', circuit=CIRCUIT, gxb=GXB):
+    """The placement problems of a board that is already built: {courtyard_overlaps, off_board, in_keepout, unplaced},
+    and under "waived" the control group's courtyard overlaps, which are by design."""
     pcb = Path(pcb)
+    roles, _ = find_roles(load_circuit(circuit)[0], Library(gxb))
     board = pcbnew.LoadBoard(str(pcb))
     unplaced = [fp.GetReference() for fp in board.GetFootprints() if to_mm(fp.GetPosition().y) - ORIGIN[1] > H + PARK_GAP_BELOW - 1]
     tmp = Path(tempfile.mkdtemp(prefix='gxb-drc-'))
@@ -1803,7 +1893,7 @@ def placement_problems(pcb=P4 / f'{NAME}.kicad_pcb'):
             pcb.with_suffix('.kicad_prl').unlink()
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
-    return summarise_drc(data, pcb, unplaced)[1]
+    return summarise_drc(data, pcb, unplaced, control_group(roles))[1]
 
 
 def print_summary(r, out=sys.stdout):
@@ -1832,6 +1922,8 @@ def print_summary(r, out=sys.stdout):
       f'{len(pr["in_keepout"])} parts in a keep-out, {len(pr["unplaced"])} unplaced')
     for c in pr['courtyard_overlaps']:
         p(f'  courtyards overlap: {c["a"]} and {c["b"]} at ({c["x"]}, {c["y"]}){" [both locked]" if c["both_locked"] else ""}')
+    if pr['waived']:
+        p(f'  waived, not problems: {len(pr["waived"])} courtyard overlaps inside the control group: ' + ', '.join(f'{c["a"]}/{c["b"]}' for c in pr['waived']))
     for c in pr['off_board']:
         p(f'  off the board: {c["ref"]} pad {c["pad"]} at ({c["x"]}, {c["y"]})')
     for c in pr['in_keepout']:
@@ -1864,12 +1956,12 @@ def main():
     if a.seed_only:
         lib = Library(a.gxb)
         parts, _, problems = load_circuit(a.circuit)
-        seeds, why, seed_problems, _ = seed_placement(parts, lib)
+        seeds, why, seed_problems, _ = seed_placement(parts, lib, block_texts(a.circuit))
         _, notes = update_placement(a.placement or out / 'placement.json', seeds, a.keep_locked)
         print('\n'.join(why + problems + seed_problems + notes))
         return
     if a.placement_problems and a.no_build:
-        print(json.dumps(placement_problems(out / f'{NAME}.kicad_pcb'), indent=1))
+        print(json.dumps(placement_problems(out / f'{NAME}.kicad_pcb', a.circuit, a.gxb), indent=1))
         return
     r = build(a.circuit, a.gxb, out, a.placement, a.fab_rules, a.date, a.keep_locked, drc_report=a.drc_report)
     if a.pictures:

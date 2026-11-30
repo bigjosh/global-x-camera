@@ -178,10 +178,15 @@ def renders(board, out):
     return made, notes
 
 
-def checks(gerber_files):
+def checks(gerber_files, circuit):
     """What the order depends on."""
     notes = []
     by = {f.name: f.read_text() for f in gerber_files}
+    parts = board_tool.load_circuit(circuit)[0]
+    unfitted = {ref for ref, part in parts.items() if part.get('fit', True) is False}
+    pasted = set(re.findall(r'%TO\.C,([^*]+)\*%', next(text for name, text in by.items() if 'F_Paste' in name)))
+    assert not (pasted & unfitted), f'the paste Gerber has openings for unfitted footprints: {sorted(pasted & unfitted)}'
+    notes.append(f'front paste Gerber: openings for {len(pasted)} fitted parts, none for the {len(unfitted)} unfitted footprints')
     back_silk = next(text for name, text in by.items() if 'B_Silk' in name)
     draws = len(re.findall(r'D0[123]\*', back_silk))
     assert draws == 0, f'the back silkscreen is not empty ({draws} draw or flash commands)'
@@ -202,6 +207,7 @@ Stack-up:         as in the board file's setup; outer copper 35 um, inner 17.5 u
 Solder mask:      MATTE BLACK, both sides
 Surface finish:   ENIG (the gold is the colour of the lettering on the back)
 Silkscreen:       white, FRONT ONLY. The back has no silkscreen.
+Stencil:          front only. The paste file has no openings for the unfitted (DNP) footprints.
 Vias:             0.3 mm drill, 0.6 mm pad, tented both sides (covered, not plugged)
 Minimum track/gap: see the board's design rules ({track:g} / {gap:g} mm used)
 Internal cut-outs: one slot (camera), milled; inside corners R0.5
@@ -238,7 +244,7 @@ def main():
     d = drill(board, out)
     pos = positions(board, out)
     bom, counts, problems, no_mpn = parts_list(a.circuit, out)
-    notes = checks(g)
+    notes = checks(g, a.circuit)
     plots = pdfs(board, out)
     pics = pictures(board, out)
     r, render_notes = ([], ['3D renders skipped']) if a.no_render else renders(board, out)
