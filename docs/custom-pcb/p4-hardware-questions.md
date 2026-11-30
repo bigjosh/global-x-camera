@@ -38,7 +38,7 @@ Where the eight questions stand after the owner's answers of November 29:
 - **3. Latch:** decided. The shutter-held network stays with its present values (47 k, 10 uF, 220 nF); the longer set is a bench change.
 - **4. Sensor rails:** unchanged.
 - **5. Layers:** decided. Four layers, the back kept free of tracks if possible, ordinary covered vias, placed in a tidy pattern where routing allows.
-- **6. Programming:** decided. Pogo pads, updates from the SD card, no USB connector.
+- **6. Programming:** decided. Five pogo pads (ground, 3.3 V in, UART TX, UART RX, BOOT), updates from the SD card, no USB connector. Open: what drives the module's enable pin when the fixture feeds 3.3 V.
 - **7. Radio:** researched. Off by default but usable, taking turns with the card on the second SD host. A minimal antenna goes on the board for close-range use; its form and place are set with the placement draft.
 - **8. Pin table:** rebuilt without the hedge. Still to be frozen by one person.
 
@@ -103,7 +103,7 @@ What makes 3.3 V from a 3.0 to 4.2 V cell, what releases the enable pin, and can
 - Its power-good drives pad 87, with 10 k to 3.3 V and 100 nF: about 1.4 ms.
 - Unfitted footprints: 1 uF on pad 87, a SOT-23 open-drain supervisor (about 2.9 to 3.0 V, under 2 ms), and a bleed resistor on 3.3 V (about 330 ohm to 1 k).
 - VBAT joins 3.3 V at the module.
-- Read the regulator's power-good and shutdown pages before the values are frozen.
+- Read on November 30 (datasheet stored in `datasheets/power`): power-good is open drain, sinks 1 mA, is low whenever enable is low, and is undefined with the output under 1.8 V and the input under lockout; it falls about 14 us after the output drops below 90%. See question 6 for what that means on the programming fixture.
 - The 210 mAh cell stays. Firmware refuses a photo below about 3.3 V resting.
 - Firmware staggers the loads. The heavy ones (card, sensor streaming, LEDs) start only after HOLD, so the latch's start window sees only the boot load (question 3).
 - The card and the radio are never on together (question 7). The radio's transmit peak, about 354 mA at 3.3 V (C6 DS p.66), therefore never adds to a card write.
@@ -280,10 +280,15 @@ There is no USB connector and no charger. A flash takes tens of seconds to minut
 
 **Default:**
 
-- One pogo cluster on the parts side: GND, force-on, EN, BOOT (GPIO35), UART TX and RX, USB D- and D+.
-- The fixture holds force-on and feeds the latched node, or the cell pads, from a bench supply at about 3.7 to 4.0 V. It never drives 3.3 V.
+- One pogo cluster of five pads on the parts side: GND, 3.3 V in, UART TX, UART RX, BOOT (GPIO35). Decided by the owner on November 30. It replaces the eight-pad cluster of the first study (which also had force-on, EN and the USB pair).
+- The fixture powers the board by feeding 3.3 V straight onto the 3.3 V rail, with the cell's latch off. Download mode is entered by switching that supply off and on with BOOT held low. The console is UART TX, the same pad.
+- This reverses the first study's rule that the fixture never drives 3.3 V. Two things follow, both open:
+  - **The module's enable pin.** With its input unpowered and 3.3 V on its output, the regulator's power-good is driven low or undefined, not released (TPS63802 datasheet, table 9-1: high impedance only with enable high and the input above lockout). Power-good wired to pad 87 would therefore hold the chip in reset on the fixture. Proposed: fit the supervisor footprint that is already there (open drain, about 2.9 to 3.0 V, watching the 3.3 V rail) with the 10 k pull-up, and leave power-good off pad 87 behind an unfitted 0 ohm link.
+  - **Feeding the regulator's output.** The datasheet gives the leakage into the output in shutdown only with the input at 3.6 V (0.5 uA typical). It says nothing for 3.3 V on the output with the input at 0 V. Check on the first board before the module is soldered: feed 3.3 V into the rail with no cell, and measure the current and the voltage that appears on the latched node.
+- The adapter's 3.3 V output must supply the module: allow 500 mA. The 3.3 V pin of a bare FTDI cable gives about 50 mA and is not enough.
+- Between power cycles the rail must fall below the reset threshold. Fit the bleed resistor on 3.3 V if it falls too slowly.
+- Force-on, pad 87 and the USB pair keep ordinary test pads or none; they are not in the cluster.
 - Footprints: about 1 k in series on the UART pads, 22 ohm on the USB pads, a 10 k pull-up on GPIO35 with no capacitor.
-- The serial adapter runs at 3.3 V from the board's own 3.3 V test pad, so it cannot feed an unpowered board.
 - No USB connector: it adds about 3.2 mm and breaks the 5 mm stack.
 - A bootloader that updates from a file on the SD card is planned. It must drive slot 1 on GPIO8 to 13. No update over the air is planned: the radio is off by default (question 7).
 - The updater checks the chip revision against the image's minimum and maximum before it writes a bootloader. The ROM does not check, and a bootloader of the wrong chip family leaves a board that only the fixture can recover (see Chip revision).
@@ -438,7 +443,7 @@ These do not block layout. The reviewer added the first six.
 | UART0 TX | GPIO37 | 64 | VDD_IO_4, 3.3 V | input; the ROM prints here | pogo pad, 1 k series |
 | UART0 RX | GPIO38 | 65 | VDD_IO_4, 3.3 V | input | pogo pad, 1 k series |
 | BOOT | GPIO35 | 62 | VDD_IO_4, 3.3 V | input, weak pull-up | pogo pad, 10 k footprint |
-| USB serial D- / D+ | GPIO24 / 25 | 50 / 51 | VDD_IO_4, 3.3 V | USB on; D+ pulled up | pogo pads, 22 ohm |
+| USB serial D- / D+ | GPIO24 / 25 | 50 / 51 | VDD_IO_4, 3.3 V | USB on; D+ pulled up | no pads in the cluster (owner, November 30); leave unconnected |
 | EN | CHIP_PU | 87 | - | no RC on the module | power-good, 10 k, 100 nF |
 | VBAT | - | 84 | - | must not float | tie to 3.3 V |
 | 3.3 V | - | 85, 86 | - | - | 2 x 22 uF close by |

@@ -201,3 +201,11 @@
 **Not checked:** the fabricator's minimum mask web and minimum opening for matte black, which are usually coarser than for green; the logo rule of no feature under 0.25 mm was set before this and must be checked against the chosen fabricator's figure. Whether the fabricator charges more or takes longer for matte black. Matte black shows fingerprints and flux residue.
 **Rejected:** green mask (the earlier default for the candidate sheet); black only around the logo (not something a fabricator offers).
 **Evidence:** direct user reply, November 30.
+
+## 2026-11-30  ESP32-P4 board: five programming pads, powered at 3.3 V from the fixture
+
+**Why:** asked for the fewest pads that program the chip and give a console, the user chose GND, UART TX, UART RX and BOOT, plus a 3.3 V pad that powers the module directly from the debug adapter; download mode is entered by cycling that supply with BOOT low. The console needs no pad of its own: it is UART TX. The force-on pad is not needed in the cluster once the fixture supplies 3.3 V.
+**Constraint learned:** the TPS63802's power-good cannot drive the module's enable pin in this arrangement. Its truth table (datasheet table 9-1) releases power-good only with enable high and the input above lockout; with the cell's latch off and 3.3 V fed to the output it is low or undefined, which would hold the chip in reset. Proposed to the user, not yet confirmed: the open-drain supervisor on the 3.3 V rail (its footprint already exists) drives pad 87, and power-good goes behind an unfitted link.
+**Not checked:** whether the regulator tolerates 3.3 V on its output with 0 V on its input; the datasheet gives output leakage in shutdown only with the input at 3.6 V. To be measured on the first board before the module is fitted. Whether the chosen adapter supplies enough current.
+**Rejected:** the eight-pad cluster of the first study (force-on, EN and the USB serial pair as well); feeding the fixture's power into the cell pads at 3.7 to 4.0 V with force-on held; the USB serial port as the only route (three pads, but firmware can lock it out).
+**Evidence:** direct user replies, November 30; TI TPS63802 datasheet SLVSEU9D, sections 9.3.4 and 9.3.10 and the electrical table, stored in `datasheets/power`.
