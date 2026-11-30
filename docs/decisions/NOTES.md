@@ -193,3 +193,11 @@
 **Rejected:** fitting the longer latch values now; plugged or filled vias; leaving the radio without any antenna.
 **Not checked:** the module's radio approvals cover only the antennas tested with it, so a board antenna of our own is unapproved; this is a hand-built prototype.
 **Evidence:** direct user reply, November 29; [p4-hardware-questions.md](../custom-pcb/p4-hardware-questions.md).
+
+## 2026-11-30  ESP32-P4 board: matte black solder mask on both sides
+
+**Why:** the user wants the back's "Global X" logo to read as yellow-gold lettering on a black body, after the name line of a late-1990s compact digital camera, and confirmed that the mask is matte black over the whole board, not only around the logo ("Yes matte black mask every where"). The logo is formed by openings in the mask over plated copper.
+**Consequences to carry into layout and ordering:** logo candidates are judged on black only; the plating colour (ENIG gold) is the logo's colour, so the surface finish is part of the look; legend ink, if any is used, is white; tracks and covered vias on the back show far less under matte black than under green, which eases the rule about tracks on the back but does not remove it.
+**Not checked:** the fabricator's minimum mask web and minimum opening for matte black, which are usually coarser than for green; the logo rule of no feature under 0.25 mm was set before this and must be checked against the chosen fabricator's figure. Whether the fabricator charges more or takes longer for matte black. Matte black shows fingerprints and flux residue.
+**Rejected:** green mask (the earlier default for the candidate sheet); black only around the logo (not something a fabricator offers).
+**Evidence:** direct user reply, November 30.

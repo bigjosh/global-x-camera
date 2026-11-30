@@ -398,6 +398,7 @@ These do not block layout. The reviewer added the first six.
 - **Card power:** fit the load switch's discharge link, so an off card rail really reaches 0 V.
 - **Power-off:** sensor to standby, XSHUTDOWN low, card idle, then release HOLD (DS12968 p.27). With the proposed latch values power falls about 45 to 80 ms after the release. Firmware never restarts after it (question 3).
 - **The back of the board:** no tracks if possible; any that are needed run in the same direction (question 5).
+- **Solder mask:** matte black on both sides (decided November 30). The "Global X" logo on the back is formed by openings in the mask over plated copper, so it reads gold on black. No via and no track break inside the logo's keep-out.
 
 ## Proposed pin table (draft)
 
