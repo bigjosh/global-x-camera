@@ -46,6 +46,7 @@ from pathlib import Path
 
 import numpy as np
 import pcbnew
+from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_BOARD = ROOT / 'hardware/beta/p4/gxb.kicad_pcb'
@@ -53,7 +54,8 @@ DEFAULT_BOARD = ROOT / 'hardware/beta/p4/gxb.kicad_pcb'
 # Costs, in units of 1/100 of a grid step on the front layer.
 STEP, DIAG = 100, 141
 BEND45, BEND90 = 150, 1500            # a right-angle bend is legal but two 45 degree bends are preferred
-INNER_COST, BACK_COST = 250, 600      # per cent of the front layer's step cost
+INNER_COST, BACK_COST = 130, 200      # per cent of the front layer's step cost; the via cost is what keeps tracks in front
+PRUNE = 60                            # a point reached this much dearer than from another direction is not explored again
 VIA_MM = 3.0                          # a via costs as much as this length of front track
 NECK_COST = 60                        # extra per step at the necked-down width
 SOFT_MM = 4.0                         # pushing through a routed net costs about this much per crossing
@@ -61,6 +63,8 @@ NEW_VIA_MM = 1.0                      # a pad shares a neighbour's plane via if 
 MAX_RIPS = 4                          # times a net may be ripped up before it becomes immovable
 NECK_REACH = 1.5                      # mm from a pad within which a signal track may neck down
 FANOUT_REACH = (2.5, 5.0)             # search windows for a plane via beside a pad, mm
+HWEIGHT = 130                         # per cent: the search leans this hard toward its goal (100 is exact, slower)
+MAX_EXPANSIONS = 8000000              # states one search may expand before it gives up
 PAIR_SKEW = 0.10                      # mm; pairs further apart than this get a bump on the short side
 
 KERNEL_C = r'''
@@ -87,14 +91,16 @@ long route_astar(int W, int H, int L, const unsigned char *blk, const unsigned c
                  const int *tcost, const unsigned char *tdir, const int *src, int nsrc, int ax, int ay,
                  const int *lcost, const unsigned char *ldirs, int via_cost, int bend45, int bend90, int neck_cost,
                  int soft_cost, int soft_via, int stride, int x0, int y0, int x1, int y1, long max_exp, int hweight,
-                 int *out, long max_out, long *stats)
+                 int prune, int *out, long max_out, long *stats)
 {
     long ww = x1 - x0 + 1, wh = y1 - y0 + 1, plane = (long)W * H;
     long nstate = ww * wh * L * 9, i, nexp = 0, goal = -1, n = 0, clipped = 0;
     int *g = malloc(nstate * sizeof(int)); unsigned char *par = malloc(nstate);
+    int *gb = malloc(ww * wh * L * sizeof(int));          /* best cost so far at each point, whatever the direction */
     int minl = INT_MAX, l;
-    if (!g || !par) { free(g); free(par); return -3; }
+    if (!g || !par || !gb) { free(g); free(par); free(gb); return -3; }
     for (i = 0; i < nstate; i++) g[i] = INT_MAX;
+    for (i = 0; i < ww * wh * L; i++) gb[i] = INT_MAX - 100000;
     for (l = 0; l < L; l++) if (lcost[l] > 0 && lcost[l] < minl) minl = lcost[l];
     hn = 0;
     for (i = 0; i < nsrc; i++) {
@@ -131,7 +137,9 @@ long route_astar(int W, int H, int L, const unsigned char *blk, const unsigned c
             }
             if (bad) continue;
             cost += ((nd & 1) ? 141 : 100) * stride * lcost[l] / 100 + (turn == 1 ? bend45 : turn == 2 ? bend90 : 0);
-            long ns = ((l * wh + (ny - y0)) * ww + (nx - x0)) * 9 + nd; int ng = e.g + cost;
+            long nc = (l * wh + (ny - y0)) * ww + (nx - x0), ns = nc * 9 + nd; int ng = e.g + cost;
+            if (ng > gb[nc] + prune) continue;             /* another direction reached this point much more cheaply */
+            if (ng < gb[nc]) gb[nc] = ng;
             if (ng < g[ns]) {
                 int dx = nx > ax ? nx - ax : ax - nx, dy = ny > ay ? ny - ay : ay - ny, h = 0;
                 if (ax >= 0) h = (int)((long)(100 * (dx > dy ? dx : dy) + 41 * (dx > dy ? dy : dx)) * minl / 100 * hweight / 100);
@@ -148,7 +156,9 @@ long route_astar(int W, int H, int L, const unsigned char *blk, const unsigned c
                 int cost = vb == 1 ? via_cost / 20 : via_cost;
                 if (vb == 2) cost += soft_via;
                 if (b == 2) cost += soft_cost; else if (b == 1) cost += neck_cost;
-                long ns = ((l2 * wh + (y - y0)) * ww + (x - x0)) * 9 + 8; int ng = e.g + cost;
+                long nc = (l2 * wh + (y - y0)) * ww + (x - x0), ns = nc * 9 + 8; int ng = e.g + cost;
+                if (ng > gb[nc] + prune) continue;
+                if (ng < gb[nc]) gb[nc] = ng;
                 if (ng < g[ns]) {
                     int dx = x > ax ? x - ax : ax - x, dy = y > ay ? y - ay : ay - y, h = 0;
                     if (ax >= 0) h = (int)((long)(100 * (dx > dy ? dx : dy) + 41 * (dx > dy ? dy : dx)) * minl / 100 * hweight / 100);
@@ -175,7 +185,7 @@ long route_astar(int W, int H, int L, const unsigned char *blk, const unsigned c
         }
     }
 done:
-    stats[0] = nexp; stats[2] = clipped; free(g); free(par); return n;
+    stats[0] = nexp; stats[2] = clipped; free(g); free(par); free(gb); return n;
 }
 '''
 
@@ -203,7 +213,7 @@ def load_kernel():
         return None
     P = ctypes.c_void_p
     I, LG = ctypes.c_int, ctypes.c_long
-    fn.argtypes = [I, I, I, P, P, P, P, P, P, I, I, I, P, P, I, I, I, I, I, I, I, I, I, I, I, LG, I, P, LG, P]
+    fn.argtypes = [I, I, I, P, P, P, P, P, P, I, I, I, P, P, I, I, I, I, I, I, I, I, I, I, I, LG, I, I, P, LG, P]
     fn.restype = LG
     return fn
 
@@ -213,7 +223,7 @@ DY = (0, 1, 1, 1, 0, -1, -1, -1)
 
 
 def py_astar(W, H, L, blk, viab, hist, tcost, tdir, src, ax, ay, lcost, ldirs, via_cost, bend45, bend90, neck_cost,
-             soft_cost, soft_via, stride, x0, y0, x1, y1, max_exp, hweight):
+             soft_cost, soft_via, stride, x0, y0, x1, y1, max_exp, hweight, prune):
     """The search of KERNEL_C, line for line, for machines without a compiler.
 
     Returns (path, expansions, cost, state) with state 'found', 'none' (nothing reachable is a target), 'clipped'
@@ -221,6 +231,7 @@ def py_astar(W, H, L, blk, viab, hist, tcost, tdir, src, ax, ay, lcost, ldirs, v
     """
     minl = min(c for c in lcost if c > 0)
     info = {'clipped': False}
+    gb = {}
     g, par, heap = {}, {}, []
     for sl, sx, sy, sc in src:
         if x0 <= sx <= x1 and y0 <= sy <= y1 and lcost[sl] > 0:
@@ -287,6 +298,11 @@ def py_astar(W, H, L, blk, viab, hist, tcost, tdir, src, ax, ay, lcost, ldirs, v
                 continue
             cost += (141 if nd & 1 else 100) * stride * lcost[l] // 100 + (bend45 if turn == 1 else bend90 if turn == 2 else 0)
             ns, ng = (l, nx, ny, nd), gc + cost
+            best = gb.get(ns[:3], 1 << 60)
+            if ng > best + prune:
+                continue
+            if ng < best:
+                gb[ns[:3]] = ng
             if ng < g.get(ns, 1 << 60):
                 g[ns] = ng
                 par[ns] = s
@@ -307,6 +323,11 @@ def py_astar(W, H, L, blk, viab, hist, tcost, tdir, src, ax, ay, lcost, ldirs, v
                 elif b == 1:
                     cost += neck_cost
                 ns, ng = (l2, x, y, 8), gc + cost
+                best = gb.get(ns[:3], 1 << 60)
+                if ng > best + prune:
+                    continue
+                if ng < best:
+                    gb[ns[:3]] = ng
                 if ng < g.get(ns, 1 << 60):
                     g[ns] = ng
                     par[ns] = s
@@ -1076,7 +1097,7 @@ class Maps:
             n = self.kernel(G.W, G.H, self.L, ptr(self.blk), ptr(self.viab), ptr(hist) if hist is not None else None, ptr(self.tcost),
                             ptr(self.tdir) if use_tdir else None, ptr(s), len(src), aim[0], aim[1], ptr(lc), ptr(ld), via_cost,
                             bend45, bend90, NECK_COST, soft_cost, soft_via, stride, i0, j0, i1 - 1, j1 - 1, max_exp, hweight,
-                            ptr(self.out), len(self.out) // 3, ptr(self.stats))
+                            PRUNE, ptr(self.out), len(self.out) // 3, ptr(self.stats))
             self.expansions += int(self.stats[0])
             self.last_cost = int(self.stats[1])
             self.state = 'found' if n > 0 else 'limit' if n < 0 else 'clipped' if self.stats[2] else 'none'
@@ -1086,7 +1107,7 @@ class Maps:
             return [(int(a), int(b), int(c)) for a, b, c in path]
         path, nexp, cost, self.state = py_astar(G.W, G.H, self.L, self.blk, self.viab, hist, self.tcost, self.tdir if use_tdir else None,
                                                 src, aim[0], aim[1], lcost, ldirs, via_cost, bend45, bend90, NECK_COST, soft_cost,
-                                                soft_via, stride, i0, j0, i1 - 1, j1 - 1, max_exp, hweight)
+                                                soft_via, stride, i0, j0, i1 - 1, j1 - 1, max_exp, hweight, PRUNE)
         self.expansions += nexp
         self.last_cost = cost
         return path[::-1] if path else None
@@ -1240,6 +1261,42 @@ class Router:
             self.M.tcost[k, j, i] = -1
             self.M.tdir[k, j, i] = 0
 
+    def reachable(self, src, targets, win, layers, soft):
+        """Whether free grid joins any source to any target inside the window (turn rules aside): a quick, exact no."""
+        M, B = self.M, self.B
+        j0, j1, i0, i1 = win
+        limit = 3 if soft else 2
+        labels, total = {}, 0
+        for k in sorted(layers):
+            st = np.ones((3, 3), dtype=bool) if B.ldirs[k] == 0xFF else np.array([[0, 0, 0], [1, 1, 1], [0, 0, 0]], dtype=bool)
+            lab, n = ndimage.label(M.blk[k, j0:j1, i0:i1] < limit, structure=st)
+            lab = lab.astype(np.int64)
+            lab[lab > 0] += total
+            total += n
+            labels[k] = lab
+        parent = list(range(total + 1))
+
+        def find(a):
+            while parent[a] != a:
+                parent[a] = parent[parent[a]]
+                a = parent[a]
+            return a
+
+        ks = sorted(layers)
+        if len(ks) > 1:
+            vb = M.viab[j0:j1, i0:i1]
+            vok = (vb < 2) | ((vb == 2) & soft)
+            for a in range(len(ks) - 1):                     # a via joins every layer at its point: chain them
+                la, lb = labels[ks[a]], labels[ks[a + 1]]
+                m = vok & (la > 0) & (lb > 0)
+                for code in np.unique(la[m] * (total + 1) + lb[m]):
+                    ra, rb = find(int(code) // (total + 1)), find(int(code) % (total + 1))
+                    if ra != rb:
+                        parent[ra] = rb
+        want = {find(int(labels[t[0]][t[2] - j0, t[1] - i0])) for t in targets if t[0] in labels}
+        want.discard(0)
+        return any(find(int(labels[c[0]][c[2] - j0, c[1] - i0])) in want for c in src if c[0] in labels)
+
     def connect(self, net, src_pad, targets, K, Kn, Kv, layers, soft=False, neck_reach=NECK_REACH, margins=(3.0, 10.0, None),
                 src_cells=None, bend45=BEND45):
         """Search from a pad (or given cells) to any of the target cells. Returns the path or None."""
@@ -1267,18 +1324,17 @@ class Router:
             tin = [t for t in targets if i0 <= t[1] < i1 and j0 <= t[2] < j1 and M.blk[t[0], t[2], t[1]] < (3 if soft else 2)]
             if not src or not tin:
                 continue
-            if margin is None:
-                # Before walking the whole board, see whether the far end is walled in: search back from it a little way.
-                back = [(t[0], t[1], t[2], 0) for t in tin]
-                self.set_targets([(c[0], c[1], c[2], 0xFF) for c in src])
-                M.search(back, (si, sj), win, lcost, B.ldirs, via_cost, soft=soft, max_exp=60000, use_tdir=False)
-                self.clear_targets(src)
-                if M.state == 'none':
+            if not self.reachable(src, tin, win, layers, soft):
+                if margin is None:
                     return None
+                continue
             self.set_targets(tin)
             path = M.search(src, (aim[1], aim[2]), win, lcost, B.ldirs, via_cost, soft=soft, bend45=bend45,
-                            max_exp=3000000 if margin is None else 1500000)
+                            max_exp=min(MAX_EXPANSIONS, (j1 - j0) * (i1 - i0) * len(layers) * 4), hweight=HWEIGHT)
             self.clear_targets(tin)
+            if os.environ.get('ROUTE_P4_DEBUG') in (net.name, 'ALL') and (M.stats[0] > 500000 or os.environ.get('ROUTE_P4_DEBUG') == net.name):
+                self.log(f'    {net.name} from {src_pad.name if src_pad else src_cells[0]} margin {margin} soft {soft}: {M.state}, '
+                         f'{int(M.stats[0])} expansions, {len(src)} sources, {len(tin)} of {len(targets)} targets')
             if path:
                 return path
             if M.state == 'none':                            # every reachable point was tried: a larger window cannot help

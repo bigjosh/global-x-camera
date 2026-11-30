@@ -150,8 +150,8 @@ class Copper:
         self.add(pcbnew.SHAPE_CIRCLE(V(*c), int(radius)),
                  (c[0] - radius, c[1] - radius, c[0] + radius, c[1] + radius), net, layer)
 
-    def hit(self, shape, box, net, layer, clearance, same_net=False):
-        """First item of another net (or, with same_net, of the same net) closer than clearance."""
+    def hit(self, shape, box, net, layer, clearance):
+        """First item of another net closer than clearance, or None."""
         box = (box[0] - clearance, box[1] - clearance, box[2] + clearance, box[3] + clearance)
         seen = set()
         for cell in self._cells(box):
@@ -160,7 +160,7 @@ class Copper:
                     continue
                 seen.add(id(item))
                 other, obox, onet, olayer = item
-                if (onet == net and net != 0) != same_net:
+                if onet == net and net != 0:
                     continue
                 if layer is not None and olayer is not None and layer != olayer:
                     continue
@@ -275,6 +275,7 @@ class Router:
     def index(self):
         """Collect the copper on the board for the tool's own clearance tests."""
         self.copper = Copper()
+        self.solder = Copper()                       # the pads alone: a via must not sit on anyone's solder
         self.lanes = Copper()
         front = self.layer[FRONT]
         for fp in self.board.GetFootprints():
@@ -291,6 +292,7 @@ class Router:
                 if layers:
                     self.copper.add(pad.GetEffectiveShape(layers[0]), box, pad.GetNetCode(),
                                     None if through or len(layers) > 1 else layers[0])
+                    self.solder.add(pad.GetEffectiveShape(layers[0]), box, 0, None)
                 elif through:
                     self.copper.add(pad.GetEffectiveHoleShape(), box, 0, None)
                 # the way out of a signal pad, which a plane via should not block
@@ -712,16 +714,18 @@ class Router:
             out = self.escape(pad, centre)
             r = dia / 2
 
-            def start(v):                                 # where the track leaves the pad: inside it, nearest v
-                m = min(hw, hh) / 2
-                return (min(max(v[0], x - hw + m), x + hw - m), min(max(v[1], y - hh + m), y + hh - m))
+            # Freerouting joins a track to a pad or via only if the track ends exactly on its centre
+            here = (x, y)
+
+            def edge(v):                                  # length of the track outside the pad, roughly
+                return math.dist(v, (min(max(v[0], x - hw), x + hw), min(max(v[1], y - hh), y + hh)))
 
             def stub_ok(v):
-                return self.segment_free(start(v), v, stub, code, FRONT, clearance)
+                return self.segment_free(here, v, stub, code, FRONT, clearance)
 
             def soft(v):                                  # blocks a neighbour's way out: allowed, not liked
                 shape = pcbnew.SHAPE_CIRCLE(V(*v), int(r))
-                s = start(v)
+                s = here
                 seg = pcbnew.SHAPE_SEGMENT(V(*s), V(*v), int(stub))
                 return bool(self.lanes.hit(shape, (v[0] - r, v[1] - r, v[0] + r, v[1] + r), code, front, clearance)
                             or self.lanes.hit(seg, (min(s[0], v[0]) - r, min(s[1], v[1]) - r, max(s[0], v[0]) + r,
@@ -734,15 +738,15 @@ class Router:
                     return False
                 if self.copper.hit(shape, box, code, None, clearance + MARGIN):
                     return False
-                # keep off the solder of every pad of its own net, and off other vias' holes
-                if self.copper.hit(shape, box, code, front, VIA_GAP - MARGIN, same_net=True):
+                # keep off the solder of every pad, its own net's too, and off other holes
+                if self.solder.hit(shape, box, -1, None, VIA_GAP - MARGIN):
                     return False
                 return all(math.dist(other[0], v) >= other[1] + drill / 2 + self.hole_to_hole + MARGIN
                            for other in self.via_holes)
 
             best = None
             for entry in vias[name]:
-                d = math.dist(entry[0], start(entry[0]))
+                d = edge(entry[0])
                 if d <= VIA_SHARE and entry[1] < 6 and stub_ok(entry[0]):
                     score = d - 0.3 * MM + (1.5 * MM if soft(entry[0]) else 0)
                     if best is None or score < best[0]:
@@ -751,10 +755,11 @@ class Router:
             while reach <= VIA_REACH and (best is None or best[0] > reach + r + VIA_GAP):
                 for d in dirs:
                     k = (r + VIA_GAP + reach) / (math.hypot(*d) if d[0] and d[1] else 1)
-                    v = (x + d[0] * (hw + k) if d[0] else x, y + d[1] * (hh + k) if d[1] else y)
+                    v = (round((x + d[0] * (hw + k)) / 1000) * 1000 if d[0] else x,
+                         round((y + d[1] * (hh + k)) / 1000) * 1000 if d[1] else y)
                     if not via_ok(v) or not stub_ok(v):
                         continue
-                    score = math.dist(v, start(v)) + (1.5 * MM if soft(v) else 0) \
+                    score = edge(v) + (1.5 * MM if soft(v) else 0) \
                         + (0 if out and d == out else 0.05 * MM) + (0.1 * MM if d[0] and d[1] else 0)
                     if best is None or score < best[0]:
                         best = (score, v, None)
@@ -771,7 +776,7 @@ class Router:
             else:
                 entry[1] += 1
                 shared += 1
-            self.add_track(start(v), v, stub, net, FRONT)
+            self.add_track(here, v, stub, net, FRONT)
         rep = {'pads': len(todo), 'vias_placed': placed, 'pads_sharing_a_via': shared,
                'left_to_freerouting': [f'{p.GetParentFootprint().GetReference()}.{p.GetNumber()} [{p.GetNetname()}]'
                                        for p in left]}
@@ -1078,8 +1083,9 @@ class Router:
 
     def route_round(self, tag, passes, back_nets, bump):
         dsn, ses = self.work / f'{tag}.dsn', self.work / f'{tag}.ses'
+        # the input's tracks and the tool's own are fixed; Freerouting may move what it laid before
         for t in self.board.GetTracks():
-            t.SetLocked(True)                      # everything on the board now is fixed for this run
+            t.SetLocked(not self.is_auto(t))
         info = self.export_dsn(dsn, back_nets, bump)
         rec = self.freerouting(tag, dsn, ses, passes, self.args.timeout)
         rec['dsn'] = info

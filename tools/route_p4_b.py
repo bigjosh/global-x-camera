@@ -62,13 +62,14 @@ DEFAULT_BOARD = ROOT / 'hardware/beta/p4/gxb.kicad_pcb'
 DEFAULT_OUT = ROOT / 'hardware/beta/p4/gxb.routed-b.kicad_pcb'
 
 # Search costs, in millimetres of front-layer track. They are preferences, not rules.
-VIA_COST = 6.0            # a via is worth this much detour on the front
+VIA_COST = 8.0            # a via is worth this much detour on the front
 STUB_VIA_COST = 1.0       # beside a plane pad: a new via rather than a shared one once sharing costs this much more track
 TURN_COST = 0.12          # each 45 degree bend
 INNER_COST = 1.15         # a millimetre on the inner signal layer
 BACK_COST = 4.0           # a millimetre on the back, the visible face
 SOFT_COST = 0.6           # per lattice step inside another routed net's clearance, when looking for what to rip up
 UNDER_PART_PEN = 3        # extra cost (sixteenths per step) under a part with a ring of pads, such as the module
+SHORT_SPAN = 6.0          # nets no larger than this are routed before the plane vias are placed
 STUB_BEYOND = 0.30        # a fine pad's straight escape runs this far beyond the pad's end
 CORRIDOR = 1.6            # how far in front of a signal pad a plane via is unwelcome
 CORRIDOR_HALF = 0.5       # and how far to each side of the pad's axis
@@ -233,8 +234,8 @@ int rt_route(const P *p, const int32_t *src, int nsrc, const int32_t *dst, int n
             fin = s; result = 0; *cost = g; break;
         }
         if (++expanded > p->max_expand) { result = -2; break; }
-        if (p->goal_via && PAR[s] != 0xFF && via_ok(p, x, y) == 1) {
-            float gg = g + (float)(p->via_cost + (p->pen ? p->pen[((int64_t)fl * ny + y) * nx + x] * p->pen_via : 0));
+        if (p->goal_via && PAR[s] != 0xFF && (d = via_ok(p, x, y)) != 0) {
+            float gg = g + (float)(p->via_cost + (d == 2 ? 12 * p->soft_cost : 0) + (p->pen ? p->pen[((int64_t)fl * ny + y) * nx + x] * p->pen_via : 0));
             if (gg < G[GOAL]) { if (G[GOAL] > 1e29f) touch((int32_t)GOAL); G[GOAL] = gg; goalpar = s; push(gg, gg, (int32_t)GOAL); }
         }
         if (dir < 8) mask = (1 << dir) | (1 << ((dir + 1) & 7)) | (1 << ((dir + 7) & 7));
@@ -419,8 +420,9 @@ def py_route(p, F, src, dst, limit):
         if expanded > limit:
             return -2, None, 0.0
         pen = (lambda xx, yy: int(F.pen[fl, yy, xx])) if p.pen else (lambda xx, yy: 0)
-        if p.goal_via and par[s] is not None and via_ok(x, y) == 1:
-            gg = gs + p.via_cost + pen(x, y) * p.pen_via
+        v = via_ok(x, y) if (p.goal_via and par[s] is not None) else 0
+        if v:
+            gg = gs + p.via_cost + (12 * p.soft_cost if v == 2 else 0) + pen(x, y) * p.pen_via
             if gg < g.get(GOAL, INF):
                 g[GOAL] = gg
                 par[GOAL] = s
@@ -546,9 +548,56 @@ def octant(dx, dy, tol=1e-4):
     return int(k) % 8 if abs(a - k) < tol * 60 else None
 
 
+def read_dru(path):
+    """The few things this router can use from a KiCad custom-rules file: layers where tracks are disallowed (an error:
+    never; a warning: last resort), a wider clearance between one class's tracks and other tracks, and a pair's
+    largest allowed skew. Anything else in the file is left to DRC."""
+    out = dict(forbid=set(), avoid=set(), track_clr={}, skew={}, uncoupled={})
+    try:
+        text = '\n'.join(l for l in Path(path).read_text().splitlines() if not l.lstrip().startswith('#'))
+    except OSError:
+        return out
+    import re
+    tokens = re.findall(r'\(|\)|"(?:[^"\\]|\\.)*"|[^\s()]+', text)
+    pos = 0
+
+    def parse():
+        nonlocal pos
+        items = []
+        while pos < len(tokens):
+            t = tokens[pos]
+            pos += 1
+            if t == '(':
+                items.append(parse())
+            elif t == ')':
+                return items
+            else:
+                items.append(t.strip('"'))
+        return items
+    num = lambda v: float(re.sub(r'[a-zA-Z]+$', '', v)) * (0.0254 if v.endswith('mil') else 1.0)
+    for rule in parse():
+        if not isinstance(rule, list) or not rule or rule[0] != 'rule':
+            continue
+        layer = next((r[1] for r in rule if isinstance(r, list) and r[0] == 'layer'), None)
+        sev = next((r[1] for r in rule if isinstance(r, list) and r[0] == 'severity'), 'error')
+        cond = next((r[1] for r in rule if isinstance(r, list) and r[0] == 'condition'), '')
+        m = re.search(r"A\.NetClass\s*==\s*'([^']+)'", cond)
+        for c in (r for r in rule if isinstance(r, list) and r[0] == 'constraint'):
+            vals = {v[0]: num(v[1]) for v in c[2:] if isinstance(v, list) and len(v) == 2}
+            if c[1] == 'disallow' and 'track' in c[2:] and layer and not cond:
+                out['avoid' if sev == 'warning' else 'forbid'].add(layer)
+            elif c[1] == 'clearance' and m and 'min' in vals and "B.Type == 'Track'" in cond:
+                out['track_clr'][m.group(1)] = vals['min']
+            elif c[1] == 'skew' and m and 'max' in vals:
+                out['skew'][m.group(1)] = vals['max']
+            elif c[1] == 'diff_pair_uncoupled' and m and 'max' in vals:
+                out['uncoupled'][m.group(1)] = vals['max']
+    return out
+
+
 class Net:
     __slots__ = ('code', 'name', 'cls', 'width', 'clr', 'via_d', 'via_drill', 'dp_width', 'dp_gap', 'pads',
-                 'plane', 'kind', 'partner')
+                 'plane', 'kind', 'partner', 'track_clr', 'skew_max')
 
 
 class Pad:
@@ -576,6 +625,7 @@ class Design:
         self.hole_clr = bds.m_HoleClearance / 1e6
         self.hole2hole = bds.m_HoleToHoleMin / 1e6
         self.max_err = 0.005
+        self.dru = read_dru(self.path.with_suffix('.kicad_dru'))
         self._nets(bds)
         self.statics = []          # (field layer, shape, net code, clearance)
         self.holes = []            # shapes of every drilled hole
@@ -597,6 +647,7 @@ class Design:
     def _nets(self, bds):
         ns = bds.m_NetSettings
         self.nets = {}
+        self.default_cls = str(ns.GetDefaultNetclass().GetName())
         for code, ni in self.board.GetNetsByNetcode().items():
             n = Net()
             n.code, n.name = int(code), str(ni.GetNetname())
@@ -611,9 +662,11 @@ class Design:
             n.dp_width = max(nc.GetDiffPairWidth() / 1e6, self.min_track) if nc.HasDiffPairWidth() else n.width
             n.dp_gap = max(nc.GetDiffPairGap() / 1e6, n.clr) if nc.HasDiffPairGap() else n.clr
             n.pads, n.plane, n.kind, n.partner = [], None, 'signal', None
+            n.track_clr = max(n.clr, self.dru['track_clr'].get(n.cls, 0.0))       # what other tracks must keep from its tracks
+            n.skew_max = self.dru['skew'].get(n.cls, 0.5)
             self.nets[n.code] = n
         self.cmin = min(n.clr for n in self.nets.values())
-        self.cmax = max(n.clr for n in self.nets.values())
+        self.cmax = max(n.track_clr for n in self.nets.values())
 
     def clr(self, code):
         return self.nets[code].clr if code in self.nets else self.cmax
@@ -848,17 +901,21 @@ class Design:
                 n.kind = 'rf'
             elif 'pow' in low or 'supply' in low:
                 n.kind = 'power'
-            if n.name.endswith('_P') and (n.name[:-2] + '_N') in byname and ('diff' in low or n.dp_width != n.width):
+            if n.name.endswith('_P') and (n.name[:-2] + '_N') in byname:
                 m = byname[n.name[:-2] + '_N']
-                n.kind = m.kind = 'diff'
-                n.partner, m.partner = m.code, n.code
+                # a pair: the two share a class that is not the default one, or a class made for pairs
+                if m.pads and m.cls == n.cls and (n.cls != self.default_cls or 'diff' in low) and n.plane is None:
+                    n.kind = m.kind = 'diff'
+                    n.partner, m.partner = m.code, n.code
         # routing layers: the front, inner layers that are not the ground plane, and the back last
-        self.route_fls = [0]
-        for fl in range(1, self.nfl - 1):
-            if self.plane_fl.get(self.ground) != fl:
-                self.route_fls.append(fl)
+        forbid = {self.lname.index(l) for l in self.dru['forbid'] if l in self.lname}
+        self.avoid_fls = {self.lname.index(l) for l in self.dru['avoid'] if l in self.lname}
         if self.nfl > 1:
-            self.route_fls.append(self.nfl - 1)
+            self.avoid_fls.add(self.nfl - 1)                 # the back is the visible face: last resort always
+        self.route_fls = [0]
+        for fl in range(1, self.nfl):
+            if (self.plane_fl.get(self.ground) != fl or fl == self.nfl - 1) and fl not in forbid:
+                self.route_fls.append(fl)
 
 
 class Fields:
@@ -1239,11 +1296,11 @@ def offset_poly(pts, s):
 class Term:
     """A place a connection may start or end: a lattice point, the directions a track may leave it in, and the exact
     copper (the stub) that joins it to its pad."""
-    __slots__ = ('rl', 'ix', 'iy', 'head', 'mask', 'g0', 'exact', 'd', 'pre', 'pw', 'pad')
+    __slots__ = ('rl', 'ix', 'iy', 'head', 'mask', 'g0', 'exact', 'd', 'pre', 'pw', 'pad', 'owner')
 
-    def __init__(self, rl, ix, iy, head=8, mask=0xFF, g0=0.0, exact=None, d=None, pre=None, pw=0.0, pad=None):
+    def __init__(self, rl, ix, iy, head=8, mask=0xFF, g0=0.0, exact=None, d=None, pre=None, pw=0.0, pad=None, owner=None):
         self.rl, self.ix, self.iy, self.head, self.mask, self.g0 = rl, ix, iy, head, mask, g0
-        self.exact, self.d, self.pre, self.pw, self.pad = exact, d, pre, pw, pad
+        self.exact, self.d, self.pre, self.pw, self.pad, self.owner = exact, d, pre, pw, pad, owner
 
     def arrive_mask(self):
         if self.head != 8:
@@ -1258,11 +1315,11 @@ class Term:
 
 class Route:
     """One routed connection: polylines per layer, vias, and the field ids that take it back."""
-    __slots__ = ('net', 'segs', 'vias', 'ids', 'kind', 'terms', 'pads', 'locked')
+    __slots__ = ('net', 'segs', 'vias', 'ids', 'kind', 'terms', 'pads', 'locked', 'parent')
 
     def __init__(self, net, kind):
         self.net, self.kind = net, kind
-        self.segs, self.vias, self.ids, self.terms, self.pads, self.locked = [], [], [], [], [], False
+        self.segs, self.vias, self.ids, self.terms, self.pads, self.locked, self.parent = [], [], [], [], [], False, None
 
     def length(self):
         return sum(poly_len(pts) for _, pts, _ in self.segs)
@@ -1293,6 +1350,7 @@ class Router:
         self.extra = defaultdict(float)                  # extra clearance asked of a net after a DRC complaint
         self.rips = defaultdict(int)
         self.outbuf = np.zeros(3 * 400000, np.int32)
+        self.short_span = SHORT_SPAN
         self.searches = 0
 
     # -- preparation ----------------------------------------------------------------------------------------------
@@ -1356,6 +1414,13 @@ class Router:
         for pis in touch.values():
             for pi in pis[1:]:
                 parent[find(pi)] = find(pis[0])
+        for i, p in enumerate(n.pads):
+            for j in range(i):
+                q = n.pads[j]
+                if abs(p.x - q.x) + abs(p.y - q.y) < p.long + q.long and any(
+                        fl in q.prims and (float(prim_dist(prim, q.x, q.y)) <= 0 or float(prim_dist(q.prims[fl], p.x, p.y)) <= 0)
+                        for fl, prim in p.prims.items()):
+                    parent[find(i)] = find(j)
         gm = defaultdict(list)
         for pi, p in enumerate(n.pads):
             gm[find(pi)].append(p)
@@ -1411,11 +1476,9 @@ class Router:
         else:
             ux, uy = float(dx), float(dy)
         L0 = pad.long / 2 + STUB_BEYOND
-        widths = []
-        for cand in (w, max(d.min_track, min(w, pad.short)), d.min_track):
-            if cand <= w + 1e-9 and not any(abs(cand - q) < 1e-6 for q in widths):
-                widths.append(cand)
-        for k in range(0, int(2.0 / self.h) + 1):
+        # A pad narrower than the track forces a neck: the stub is a little narrower than the pad.
+        ws = w if pad.short >= w - 1e-9 else self.pad_neck(net, pad, w)
+        for k in range(0, int(1.0 / self.h) + 1):
             ex, ey = pad.x + ux * L0, pad.y + uy * L0
             # move the end onto the lattice along the stub direction
             if d_idx & 1:
@@ -1437,12 +1500,16 @@ class Router:
                 return None
             if float(F.eff(fl, ix, iy, own, soft)) <= need:
                 continue
-            pts = sample([(pad.x, pad.y), E])
-            for ws in widths:
-                if F.exact_ok(fl, pts, ws / 2, own, net.clr, static_only=soft):
-                    return Term(rl, ix, iy, head=d_idx, exact=E, d=d_idx, pre=[(pad.x, pad.y), E], pw=ws, pad=pad)
+            if F.exact_ok(fl, sample([(pad.x, pad.y), E]), ws / 2, own, net.clr, static_only=soft):
+                return Term(rl, ix, iy, head=d_idx, exact=E, d=d_idx, pre=[(pad.x, pad.y), E], pw=ws, pad=pad)
             return None
         return None
+
+    def neck(self, net):
+        return max(self.d.min_track, 0.75 * net.width)
+
+    def pad_neck(self, net, pad, w):
+        return max(self.d.min_track, min(w, self.neck(net), pad.short - 0.03))
 
     def group_terms(self, net, group, w, soft=False):
         out = []
@@ -1461,12 +1528,12 @@ class Router:
         for name in ('d1', 'd2', 'n1', 's1', 's2', 'sn1', 'hole', 'shole', 'padd'):
             setattr(p, name, getattr(F, name).ctypes.data)
         p.pen = {'route': F.pen, 'stub': F.pen_stub}[pen].ctypes.data if pen else None
-        nb = self.rls[-1] if d.nfl > 1 else -1
         for rl, fl in enumerate(self.rls):
             p.rl_field[rl] = fl
             on = fl in layers
-            p.rl_dirmask[rl] = (0x11 if (fl == nb and fl != 0) else 0xFF) if on else 0
-            p.rl_cost[rl] = 1.0 if fl == 0 else (BACK_COST if fl == nb else INNER_COST)
+            last = fl in d.avoid_fls and fl != 0
+            p.rl_dirmask[rl] = (0x11 if last else 0xFF) if on else 0             # last resort: east-west runs only
+            p.rl_cost[rl] = 1.0 if fl == 0 else (BACK_COST if last else INNER_COST)
         own = own or self.own(net)
         p.own1, p.own2 = own
         p.step = self.h
@@ -1561,6 +1628,7 @@ class Router:
     def build(self, net, w, path, src, dst, kind, own=None, clr=None):
         """Turn a lattice path into a Route with exact ends, or None if the exact check fails."""
         F = self.F
+        goal = net.width
         own = own or self.own(net)
         clr = net.clr if clr is None else clr
         runs, vias = self.split_path(path)
@@ -1597,20 +1665,32 @@ class Router:
                 return None
             pre = st.pre if (i == 0 and st is not None and st.pre) else None
             post = en.pre[::-1] if (i == len(runs) - 1 and en is not None and en.pre) else None
-            if pre and abs(st.pw - w) < 1e-9:
-                good, pre = tidy(pre + good), None
-            if post and abs(en.pw - w) < 1e-9:
-                good, post = tidy(good + post), None
+            pieces = []
             if pre:
-                r.segs.append((fl, pre, st.pw))
+                pieces.append((list(pre), st.pw))
             if len(good) >= 2:
-                r.segs.append((fl, good, w))
+                if goal is not None and w < goal - 1e-9:
+                    pieces += self.widen(fl, good, w, goal, own, clr)
+                else:
+                    pieces.append((good, w))
             if post:
-                r.segs.append((fl, post, en.pw))
+                pieces.append((list(post), en.pw))
+            merged = []
+            for pts, ww in pieces:
+                if merged and abs(merged[-1][1] - ww) < 1e-9:
+                    merged[-1] = (merged[-1][0] + pts[1:], ww)
+                else:
+                    merged.append((pts, ww))
+            for pts, ww in merged:
+                pts = tidy(pts)
+                if len(pts) >= 2:
+                    r.segs.append((fl, pts, ww))
         r.vias = [F.xy(*v) for v in vias]
         for t in (st, en):
             if t is not None and t.pad is not None:
                 r.pads.append(t.pad)
+        if en is not None and en.owner is not None:
+            r.parent = en.owner
         return r
 
     def _which(self, terms, rl, node, nxt, start):
@@ -1635,7 +1715,7 @@ class Router:
         net = d.nets[r.net]
         for fl, pts, w in r.segs:
             for p, q in zip(pts, pts[1:]):
-                r.ids += F.add(fl, ('cap', p[0], p[1], q[0], q[1], w / 2), r.net, net.clr)
+                r.ids += F.add(fl, ('cap', p[0], p[1], q[0], q[1], w / 2), r.net, net.track_clr)
         for x, y in r.vias:
             for fl in range(d.nfl):
                 r.ids += F.add(fl, ('cap', x, y, x, y, net.via_d / 2), r.net, net.clr)
@@ -1658,12 +1738,12 @@ class Router:
                     n = max(abs(b[0] - a[0]), abs(b[1] - a[1]))
                     mask = (1 << ((k + 2) % 8)) | (1 << ((k + 6) % 8))
                     for i in range(1, n):
-                        r.terms.append(Term(rl, a[0] + DIRS[k][0] * i, a[1] + DIRS[k][1] * i, mask=mask))
+                        r.terms.append(Term(rl, a[0] + DIRS[k][0] * i, a[1] + DIRS[k][1] * i, mask=mask, owner=r))
             for x, y in r.vias:
                 ij = F.on(x, y)
                 if ij:
                     for rl in range(len(self.rls)):
-                        r.terms.append(Term(rl, ij[0], ij[1]))
+                        r.terms.append(Term(rl, ij[0], ij[1], owner=r))
         self.routes[r.net].append(r)
         return r
 
@@ -1679,20 +1759,33 @@ class Router:
     # -- connecting the groups of a net ------------------------------------------------------------------------------
     def layers_for(self, level, pad_fl=0):
         fls = [0] if 0 in self.rls else [self.rls[0]]
-        nb = self.d.nfl - 1
         if level >= 1:
-            fls += [fl for fl in self.rls if fl not in fls and fl != nb]
-        if level >= 2 and nb in self.rls and nb not in fls:
-            fls.append(nb)
+            fls += [fl for fl in self.rls if fl not in fls and fl not in self.d.avoid_fls]
+        if level >= 2:
+            fls += [fl for fl in self.rls if fl not in fls]
         return fls
 
-    def widths_for(self, net):
-        d = self.d
-        out = [net.width]
-        if net.width > d.min_track + 1e-9:
-            mid = max(d.min_track, min(net.width, 0.2))
-            if mid < net.width - 1e-9:
-                out.append(mid)
+    def widths_for(self, net, pads=None):
+        """Widths to try, widest first: the class width, a neck, and the neck its narrowest pad forces. A connection
+        routed narrow is widened afterwards, segment by segment, wherever the class width fits."""
+        out = [net.width, self.neck(net)]
+        for p in (pads if pads is not None else net.pads):
+            if p.short < net.width - 1e-9:
+                out.append(self.pad_neck(net, p, net.width))
+        res = []
+        for w in sorted(out, reverse=True):
+            if not any(abs(w - q) < 1e-6 for q in res):
+                res.append(w)
+        return res
+
+    def widen(self, fl, pts, w, goal, own, clr):
+        out = []
+        for p, q in zip(pts, pts[1:]):
+            ww = goal if self.F.exact_ok(fl, sample([p, q]), goal / 2, own, clr) else w
+            if out and abs(out[-1][1] - ww) < 1e-9:
+                out[-1][0].append(q)
+            else:
+                out.append(([p, q], ww))
         return out
 
     def connect(self, net, ga, gb, level, soft=False, kind='signal', widths=None):
@@ -1798,30 +1891,74 @@ class Router:
         return out
 
     # -- rip-up -------------------------------------------------------------------------------------------------------
+    def path_blockers(self, net, path, need):
+        """What routed copper a soft path runs through: {net code: None (the whole net) or [plane stubs]}."""
+        F, d = self.F, self.d
+        own = self.own(net)
+        hit = defaultdict(list)                       # net code -> [(x, y) where it blocks]
+        by, prev = defaultdict(list), None
+        for l, x, y in path:
+            if l < 0:
+                for fl in range(d.nfl):
+                    for c in F.blockers(fl, np.array([x]), np.array([y]), own, self.via_need(net)):
+                        hit[c].append(F.xy(x, y))
+                continue
+            by[self.rls[l]].append((x, y))
+            if prev is not None and prev[0] != l and prev[1:] == (x, y):
+                for fl in range(d.nfl):
+                    for c in F.blockers(fl, np.array([x]), np.array([y]), own, self.via_need(net)):
+                        hit[c].append(F.xy(x, y))
+            prev = (l, x, y)
+        for fl, pts in by.items():
+            a = np.array(pts)
+            eff = F.eff(fl, a[:, 0], a[:, 1], own)
+            bad = a[eff <= need]
+            for x, y in bad.tolist():
+                for c in F.blockers(fl, np.array([x]), np.array([y]), own, need):
+                    hit[c].append(F.xy(x, y))
+        out = {}
+        for c, pts in hit.items():
+            n = d.nets.get(c)
+            if n is None:
+                return None
+            if n.kind != 'plane':
+                out[c] = None
+                continue
+            P = np.array(pts)
+            near = []
+            for r in self.routes[c]:
+                prims = [('cap', p[0], p[1], q[0], q[1], w / 2) for _, pp, w in r.segs for p, q in zip(pp, pp[1:])]
+                prims += [('cap', x, y, x, y, n.via_d / 2) for x, y in r.vias]
+                if any((prim_dist(q, P[:, 0], P[:, 1]) < F.cap + n.track_clr + 0.05).any() for q in prims):
+                    near.append(r)
+            # a stub takes with it every stub that hangs on it
+            grew = True
+            while grew:
+                grew = False
+                for r in self.routes[c]:
+                    if r not in near and r.parent in near:
+                        near.append(r)
+                        grew = True
+            if not near:
+                return None
+            out[c] = near
+        return out
+
     def find_blockers(self, net, level):
-        """Routed nets in the way of this net's missing connections, from a search that may pass through them at a cost."""
-        F = self.F
-        found = set()
+        found = {}
         for pa, pb, ga, gb in self.missing(net):
             res = self.connect(net, ga, gb, level, soft=True)
             if res is None:
                 return None
             path, cost, w = res
-            need = self.need(net, w)
-            own = self.own(net)
-            by = defaultdict(list)
-            prev = None
-            for l, x, y in path:
-                if l < 0:
-                    continue
-                by[self.rls[l]].append((x, y))
-                if prev is not None and prev[0] != l and prev[1:] == (x, y):
-                    for fl in range(self.d.nfl):
-                        found |= F.blockers(fl, np.array([x]), np.array([y]), own, self.via_need(net))
-                prev = (l, x, y)
-            for fl, pts in by.items():
-                a = np.array(pts)
-                found |= F.blockers(fl, a[:, 0], a[:, 1], own, need)
+            got = self.path_blockers(net, path, self.need(net, w))
+            if got is None:
+                return None
+            for c, v in got.items():
+                if v is None or found.get(c, []) is None:
+                    found[c] = None
+                else:
+                    found[c] = list({id(r): r for r in found.get(c, []) + v}.values())
         return found
 
     def rippable(self, code):
@@ -1830,30 +1967,94 @@ class Router:
             return False
         return any(not r.locked for r in self.routes[code])
 
-    def rip_and_route(self, net, level, kind='signal'):
-        """Rip up what blocks this net, route it, then put the ripped nets back. All or nothing."""
-        blockers = self.find_blockers(net, level)
-        if not blockers:
+    def exchange(self, found, action):
+        """Take out what `found` names, run action() (True on success), then put the removed things back by routing
+        them afresh. If anything fails, everything is restored exactly as it was. Returns True on success."""
+        d = self.d
+        if not found or len(found) > 5:
             return False
-        if not all(self.rippable(b) for b in blockers) or len(blockers) > 4:
+        whole = [c for c, v in found.items() if v is None]
+        stubs = [(c, r) for c, v in found.items() if v is not None for r in v]
+        if not all(self.rippable(c) for c in whole) or any(r.locked or r.kind != 'stub' for _, r in stubs) or len(stubs) > 8:
             return False
-        saved = {b: self.reset_net(self.d.nets[b]) for b in blockers}
-        mine = self.reset_net(net)
-        ok = self.route_net(net, level, kind)
+        saved = {c: self.reset_net(d.nets[c]) for c in whole}
+        for _, r in stubs:
+            self.uncommit(r)
+        before = {c: list(self.routes[c]) for c in {c for c, _ in stubs}}
+        undo = []
+        ok = action(undo)
         if ok:
-            for b in sorted(blockers, key=lambda b: -sum(r.length() for r in saved[b][0])):
-                nb = self.d.nets[b]
-                if not (self.route_net(nb, 0, self.kind_of(nb)) or (level >= 1 and self.route_net(nb, level, self.kind_of(nb)))):
+            for c, r in stubs:
+                for p in r.pads:
+                    if self.stub_pad(d.nets[c], p) is None:
+                        ok = False
+                        break
+                if not ok:
+                    break
+        if ok:
+            for c in sorted(whole, key=lambda c: -sum(r.length() for r in saved[c][0])):
+                nb = d.nets[c]
+                if not self.route_net(nb, self.level_of(nb), self.kind_of(nb)):
                     ok = False
                     break
         if ok:
-            for b in blockers:
-                self.rips[b] += 1
+            for c in whole:
+                self.rips[c] += 1
             return True
-        for b in blockers:
-            self.restore_net(self.d.nets[b], saved[b])
-        self.restore_net(net, mine)
+        for c in before:
+            for r in list(self.routes[c]):
+                if r not in before[c]:
+                    self.uncommit(r)
+        for c in whole:
+            self.restore_net(d.nets[c], saved[c])
+        for fn in undo:
+            fn()
+        for _, r in stubs:
+            self.recommit(r)
         return False
+
+    def rip_and_route(self, net, level, kind='signal'):
+        """Rip up what blocks this net, route it, then put the ripped things back. All or nothing."""
+        found = self.find_blockers(net, level)
+        if not found:
+            return False
+
+        def action(undo):
+            mine = self.reset_net(net)
+            undo.append(lambda: self.restore_net(net, mine))
+            return self.route_net(net, level, kind)
+        return self.exchange(found, action)
+
+    def rip_for_stub(self, net, pad, reach=6.0):
+        """The same exchange for a plane pad that found no place for its via."""
+        F = self.F
+        fl = pad.fls[0]
+        m = int(reach / self.h)
+        ix, iy = F.ix(pad.x), F.iy(pad.y)
+        win = (ix - m, iy - m, ix + m, iy + m)
+        for w in self.widths_for(net, [pad])[-1:]:
+            src = self.pad_terms(pad, net, w, soft=True)
+            if not src:
+                return False
+            p = self.params(net, w, [fl], goal_via=True, via_cost=STUB_VIA_COST, window=win, max_expand=600000, allow_via=False,
+                            pen='stub', soft=True)
+            path, cost = self.search(p, src, [])
+            if path is None:
+                return False
+            found = self.path_blockers(net, path, self.need(net, w))
+            if not found:
+                return False
+
+            def action(undo):
+                r = self.stub_pad(net, pad, reach)
+                if r is not None:
+                    undo.append(lambda: self.uncommit(r))
+                return r is not None
+            return self.exchange(found, action)
+        return False
+
+    def level_of(self, net):
+        return 0 if net.code in self.front_only else 1
 
     def kind_of(self, net):
         return 'power' if net.kind == 'power' else 'signal'
@@ -2013,11 +2214,7 @@ class Router:
         m = int(reach / self.h)
         ix, iy = F.ix(pad.x), F.iy(pad.y)
         win = (ix - m, iy - m, ix + m, iy + m)
-        widths = []
-        for cand in (net.width, max(d.min_track, min(net.width, pad.short)), max(d.min_track, min(net.width, 0.2))):
-            if not any(abs(cand - q) < 1e-6 for q in widths):
-                widths.append(cand)
-        for w in widths:
+        for w in self.widths_for(net, [pad]):
             src = self.pad_terms(pad, net, w)
             if not src:
                 continue
@@ -2063,7 +2260,9 @@ class Router:
 
     def retry_plane(self):
         for n, p in list(self.plane_fail):
-            if self.stub_pad(n, p, reach=6.0):
+            if time.time() > self.deadline:
+                break
+            if self.stub_pad(n, p, reach=6.0) or self.rip_for_stub(n, p):
                 self.plane_fail.remove((n, p))
 
     # -- the whole board ----------------------------------------------------------------------------------------------
@@ -2090,31 +2289,35 @@ class Router:
             for r in self.routes[n.code]:
                 r.locked = True
             log(f'rf {n.name}: {"routed" if ok else "NOT routed"} on the front')
-        self.plane_stubs()
-        order = [n for n in self.uncoupled]
-        order += sorted((n for n in nets if n.kind in ('power', 'signal')), key=self.span)
+        self.front_only = {n.code for n in self.uncoupled}
+        order = sorted((n for n in nets if n.kind in ('power', 'signal') or n in self.uncoupled), key=self.span)
         order = [n for n in order if len(self.groups[n.code]) > 1]
-        front_only = {n.code for n in self.uncoupled}
+        widths = lambda n: [n.dp_width] if n.code in self.front_only else None
         pending = []
+        # Short nets first, while nothing is in their way; then a via beside every plane pad; then the long nets,
+        # which have the room to go round the vias. Each search weighs a via against the detour that avoids it.
         for n in order:
-            w = [n.dp_width] if n.code in front_only else None
-            if not self.route_net(n, 0, self.kind_of(n), widths=w):
+            if self.span(n) <= self.short_span and not self.route_net(n, self.level_of(n), self.kind_of(n), widths=widths(n)):
                 pending.append(n)
-        log(f'front only: {len(order) - len(pending)} of {len(order)} nets complete, {self.searches} searches')
-        for level in (0, 1, 2):
-            if level and not any(fl != 0 for fl in self.layers_for(level)):
-                continue
-            for rnd in range(2 if level == 0 else 1):
-                for n in list(pending):
-                    if time.time() > self.deadline:
-                        break
-                    if level and n.code in front_only:
-                        continue
-                    ok = (level > 0 and self.route_net(n, level, self.kind_of(n))) or self.rip_and_route(n, level, self.kind_of(n))
-                    if ok:
-                        pending.remove(n)
+        log(f'short nets: {sum(1 for n in order if self.span(n) <= self.short_span) - len(pending)} complete, {len(pending)} not')
+        self.plane_stubs()
+        self.retry_plane()
+        log(f'plane pads after rip-up: {len(self.plane_fail)} without a via')
+        for n in order:
+            if self.span(n) > self.short_span and not self.route_net(n, self.level_of(n), self.kind_of(n), widths=widths(n)):
+                pending.append(n)
+        log(f'first pass: {len(order) - len(pending)} of {len(order)} nets complete, {self.searches} searches')
+        for level in (1, 2):
+            for n in list(pending):
+                if time.time() > self.deadline:
+                    break
+                lv = min(level, 0 if n.code in self.front_only else level)
+                ok = (level == 2 and lv == 2 and self.route_net(n, 2, self.kind_of(n))) or self.rip_and_route(n, lv, self.kind_of(n))
+                if ok:
+                    pending.remove(n)
             self.retry_plane()
-            log(f'level {level} ({"+".join(d.lname[fl] for fl in self.layers_for(level))}): {len(pending)} nets still incomplete')
+            log(f'after rip-up with {"+".join(d.lname[fl] for fl in self.layers_for(level))}: {len(pending)} nets incomplete, '
+                f'{len(self.plane_fail)} plane pads without a via')
         self.pending = pending
 
     # -- results --------------------------------------------------------------------------------------------------------
@@ -2230,7 +2433,7 @@ class Output:
             else:
                 nets_done.add(rt.net)
                 r.reset_net(n)
-                ok = any(r.route_net(n, lv, r.kind_of(n)) for lv in (0, 1, 2))
+                ok = any(r.route_net(n, lv, r.kind_of(n)) for lv in ((0,) if n.code in r.front_only else (1, 2)))
             self.repairs.append(f'{n.name}: {why}, re-routed with 0.025 mm more room' + ('' if ok else ' (incomplete)'))
             changed += 1
         # copper islands and pads the pour did not reach: bridge them with a track
@@ -2269,7 +2472,6 @@ class Output:
     def report(self, rep, run_time):
         r, d = self.r, self.r.d
         nets, vias, back = {}, [], []
-        nb = d.nfl - 1
         for n in sorted(d.nets.values(), key=lambda n: n.name):
             if not n.code or not n.pads:
                 continue
@@ -2279,7 +2481,7 @@ class Output:
                 for fl, pts, w in rt.segs:
                     lay[d.lname[fl]] += poly_len(pts)
                     narrow |= w < n.width - 1e-9 and rt.kind not in ('diff',)
-                    if fl == nb and nb != 0:
+                    if fl in d.avoid_fls and fl != 0:
                         for p, q in zip(pts, pts[1:]):
                             back.append(dict(net=n.name, a=r.bxy(*p), b=r.bxy(*q), length=round(math.hypot(q[0] - p[0], q[1] - p[1]), 3)))
                 for x, y in rt.vias:
@@ -2331,6 +2533,7 @@ def main():
     ap.add_argument('--grid', type=float, default=None, help='lattice pitch in mm (default 0.05; 0.1 without the C core)')
     ap.add_argument('--time-limit', type=float, default=1200.0, help='seconds allowed for routing before it stops and writes')
     ap.add_argument('--no-drc', action='store_true')
+    ap.add_argument('--short-span', type=float, default=SHORT_SPAN, help='nets up to this size (mm) are routed before the plane vias')
     ap.add_argument('--quiet', action='store_true')
     a = ap.parse_args()
     QUIET = a.quiet
@@ -2353,6 +2556,7 @@ def main():
     design.path = src
     log(f'{src.name}: {len(design.pads)} pads, {sum(1 for n in design.nets.values() if n.pads)} nets, layers {" ".join(design.lname)}')
     router = Router(design, h, lib, a.time_limit)
+    router.short_span = a.short_span
     output = Output(router, out)
     try:
         router.run()

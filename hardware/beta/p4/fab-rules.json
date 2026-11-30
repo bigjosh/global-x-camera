@@ -41,17 +41,18 @@
       "to_other_tracks": 0.36,
       "to_pour": 0.4,
       "uncoupled_max": 3.0,
-      "why": "100.2 ohm on PCBWay's stack with mask (see impedance). Width plus gap is 0.35 mm, the camera connector's pitch, so a pair leaves pads 10/12, 16/18, 22/24 of J301 straight with no neck. Both figures are at or above 0.15 mm."
+      "why": "100.2 ohm on PCBWay's stack with mask (see impedance). Width plus gap is 0.35 mm, the camera connector's pitch, so a pair leaves pads 10/12, 16/18, 22/24 of J301 straight with no neck. Both figures are at or above 0.15 mm.",
+      "to_other_tracks_scope": "Every other track on the layer, the other two pairs included. Ground tracks are excepted: J301's ground pads 8, 14, 20 and 26 lie between the pairs at 0.35 mm pitch, so a ground escape is 0.19 mm from a pair track whichever way it leaves."
     },
     "rf50": {
       "nets": "RF_OUT, ANT_FEED",
       "layer": "F.Cu over In1.Cu ground",
       "width": 0.3,
       "ground_gap": 0.5,
-      "why": "48.7 ohm with mask at 0.1855 mm prepreg, 50.2 ohm at 0.196 mm (see impedance). Ground fill on the same layer stays 0.5 mm away or it pulls the line down (0.2 mm away: minus 3.3 ohm)."
+      "why": "48.7 ohm with mask at 0.1855 mm prepreg and no fill beside it; 48.2 ohm with the front ground fill 0.5 mm away as these rules draw it; 50.2 and about 49.7 ohm at 0.196 mm prepreg (see impedance). Ground fill on the same layer stays 0.5 mm away or it pulls the line down (0.2 mm away: minus 3.3 ohm)."
     },
     "fine_pitch": {
-      "J301_0.35mm_connector": "Pads 0.18 x 0.31 mm, 0.17 mm apart. Tracks 0.15 to 0.17 mm, straight out of the pad for 0.3 mm before any bend; clearance 0.15 mm. No via and no ground fill between or beside the pads; nearest via edge 0.5 mm from a pad. No teardrops here.",
+      "J301_0.35mm_connector": "Pads 0.18 x 0.31 mm, 0.17 mm apart. Tracks 0.15 to 0.17 mm, straight out of the pad for 0.3 mm before any bend; clearance 0.15 mm. No via and no ground fill between or beside the pads; nearest via edge 0.5 mm from a pad. No teardrops here. Ground pads 8, 14, 20 and 26 sit between the pairs: join each to ground by a short track (inward between the two pad rows, or outward beside the pair for a millimetre and then to a via); the 0.36 mm rule does not apply to ground tracks.",
       "0.5mm_packages": "U101, U103, U402 (pad gaps 0.25 to 0.30 mm) and U602 (LGA-12, 0.15 mm at its tightest). Track no wider than the pad (0.2 mm typical), clearance 0.15 mm, no fill between pads.",
       "floor": "No footprint on the board has pads closer than 0.15 mm (measured: U602 0.150, J301 0.170), so nothing needs the 0.127 mm floor. If the router uses a gap or track under 0.15 mm anywhere, order \"5/5mil\" instead of \"6/6mil\".",
       "mask": "Black and matte black keep a mask bridge only where pads are 0.22 mm or more apart. J301 and U602 will have none: say so in the order note (done) and expect to clear bridges with flux and braid."
@@ -60,8 +61,9 @@
     "teardrops": "On for vias and plated holes (the 0.6/0.3 mm via has exactly PCBWay's 0.15 mm ring; PCBWay's annular-ring page recommends teardrops against drill wander). On for 0402 and larger pads where the track is under half the pad width. Off on the CSI and RF nets and inside the courtyards of J301 and U602.",
     "vias": "One size: 0.3 mm drill, 0.6 mm pad, tented both sides. No via in a pad. No via under 0.3 mm drill: it moves the order to a dearer hole tier.",
     "zones": "Clearance 0.25 mm, minimum width 0.25 mm, islands removed. No copper thieving. No copper on any layer in the antenna keep-out.",
-    "kicad_dru": "(version 1)\n(rule \"csi_pair_geometry\"\n\t(condition \"A.NetClass == 'CSI'\")\n\t(constraint track_width (min 0.15mm) (opt 0.17mm) (max 0.19mm))\n\t(constraint diff_pair_gap (min 0.15mm) (opt 0.18mm) (max 0.21mm))\n\t(constraint diff_pair_uncoupled (max 3mm)))\n(rule \"csi_skew_within_pair\"\n\t(condition \"A.NetClass == 'CSI'\")\n\t(constraint skew (max 0.25mm) (within_diff_pairs)))\n(rule \"csi_to_other_tracks\"\n\t(condition \"A.NetClass == 'CSI' && B.NetClass != 'CSI' && A.Type == 'Track' && B.Type == 'Track'\")\n\t(constraint clearance (min 0.36mm)))\n(rule \"csi_to_pour\"\n\t(condition \"A.NetClass == 'CSI' && A.Type == 'Track' && B.Type == 'Zone'\")\n\t(constraint clearance (min 0.4mm)))\n(rule \"rf_to_pour\"\n\t(condition \"A.NetClass == 'RF' && A.Type == 'Track' && B.Type == 'Zone'\")\n\t(constraint clearance (min 0.5mm)))\n(rule \"npth_to_copper\"\n\t(condition \"A.Pad_Type == 'NPTH, mechanical'\")\n\t(constraint hole_clearance (min 0.3mm)))\n(rule \"hole_to_hole\"\n\t(constraint hole_to_hole (min 0.3mm)))\n(rule \"via_size\"\n\t(condition \"A.Type == 'Via'\")\n\t(constraint via_diameter (min 0.6mm))\n\t(constraint hole_size (min 0.3mm))\n\t(constraint annular_width (min 0.15mm)))\n(rule \"silk_text\"\n\t(condition \"A.Type == 'Text' || A.Type == 'Text Box'\")\n\t(layer \"?.Silkscreen\")\n\t(constraint text_height (min 0.8mm))\n\t(constraint text_thickness (min 0.15mm)))\n",
-    "kicad_dru_note": "Net class names CSI and RF are the ones tools/build_p4_board.py uses. Tried in KiCad 10.0.8 on a scratch board with kicad-cli pcb drc: the file loads, and csi_to_other_tracks, npth_to_copper, hole_to_hole, via_size and silk_text each reported a planted fault. The pair-gap, skew and pour rules were loaded but not exercised. A syntax error in this file is NOT reported by kicad-cli: all custom rules just stop applying, so keep one planted fault as a canary when changing it."
+    "kicad_dru": "(version 1)\n(rule \"csi_pair_geometry\"\n\t(condition \"A.NetClass == 'CSI'\")\n\t(constraint track_width (min 0.15mm) (opt 0.17mm) (max 0.19mm))\n\t(constraint diff_pair_gap (min 0.15mm) (opt 0.18mm) (max 0.21mm))\n\t(constraint diff_pair_uncoupled (max 3mm)))\n(rule \"csi_skew_within_pair\"\n\t(condition \"A.NetClass == 'CSI'\")\n\t(constraint skew (max 0.25mm) (within_diff_pairs)))\n(rule \"csi_to_other_tracks\"\n\t(condition \"A.NetClass == 'CSI' && A.Type == 'Track' && B.Type == 'Track' && B.NetName != 'GND' && !AB.isCoupledDiffPair()\")\n\t(constraint clearance (min 0.36mm)))\n(rule \"csi_to_pour\"\n\t(condition \"A.NetClass == 'CSI' && A.Type == 'Track' && B.Type == 'Zone'\")\n\t(constraint clearance (min 0.4mm)))\n(rule \"rf_to_pour\"\n\t(condition \"A.NetClass == 'RF' && A.Type == 'Track' && B.Type == 'Zone'\")\n\t(constraint clearance (min 0.5mm)))\n(rule \"npth_to_copper\"\n\t(condition \"A.Pad_Type == 'NPTH, mechanical'\")\n\t(constraint hole_clearance (min 0.3mm)))\n(rule \"hole_to_hole\"\n\t(constraint hole_to_hole (min 0.3mm)))\n(rule \"via_size\"\n\t(condition \"A.Type == 'Via'\")\n\t(constraint via_diameter (min 0.6mm))\n\t(constraint hole_size (min 0.3mm))\n\t(constraint annular_width (min 0.15mm)))\n(rule \"silk_text\"\n\t(condition \"A.Type == 'Text' || A.Type == 'Text Box'\")\n\t(layer \"?.Silkscreen\")\n\t(constraint text_height (min 0.8mm))\n\t(constraint text_thickness (min 0.15mm)))\n",
+    "kicad_dru_note": "Net class names CSI and RF are the ones tools/build_p4_board.py uses; that script copies this text into gxb.kicad_dru. Tried in KiCad 10.0.8 on scratch boards with kicad-cli pcb drc. Every rule was seen to act: the pair gap, the uncoupled length and the skew within a pair each reported a planted fault; csi_to_other_tracks reported a signal track 0.25 mm from a pair and a second pair 0.20 mm from the first, and stayed silent for the pair's own two tracks and for a ground track 0.19 mm away; after a refill the pour stood 0.400 mm from pair tracks, 0.500 mm from the RF track and 0.250 mm from a plain signal; npth_to_copper, hole_to_hole, via_size and silk_text each reported a planted fault. csi_to_other_tracks was changed by the second check: as first written (B.NetClass != 'CSI') it let two different pairs run 0.15 mm apart, and it could not be met at J301, where ground pads 8, 14, 20 and 26 sit between the pairs. The 0.76 mm match between pairs has no rule: KiCad applies only the last skew rule that matches a net (tried), so the pair-to-pair figure must be read from the router's length report. A syntax error in this file is NOT reported by kicad-cli (tried again: exit code 0, no custom violation): all custom rules just stop applying, so keep one planted fault as a canary when changing it.",
+    "pth_annular_min": 0.2
   },
   "stackup": [
     {
@@ -240,6 +242,15 @@
       "note": "0.15 mm (6 mil) \"for pads with vias in the middle\". Advanced table, normal process, 1 oz: via 5 mil, component hole 10 mil. Tolerances page: via pad normal 0.15 mm, plated component pad 0.2 mm."
     },
     {
+      "name": "annular ring, plated pad hole",
+      "value_mm": 0.2,
+      "kind": "fabricator minimum",
+      "fab": "PCBWay",
+      "source": "pcbway.com/pcb_prototype/PCB_Manufacturing_tolerances.html",
+      "verified": true,
+      "note": "\"Normal PTH pad single side width\" 0.2 mm at 1 oz. The Advanced table on the capabilities page asks 10 mil (0.254 mm) round a component hole in the normal process and calls 8 mil medium difficulty. The seven contact pads under the logo (J201) have a 0.4 mm hole in a 0.8 mm land: 0.2 mm, on the first figure and just under the second's 8 mil. A 0.9 mm land would clear both; the footprint belongs to the module block and was not changed here."
+    },
+    {
       "name": "hole to hole, vias",
       "value_mm": 0.28,
       "kind": "fabricator minimum",
@@ -282,7 +293,7 @@
       "fab": "PCBWay",
       "source": "pcbway.com/capabilities.html",
       "verified": true,
-      "note": "+/-0.2 mm for CNC routing. The Advanced table lists +/-0.15 mm as still normal and tighter as harder."
+      "note": "+/-0.2 mm for CNC routing. The Advanced table lists +/-0.15 mm as still normal and tighter as harder. This board asks for nothing tighter than +/-0.2 mm."
     },
     {
       "name": "milling cutter",
@@ -363,7 +374,7 @@
       "fab": "PCBWay",
       "source": "pcbway.com/capabilities.html",
       "verified": true,
-      "note": "+/-10 % for boards 1.0 mm and thicker."
+      "note": "+/-10 % for boards 1.0 mm and thicker. The Advanced table on the same page gives 1.6 mm +/-0.18 mm for multilayer boards."
     },
     {
       "name": "smallest and largest board",
@@ -661,14 +672,14 @@
       "name": "50 ohm single line, front layer",
       "geometry": "F.Cu track 0.30 mm over In1.Cu ground. PCBWay standard structure: prepreg 0.1855 mm, er 4.74, copper 0.035 mm; mask 30 um over laminate and 15 um over the track, er 3.8 (JLCPCB's mask figures, PCBWay gives none). Ground fill on F.Cu 0.5 mm or more from the track.",
       "width_mm": 0.3,
-      "result": "48.7 ohm as drawn. 50.2 ohm if the prepreg comes out at 0.196 mm, which a solid ground plane makes likely. 50.6 ohm with no mask. Exactly 50 ohm needs 0.285 mm with mask or 0.307 mm bare.",
+      "result": "48.7 ohm with no fill beside the track; 48.2 ohm with the ground fill 0.5 mm away on both sides, which is how it is drawn (second check). 50.2 ohm if the prepreg comes out at 0.196 mm, which a solid ground plane makes likely. 50.6 ohm with no mask. Exactly 50 ohm needs 0.285 mm with mask or 0.307 mm bare.",
       "tolerance": "Width +/-0.03 mm: -2.4 / +2.6 ohm. Prepreg 0.1715 mm: -2.2 ohm. er 4.4: +1.5 ohm. Ground fill 0.3 mm away: -1.5 ohm; 0.2 mm: -3.3 ohm. The feed is a few millimetres long and ends in a matching network, so +/-10 % is ample.",
       "cross_check": "Hammerstad-Jensen, no mask: 50.6 ohm. IPC-2141 formula (the one in PCBWay's online calculator, no mask): 48.9 ohm.",
       "method": "Quasi-static two-dimensional field solve written for this job (finite volume on a graded grid, 2 and 4 um cells at the track, extrapolated to zero cell size; rectangular track section). Z = 1 / (c x sqrt(C x C_air)). Checked against Hammerstad and Jensen's microstrip formula (50.59 ohm against 50.58 ohm for the bare 0.30 mm line; within 0.02 ohm from 0.276 to 0.310 mm) and against Cohn's exact edge-coupled stripline (converging from 46.2 and 47.1 ohm toward 48.3 ohm as the strip thins). Not Polar Si9000 and not a fabricator's calculator."
     },
     {
       "name": "100 ohm edge-coupled pair, front layer (MIPI CSI, about 10 mm)",
-      "geometry": "F.Cu, two tracks 0.17 mm wide, 0.18 mm apart (0.35 mm centre to centre), over In1.Cu ground. PCBWay standard structure: prepreg 0.1855 mm, er 4.74, copper 0.035 mm; mask 30 um over laminate and 15 um over the track, er 3.8 (JLCPCB's mask figures, PCBWay gives none). Other tracks 0.36 mm away, ground fill 0.4 mm away.",
+      "geometry": "F.Cu, two tracks 0.17 mm wide, 0.18 mm apart (0.35 mm centre to centre), over In1.Cu ground. PCBWay standard structure: prepreg 0.1855 mm, er 4.74, copper 0.035 mm; mask 30 um over laminate and 15 um over the track, er 3.8 (JLCPCB's mask figures, PCBWay gives none). Other tracks, the other pairs included, 0.36 mm away (short ground escapes at J301 excepted); ground fill 0.4 mm away.",
       "width_mm": 0.17,
       "gap_mm": 0.18,
       "result": "100.2 ohm differential (odd mode 50.1 ohm, even mode 74.5 ohm). Effective constant 3.19: 5.96 ps per mm, so 10 mm is 60 ps and the 0.25 mm length match is 1.5 ps.",
@@ -707,7 +718,7 @@
       "Material": "FR-4",
       "FR4-TG": "TG 150-160 (the default)",
       "Thickness": "1.6",
-      "Min track/spacing": "6/6mil (5/5mil if anything on the board is under 0.15 mm)",
+      "Min track/spacing": "6/6mil. The smallest gap and track on the board are 0.15 mm, which is 5.9 mil; PCBWay's pages treat 6 mil and 0.15 mm as the same figure. If its review counts 0.15 mm as under 6 mil, accept 5/5mil. Choose 5/5mil yourself if the router used anything under 0.15 mm.",
       "Min hole size": "0.3mm and up",
       "Solder mask": "Matte black",
       "Silkscreen": "White",
@@ -731,8 +742,8 @@
       "Paper between PCBs": "tick (protects the matte back; price not stated)",
       "Other special request": "paste the note below"
     },
-    "note_text": "4 layers, 1.6 mm, MATTE BLACK mask both sides, white legend on TOP only, ENIG. All parts are on top. The BOTTOM is the visible face of the product.\n\n1. Stack-up: your standard 4-layer 1.6 mm structure (1 oz finished outer, 1 oz inner, 7628 prepreg, 1.03 mm core, inner residual copper above 60 %). L2 is a solid ground plane.\n2. Impedance: nets CSI_D0_P/N, CSI_CK_P/N, CSI_D1_P/N on L1 are 100 ohm differential +/-10 %, reference L2, drawn 0.17 mm track / 0.18 mm gap. You may change track and gap by up to 0.03 mm to reach 100 ohm; tell me the final values. Net RF_OUT / ANT_FEED on L1 (0.30 mm) is 50 ohm, for reference only: do not change it, no coupon needed.\n3. Vias: 0.3 mm hole, 0.6 mm pad, ALL tented (covered by solder mask) on both sides. Not plugged, not filled.\n4. Bottom solder mask: the \"GLOBAL X\" lettering (about 30 x 3 mm) is made of mask openings over copper and must be produced exactly as in the bottom mask file. Do not remove, resize, join or \"repair\" these openings. The square pads with a plated hole under the letters are intended.\n5. NO factory marking on the BOTTOM side: no product number, date code, UL mark or text. \"Remove product No.\" is selected. If a mark cannot be avoided, put it on the TOP silkscreen inside the outline of U201.\n6. Routing: one internal cut-out (camera slot, about 7.1 x 9.2 mm, inside corners R0.5 mm: use a 1.0 mm cutter) and the outline with R3 corners, as on the outline layer. Three non-plated holes: 2 x 2.8 mm and 1 x 3.2 mm. Please hold the slot and these holes to +/-0.1 mm.\n7. Solder mask on pads: keep a mask bridge wherever pads are 0.22 mm or more apart. At J301 (0.35 mm pitch) and U602 (LGA-12) open the mask across each pad row instead; do not reduce any pad. Pad openings may be compensated for your process; the lettering in item 4 may not.\n8. One area at the board edge has no copper on any layer (antenna). Do not add copper balancing or thieving anywhere.\n9. Deliver as single boards, no X-out, with paper between boards so the matte face is not scratched.",
-    "note_depends_on": "Item 2: net names and widths as in design_rules. Item 4: the logo footprint GLOBAL_X_Logo_30mm (J201) on the back. Item 5: U201 is the module. Item 6: slot 7.1 x 9.2 mm with R0.5 from tools/build_p4_board.py; dial windows 2.8 mm (RV501, RV502), LED hole 3.2 mm (D501). Item 7: J301 pad gap 0.17 mm, U602 0.15 mm. Edit the note if any of these change. Also put the note in the Gerber zip as a text file.",
+    "note_text": "4 layers, 1.6 mm, MATTE BLACK mask both sides, white legend on TOP only, ENIG. All parts are on top. The BOTTOM is the visible face of the product.\n\n1. Stack-up: your standard 4-layer 1.6 mm structure (1 oz finished outer, 1 oz inner, 7628 prepreg, 1.03 mm core, inner residual copper above 60 %). L2 is a solid ground plane.\n2. Impedance: nets CSI_D0_P/N, CSI_CK_P/N, CSI_D1_P/N on L1 are 100 ohm differential +/-10 %, reference L2, drawn 0.17 mm track / 0.18 mm gap. You may change track and gap by up to 0.03 mm to reach 100 ohm; tell me the final values. Net RF_OUT / ANT_FEED on L1 (0.30 mm) is 50 ohm, for reference only: do not change it, no coupon needed.\n3. Vias: 0.3 mm hole, 0.6 mm pad, ALL tented (covered by solder mask) on both sides. Not plugged, not filled.\n4. Bottom solder mask: the \"GLOBAL X\" lettering (about 30 x 3 mm) is made of mask openings over copper and must be produced exactly as in the bottom mask file. Do not remove, resize, join or \"repair\" these openings. The square pads with a plated hole under the letters are intended.\n5. NO factory marking on the BOTTOM side: no product number, date code, UL mark or text. \"Remove product No.\" is selected. If a mark cannot be avoided, put it on the TOP silkscreen inside the outline of U201.\n6. Routing: one internal cut-out (camera slot, about 7.1 x 9.2 mm, inside corners R0.5 mm: use a 1.0 mm cutter) and the outline with R3 corners, as on the outline layer. Three non-plated holes: 2 x 2.8 mm and 1 x 3.2 mm. Your standard tolerances apply: routing +/-0.2 mm, drilled non-plated holes +/-0.05 mm.\n7. Solder mask on pads: keep a mask bridge wherever pads are 0.22 mm or more apart. At J301 (0.35 mm pitch) and U602 (LGA-12) open the mask across each pad row instead; do not reduce any pad. Pad openings may be compensated for your process; the lettering in item 4 may not.\n8. One area at the board edge has no copper on any layer (antenna). Do not add copper balancing or thieving anywhere.\n9. Deliver as single boards, no X-out, with paper between boards so the matte face is not scratched.",
+    "note_depends_on": "Item 2: net names and widths as in design_rules. Item 4: the logo footprint GLOBAL_X_Logo_30mm (J201) on the back. Item 5: U201 is the module. Item 6: slot 7.1 x 9.2 mm with R0.5 from tools/build_p4_board.py; dial windows 2.8 mm (RV501, RV502), LED hole 3.2 mm (D501). Item 6 asks for no tighter tolerance than PCBWay's own: the slot is 0.3 mm clear of the 6.5 mm camera head on each side (tools/build_p4_placement_preview.py), so +/-0.2 mm still leaves 0.2 mm a side; +/-0.1 mm is in the \"medium difficulty\" column of PCBWay's table and was dropped by the second check. Item 7: J301 pad gap 0.17 mm, U602 0.15 mm. Edit the note if any of these change. Also put the note in the Gerber zip as a text file.",
     "if_impedance_control_is_refused_or_dear": "Untick it and delete item 2. The pair is 10 mm long and its drawn geometry is already on target; the risk is small (see impedance, how_tolerant).",
     "stencil": {
       "why": "Not asked for in the P4 documents; the frozen STM32 notes planned a stencil with the boards. My suggestion for hot-plate work.",
@@ -781,12 +792,16 @@
     "The pair's tolerance to mismatch is an estimate; the sensor's lane rate and the D-PHY limits were not looked up.",
     "PCBWay gives one mask-bridge figure for all colours other than green, blue, red and purple at 1 oz (0.22 mm). That matte black behaves like gloss black at 1 oz is my reading of that sentence.",
     "Tented 0.3 mm vias on a matte black back: how visible the dimples are. Not on any page.",
-    "Whether PCBWay will hold +/-0.1 mm on the slot and the three holes: its stated routing tolerance is +/-0.2 mm, +/-0.15 mm still \"normal\".",
+    "The slot and holes are ordered at PCBWay's stated tolerances (routing +/-0.2 mm, non-plated holes +/-0.05 mm). Whether the camera head's own size tolerance still fits a slot 0.2 mm small was not checked against the camera's drawing; the nominal clearance is 0.3 mm a side.",
     "JLCPCB: no matte black is listed on its capabilities page; a search result (an old forum reply by its staff) says it was withdrawn. Its order-form option names are from memory. Its impedance calculator was not run.",
     "JLCPCB mask bridge for black (0.13 mm pad spacing) is read from its page, but its page for matte finishes was not found.",
     "The loss tangent 0.02 in the stack-up is a typical FR-4 value, from no fabricator page.",
     "Stencil thickness 0.08 mm is my arithmetic on J301's pads, not a fabricator recommendation.",
-    "Lead times."
+    "Lead times.",
+    "The 0.76 mm length match between pairs is not checked by any design rule (KiCad applies one skew rule per net; the within-pair rule has it). Read it from the router's report.",
+    "PCBWay gives no minimum width for a solder mask opening. The logo's thinnest gold stroke is 0.30 mm and its thinnest mask web 0.35 mm (tools/build_logo_footprint.py), well above the bridge figures; that such strokes come out clean in matte black is not on any page.",
+    "Whether PCBWay counts the 0.4 mm holes in the logo's contact pads as vias or as component holes. As component holes their 0.2 mm ring is its normal figure on one page and under it on another (see rules).",
+    "Whether the router keeps pairs 0.36 mm from each other: the rule that checks it was added by the second check and the board had no tracks when it was tried."
   ],
   "sources": {
     "read_on_the_fabricators_own_pages_2026-11-30": [
@@ -817,6 +832,20 @@
       "docs/custom-pcb/p4-hardware-questions.md (question 5, \"Also to carry into the schematic\")",
       "docs/decisions/NOTES.md (November 29 and 30)",
       "docs/prototype/NOTES.md (November 27 and 30)"
+    ]
+  },
+  "second_check": {
+    "date": "2026-11-30",
+    "fabricator_pages": "Fetched again from pcbway.com and jlcpcb.com (all loaded): capabilities, multi-layer laminated structure, manufacturing tolerances, solder mask, milling, via covering, impedance control, product number note, silkscreen, annular rings and the quote form; JLCPCB capabilities, impedance and marking pages. Every figure marked verified in \"rules\", the stack-up and the form options were found there as written. All 112 four-layer structures were tabulated: none has 0.5 oz inside; the three 1.6 mm, 1 oz / 1 oz structures are as quoted.",
+    "impedance": "Recomputed with a second, separately written two-dimensional finite-volume solver (sparse direct solve, 4 and 2 um cells, extrapolated). Same results to 0.1 ohm: single 0.30 mm 50.5 bare (Hammerstad-Jensen 50.6), 48.6 with mask, 50.2 at 0.196 mm; pair 0.17/0.18 mm 100.2 with mask, 108.0 bare, 101.6 at 0.196 mm, 93.5 and 107.4 for 0.02 mm of etch, 90.3 for 0.20/0.15; layer 3 pair 0.13/0.28 mm 100.1, 0.17/0.18 mm 82.7, single 0.20 mm 50.0; JLCPCB stack 106.0 and 53.8. The mask model (30 um over laminate, 15 um over and beside copper, er 3.8) is the same assumption in both solvers, so the agreement does not test it.",
+    "footprints": "Pad gaps and holes read with pcbnew from every footprint the circuit files name: only U602 (0.150 mm) and J301 (0.170 mm) are under 0.22 mm; three non-plated holes (2.8, 2.8, 3.2 mm); slot 7.1 x 9.2 mm with R0.5 in gxb.kicad_pcb.",
+    "changed": [
+      "csi_to_other_tracks rule (pair to pair added, ground excepted)",
+      "order note item 6 (no tolerance tighter than PCBWay's own)",
+      "6/6 mil option text (0.15 mm is 5.9 mil)",
+      "antenna feed figure with the fill at 0.5 mm (48.2 ohm)",
+      "one rules row added (plated pad hole ring), two notes extended",
+      "unverified list extended"
     ]
   }
 }
