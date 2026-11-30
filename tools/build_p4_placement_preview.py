@@ -31,6 +31,13 @@ RIGHT_KEEPOUT = W - (cluster.EXPOSURE_X + cluster.KNOB_R)      # housing radius;
 # Camera module (ST data brief): 6.5 mm square head, 7.45 mm from optical centre to connector centre.
 HEAD, CONNECTOR_OFFSET, CUTOUT_CLEAR = 6.5, 7.45, 0.3
 CONNECTOR = (7.6, 2.0)                    # Hirose BM28 30-position receptacle, long side across the flex
+# The flex leaves the head at the board's back face and has to climb the board's 1.6 mm plus the connector's
+# 0.6 mm to reach the receptacle on the parts side, so it cannot lie flat. The opening is a slot: taller than the
+# head, open toward the connector for the flex to come up through, with room the other way to slide the head and
+# take up the slack before it is fixed (user, November 29). The receptacle sits nearer the lens than the flat 7.45.
+FLEX_RISE = 1.6 + 0.6
+CONNECTOR_ON_BOARD = 6.45                 # receptacle centre from the lens centre, with the head mid-slot (estimate)
+SLOT_TOWARD_CONNECTOR, SLOT_AWAY = 1.4, 1.3   # slot beyond the head's edges; 0.75 mm of board is left to the receptacle
 LENS_SHIFT = -3.0                         # lens moved this far from one third of the width, toward the card slot
 LENS = (W / 3 + LENS_SHIFT, MID_Y)
 
@@ -56,7 +63,7 @@ ANT_PRINTED, ANT_CHIP = (15.2, 5.7), (8.0, 4.0)  # keep-out of a small printed a
 PARTS = [
     ('sd', *SD, 'conn', 'microSD'),
     ('cell', CELL_X, CELL_Y, CELL_W, CELL_H, 'cell', 'LiPo 210 mAh'),
-    ('camconn', LENS[0] - CONNECTOR[0] / 2, LENS[1] - CONNECTOR_OFFSET - CONNECTOR[1] / 2, *CONNECTOR, 'conn', ''),
+    ('camconn', LENS[0] - CONNECTOR[0] / 2, LENS[1] - CONNECTOR_ON_BOARD - CONNECTOR[1] / 2, *CONNECTOR, 'conn', ''),
     ('buckboost', 14.0, 3.0, 8.0, 6.0, 'pwr', '3.3 V'),
     ('ldo28', 3.0, 11.0, 3.6, 3.4, 'pwr', ''),
     ('ldo18', 7.4, 11.0, 3.6, 3.4, 'pwr', ''),
@@ -109,12 +116,18 @@ def pad_back(k):
     return MOD_CENTRE[0] - xf, MOD_CENTRE[1] + yf    # mirror x for the back view
 
 
+def slot():
+    """The opening for the camera head and its flex, as (x, y, w, h) in the back view."""
+    c = HEAD / 2 + CUTOUT_CLEAR
+    top = LENS[1] - HEAD / 2 - SLOT_TOWARD_CONNECTOR
+    return LENS[0] - c, top, 2 * c, LENS[1] + HEAD / 2 + SLOT_AWAY - top
+
+
 def solid_rects():
     """Everything that occupies the parts side, as (name, x, y, w, h) in the back view."""
     out = [(p[0], p[1], p[2], p[3], p[4]) for p in PARTS]
     out.append(('module', MOD_CENTRE[0] - MOD_PADS / 2, MOD_CENTRE[1] - MOD_PADS / 2, MOD_PADS, MOD_PADS))
-    c = HEAD / 2 + CUTOUT_CLEAR
-    out.append(('camera head cut-out', LENS[0] - c, LENS[1] - c, 2 * c, 2 * c))
+    out.append(('camera slot', *slot()))
     out.append(('antenna keep-out', *ANTENNA))
     out.append(('room for the unfolded protection board', CELL_X, CELL_Y + CELL_H, CELL_W, UNFOLD_ALLOWANCE))
     # Control group: dial bodies and pads, switch and its pads, the LED and FET row.
@@ -222,18 +235,19 @@ def view(front, ox, oy, title):
         vertical = abs(px - MOD_CENTRE[0]) > abs(py - MOD_CENTRE[1])
         w, h = (1.5, 0.7) if vertical else (0.7, 1.5)
         rect(px - w / 2, py - h / 2, w, h, (f'fill="{colour}"' if front else ghost) + (' fill-opacity="0.55"' if front and not group else ''))
-    # Camera: cut-out through the board, head in it, flex up to the connector.
+    # Camera: a slot through the board, the head in it, the flex up through the slot to the connector.
     c = HEAD / 2 + CUTOUT_CLEAR
-    rect(LENS[0] - c, LENS[1] - c, 2 * c, 2 * c, 'fill="#f6f5f1" stroke="#0f2a1e" stroke-width="0.2"')
-    rect(LENS[0] - 3.0, LENS[1] - CONNECTOR_OFFSET - 0.4, 6.0, CONNECTOR_OFFSET - HEAD / 2 + 0.4, 'fill="#c98a2b" fill-opacity="0.8" stroke="#7a4d0c" stroke-width="0.08"')
+    sx, sy, sw, sh = slot()
+    rect(sx, sy, sw, sh, 'fill="#f6f5f1" stroke="#0f2a1e" stroke-width="0.2"', 'rx="0.5"')
+    rect(LENS[0] - 3.0, LENS[1] - CONNECTOR_ON_BOARD - 0.4, 6.0, CONNECTOR_ON_BOARD - HEAD / 2 + 0.4, 'fill="#c98a2b" fill-opacity="0.8" stroke="#7a4d0c" stroke-width="0.08"')
     rect(LENS[0] - HEAD / 2, LENS[1] - HEAD / 2, HEAD, HEAD, 'fill="#1c1c1c" stroke="#000" stroke-width="0.1"')
     if front:
         add(f'<circle cx="{n(X(LENS[0]))}" cy="{n(oy + LENS[1])}" r="2.4" fill="#3a4a66" stroke="#9db4d6" stroke-width="0.25"/>')
         add(f'<circle cx="{n(X(LENS[0]))}" cy="{n(oy + LENS[1])}" r="1.0" fill="#0b0f18"/>')
-        text(LENS[0], LENS[1] + c + 1.8, 'lens', 1.2, '#ffffff')
+        text(LENS[0], LENS[1] + c + SLOT_AWAY + 1.6, 'lens', 1.2, '#ffffff')
         text(9.5, 16.2, 'sensor regulators', 0.95, '#cfe9dc')
     else:
-        text(LENS[0], LENS[1] + c + 1.8, 'module back, flush', 1.1, '#ffffff')
+        text(LENS[0], LENS[1] + c + SLOT_AWAY + 1.6, 'module back, flush', 1.1, '#ffffff')
         text(6.5, MID_Y + 0.5, 'SD', 1.5, '#ffffff', weight='bold')
         text(MOD_CENTRE[0], MOD_CENTRE[1] + 0.5, 'module', 1.2, '#bfe3d0')
         text(CELL_X + CELL_W / 2, CELL_Y + CELL_H / 2, 'cell', 1.2, '#bfe3d0')
@@ -242,7 +256,7 @@ def view(front, ox, oy, title):
 
 
 def build():
-    width, height = 2 * W + 3 * PAD, H + 2 * PAD + 18.6
+    width, height = 2 * W + 3 * PAD, H + 2 * PAD + 21.2
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{n(width * SCALE)}" height="{n(height * SCALE)}" viewBox="0 0 {n(width)} {n(height)}" '
            f'font-family="Helvetica, Arial, sans-serif">',
            f'<rect width="{n(width)}" height="{n(height)}" fill="#f6f5f1"/>',
@@ -255,9 +269,10 @@ def build():
         out.append(f'<text x="{n(lx + 2.0)}" y="{n(ly)}" font-size="1.15" fill="#333">{group}</text>')
         lx += 3.4 + 0.62 * len(group)
     y = H + PAD + 11.5
-    notes = ['Second draft around the ESP32-P4 module, for mark-up. Locked: the control group. From the user: SD slot, housing-radius keep-out, four layers, a minimal antenna, the lens position.',
+    notes = ['Third draft around the ESP32-P4 module, for mark-up. Locked: the control group. From the user: SD slot, housing-radius keep-out, four layers, a minimal antenna, the lens position.',
              f'To make the module fit, the cell stands upright under the controls and the lens sits {n(-LENS_SHIFT)} mm nearer the card slot than one third of the width ({n(LENS[0])} mm from the left edge; accepted).',
              f'The cell\'s protection board stays on its tabs at the lower end of the pack. Laid flat it may lengthen the pack: {n(UNFOLD_ALLOWANCE)} mm is left below it (dotted). Its wires go to the two pads beside it.',
+             f'The camera opening is a slot {n(SLOT_TOWARD_CONNECTOR + SLOT_AWAY)} mm taller than the head: the flex climbs through it to the connector, and the head slides in it to take up slack before it is fixed.',
              'Cell, module, lens and card slot share the horizontal centre line. The printed-antenna patch has no copper on any layer, so it shows on the back. Everything not locked is proposed.']
     for i, s in enumerate(notes):
         out.append(f'<text x="{n(width / 2)}" y="{n(y + i * 2.6)}" font-size="1.45" text-anchor="middle" fill="#333">{s}</text>')
