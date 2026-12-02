@@ -784,8 +784,7 @@ def draw_module(s):
     rows('r', '', Y_CARD - 80, ['SD_D1', 'SD_D0', 'SD_CLK', 'SD_CMD', 'SD_D3', 'SD_D2'])
     rows('r', 'radio (ESP32-C6)', 1950, ['RF_OUT'])
     rows('r', '', 2100, ['RADIO_EN'])
-    rows('r', "radio chip's own pins", 2210, ['MODULE_C6_U0RXD', 'MODULE_C6_U0TXD', 'MODULE_C6_IO9'])
-    for at, net in ((1470, 'IMU_INT1'), (1570, 'I2C_SCL'), (1670, 'I2C_SDA'), (1770, 'UART_TX'), (1870, 'BOOT'), (1970, 'UART_RX_M')):
+    for at, net in ((1570, 'I2C_SCL'), (1670, 'I2C_SDA'), (1770, 'UART_TX_M'), (1870, 'BOOT_M'), (1970, 'UART_RX_M')):
         pin[net] = u.pin('b', at, net)
     # Pads that go to a test pad and nowhere else.
     for net in ('TP_GPIO4', 'TP_GPIO5', 'ADC_SPARE'):
@@ -793,11 +792,6 @@ def draw_module(s):
         s.wire(net, [(px, py), (px - 45, py)])
         s.tp(net, px - 45, py, 'l')
         s.nl(net, px - 135, py + 6, 'end')
-    for net in ('MODULE_C6_U0RXD', 'MODULE_C6_U0TXD', 'MODULE_C6_IO9'):
-        px, py = pin[net]
-        s.wire(net, [(px, py), (px + 45, py)])
-        s.tp(net, px + 45, py, 'r')
-        s.nl(net, px + 135, py + 6)
     # Enable: nothing drives it but its pull-up and its capacitor.
     px, py = pin['EN']
     s.wire('EN', [(px + 260, py), (px, py)], a1=True)
@@ -990,8 +984,10 @@ def draw_sensors(s, pin):
     pulled = [net for net in i2c if any(c.nets(r) == {net, '3V3'} for r in c.on_net[net])]
     words = 'pull-up' if pulled == i2c else 'pull-up: ' + ', '.join(net[4:] for net in pulled) + ' only'
     s.bus_pull([c.between(net, '3V3') for net in pulled], 1730, 2570, pulled, '3V3', [words], 'r', 'i2c', lead=14)
-    s.wire('IMU_INT1', [imu.pin('l', 2760, 'IMU_INT1'), (1350, 2760), (1350, below + 70), (1470, below + 70), pin['IMU_INT1']], a1=True)
-    s.nl('IMU_INT1', 1338, 2540, 'end')
+    # The sensor's interrupt pins: a remark, and only for those the circuit leaves unconnected.
+    idle = [q for q in c.parts['U602']['pins'] if q['name'].startswith('INT') and not q['net']]
+    if idle:
+        s.text(1590, 2791, ', '.join(f'{q["pad"]} {q["name"]}' for q in idle) + ': not connected', anchor='middle', italic=True)
     s.wire('3V3', [(1590, Y_3V3), imu.pin('b', 1590, '3V3')], a1=True)
     s.wire('3V3', [(1920, Y_3V3), rtc.pin('b', 1920, '3V3')], a1=True)
     p_bat = rtc.pin('b', 2070, 'RTC_VBAT')
@@ -1016,22 +1012,24 @@ def draw_contacts(s, pin):
     assert 'between two magnets' in part['description'] and 'Magnets' in part['footprint'], 'J201 is no longer described as lying between two magnets'
     j = s.block(['J201'], 2550, 2580, 400, 300, [(s.title('J201'), True), ('six contacts between two magnets,', False), ('on the back of the board', False)], at=(2790, 2606))
     s.lines(2790, 2716, ['as the back is read:', 'top row: ' + ' \u00b7 '.join(grid[0]), 'bottom row: ' + ' \u00b7 '.join(grid[1])], anchor='middle')
-    # Programming: UART and BOOT as one bus from the module, split at the contacts. Only RX has a resistor.
-    prog = ['UART_TX', 'BOOT', 'UART_RX_M']
+    # Programming: UART and BOOT as one bus from the module, split at the contacts. Each line has its own series
+    # resistor between the bus and its contact; the pull-up on BOOT is on the module's side of BOOT's resistor.
+    prog = ['UART_TX_M', 'BOOT_M', 'UART_RX_M']
     s.rip([(net, pin[net]) for net in prog], below + 40, 'ctl', axis='h')
     s.bus(prog, [(pin['UART_RX_M'][0], below + 40), (2330, below + 40), (2330, 2650)], 'ctl')
     s.bl(prog, [f'UART + BOOT, {len(prog)} lines: TX, BOOT, RX'], 1990, below + 67)
-    p_tx = j.pin('l', 2650, 'UART_TX')
-    s.rip([('UART_TX', p_tx), ('BOOT', j.pin('l', 2710, 'BOOT')), ('UART_RX_M', (2378, 2770))], 2330, 'ctl')
-    s.arrow(p_tx, (2378, 2650), INK, 13)
-    s.nl('UART_TX', 2434, 2641)
-    s.two('R203', 2400, 2770, 'UART_RX_M', 'UART_RX', ['series'], 'b')
-    s.wire('UART_RX', [(2422, 2770), j.pin('l', 2770, 'UART_RX')])
-    s.nl('UART_RX', 2434, 2761)
-    s.arrow((2336, 2770), (2378, 2770), INK, 13)
-    s.arrow((2336, 2710), (2378, 2710), INK, 13)
-    s.nl('BOOT', 2434, 2701)
-    s.bus_pull(['R204'], 2150, below + 40, ['BOOT'], '3V3', ['pull-up on BOOT'], 'r', 'ctl', lead=6)
+    lines = list(zip(prog, ('UART_TX', 'BOOT', 'UART_RX'), ('R202', 'R205', 'R203'), (2650, 2725, 2800)))
+    s.rip([(net, (2378, y)) for net, _, _, y in lines], 2330, 'ctl')
+    for net, contact, ref, y in lines:
+        s.two(ref, 2400, y, net, contact, ['series'], 'b')
+        p = j.pin('l', y, contact)
+        s.wire(contact, [(2422, y), p])
+        s.nl(contact, 2440, y - 9)
+        if contact == 'UART_TX':
+            s.arrow(p, (2422, y), INK, 13)                                        # the module drives the contact
+        else:
+            s.arrow((2336, y), (2378, y), INK, 13)                                # the contact drives the module
+    s.bus_pull(['R204'], 2150, below + 40, ['BOOT_M'], '3V3', ['pull-up on BOOT'], 'r', 'ctl', lead=6)
     # 3.3 V in from the adapter; the charging contact, through its fuse to the raw cell.
     s.wire('3V3', [(X_3V3, Y_3V3), (2640, Y_3V3), j.pin('b', 2640, '3V3')])
     s.nl('3V3', 130, Y_3V3 - 9)
