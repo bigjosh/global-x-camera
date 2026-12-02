@@ -83,8 +83,8 @@
   },
   {
    "ref": "C403",
-   "value": "10u",
-   "mpn": "GRM188R61A106KE69J",
+   "value": "10uF",
+   "mpn": "GRM188R61A106KE69D",
    "manufacturer": "Murata",
    "description": "Card rail bulk capacitor at the socket, 10 uF 10 V X5R 0603",
    "footprint": "Capacitor_SMD:C_0603_1608Metric",
@@ -109,7 +109,7 @@
   },
   {
    "ref": "C404",
-   "value": "100n",
+   "value": "100nF",
    "mpn": "GRM155R71C104KA88D",
    "manufacturer": "Murata",
    "description": "Card rail bypass at the socket, 100 nF 16 V X7R 0402",
@@ -286,7 +286,7 @@
   },
   {
    "ref": "C405",
-   "value": "10p",
+   "value": "10pF",
    "mpn": "",
    "manufacturer": "",
    "description": "Tuning capacitor on SD CLK to ground, not fitted",
@@ -536,12 +536,10 @@
   "Removed on December 2 (owner): the six series resistors in the card lines. The module's pins run straight to the socket. If the clock rings, firmware lowers the pins' drive strength."
  ],
  "open": [
-  "Store the Molex drawing in datasheets/connectors with a source file. The copy read is outside the repository: /tmp/claude-0/-home-user-global-x-camera/07e75a8d-8d10-5de2-9000-72491e4a97cc/scratchpad/dl/5033981892_Molex.pdf. The hardware document and the parts list still say the drawing is unread.",
   "The socket's terminal lands are at the card-entry end, so they sit at the board edge and the six lines must turn back under the socket. The front copper under the body is forbidden, so they go down to In2 by vias in the 1.35 mm strip behind the lands. That breaks the document's \"one layer\" wish for these lines; the ground plane on In1 is still unbroken above them.",
   "If the owner reads the prohibition area as allowing covered copper, the four rule areas can be taken out of the footprint generator.",
   "Setback of the socket from the board edge is for the placement step: a locked card ends 10.215 mm from the footprint origin toward -y. The project note of November 26 puts the socket front 2.8 mm inside the housing face for a flush card.",
-  "The fitted values of the series resistors and the CLK capacitor wait for the bench (20 MHz first), as the document says.",
-  "The card rail's fall with LK401 fitted is about 230 us with 10 uF by TI's table; not measured. The document listed the fall as unread.",
+  "The CLK capacitor position (C405) is unfitted; whether the clock needs it, or a lower drive strength, waits for the bench (20 MHz first). There are no series resistors (owner, December 2).",
   "Stock was not checked for any part in this block."
  ]
 }
