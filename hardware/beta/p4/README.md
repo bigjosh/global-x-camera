@@ -114,7 +114,7 @@ Module pads (the module block wires the pad; the block that uses the signal wire
 | 59, 60 | `I2C_SCL`, `I2C_SDA` | sensors |
 | 54 | `IMU_INT1` | sensors |
 | 82 | `RADIO_EN` | module |
-| 64, 65 | `UART_TX_M`, `UART_RX_M` | module (1 k series to pads `UART_TX`, `UART_RX`) |
+| 64, 65 | `UART_TX`, `UART_RX` | module (straight to the contact pads; the 1 k series resistors are on the programming adapter) |
 | 62 | `BOOT` | module |
 | 87 | `EN` | module pad; the supervisor and its pull-up are in power |
 | 2 | `RF_OUT` | antenna |

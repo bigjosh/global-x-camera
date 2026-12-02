@@ -2675,6 +2675,17 @@
 		)
 		(uuid "5598e9c3-1610-5774-ab80-8970f4914ce7")
 	)
+	(text "  on both lines. On the board the two contact pads now connect straight to the module's pins: firmware should leave TX as an input when no adapter is"
+		(exclude_from_sim no)
+		(at 158.75 110.72 0)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify left)
+		)
+		(uuid "58192986-6845-5e04-8fb1-c5b29fb0d83a")
+	)
 	(text "  corner with the dot is taken as the pad-1 corner because it is the corner the assembly drawing marks."
 		(exclude_from_sim no)
 		(at 158.75 65.72 0)
@@ -2842,7 +2853,7 @@
 	)
 	(text "not fitted"
 		(exclude_from_sim no)
-		(at 140.97 44.91 0)
+		(at 113.03 136.35 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -2894,6 +2905,17 @@
 			(justify left)
 		)
 		(uuid "aa45c926-f71e-5578-81b0-3eb01a3149ec")
+	)
+	(text "  expected, and turn on RX's own pull-up, since the pads are on the face the user holds."
+		(exclude_from_sim no)
+		(at 158.75 112.52 0)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify left)
+		)
+		(uuid "ab4bb8af-265a-51e3-b9e7-4d01c5e8648d")
 	)
 	(text "  and no mirror."
 		(exclude_from_sim no)
@@ -2982,6 +3004,17 @@
 			(justify left)
 		)
 		(uuid "c9e13d27-c7bf-57b4-bde0-5de1a98d4bb8")
+	)
+	(text "- Removed on December 2 (owner): the 1 k series resistors on UART TX and RX. They move to the programming adapter, which must carry 1 k in series"
+		(exclude_from_sim no)
+		(at 158.75 108.92 0)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify left)
+		)
+		(uuid "d4cb184b-ef4d-5d5f-a95b-31a49db9ba50")
 	)
 	(text "- The land pattern drawing is a top view (its layers are TopLayer, TopPaste, TopSolder, TopOverlay), so the footprint is the drawing with y pointing down"
 		(exclude_from_sim no)
@@ -3073,7 +3106,7 @@
 	)
 	(text "not fitted"
 		(exclude_from_sim no)
-		(at 140.97 103.33 0)
+		(at 140.97 75.39 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -3289,23 +3322,13 @@
 	)
 	(wire
 		(pts
-			(xy 137.16 85.09) (xy 137.16 83.82)
+			(xy 137.16 57.15) (xy 137.16 55.88)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
 		(uuid "0a2ce190-f0ef-5090-8582-4836df8602fd")
-	)
-	(wire
-		(pts
-			(xy 109.22 133.35) (xy 109.22 132.08)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "0cb6b2fb-b987-5669-868f-bfe35da01e51")
 	)
 	(wire
 		(pts
@@ -3319,7 +3342,7 @@
 	)
 	(wire
 		(pts
-			(xy 137.16 77.47) (xy 137.16 78.74)
+			(xy 137.16 49.53) (xy 137.16 50.8)
 		)
 		(stroke
 			(width 0)
@@ -3379,7 +3402,7 @@
 	)
 	(wire
 		(pts
-			(xy 137.16 26.67) (xy 137.16 25.4)
+			(xy 109.22 118.11) (xy 109.22 116.84)
 		)
 		(stroke
 			(width 0)
@@ -3609,7 +3632,7 @@
 	)
 	(wire
 		(pts
-			(xy 137.16 104.14) (xy 137.16 105.41)
+			(xy 137.16 76.2) (xy 137.16 77.47)
 		)
 		(stroke
 			(width 0)
@@ -3649,7 +3672,7 @@
 	)
 	(wire
 		(pts
-			(xy 137.16 69.85) (xy 137.16 68.58)
+			(xy 137.16 41.91) (xy 137.16 40.64)
 		)
 		(stroke
 			(width 0)
@@ -3719,16 +3742,6 @@
 	)
 	(wire
 		(pts
-			(xy 109.22 118.11) (xy 109.22 116.84)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "9fdf9740-8dd6-5bbe-b8b5-7280ebf1e73f")
-	)
-	(wire
-		(pts
 			(xy 182.88 48.26) (xy 185.42 48.26)
 		)
 		(stroke
@@ -3789,7 +3802,7 @@
 	)
 	(wire
 		(pts
-			(xy 137.16 34.29) (xy 137.16 35.56)
+			(xy 109.22 125.73) (xy 109.22 127)
 		)
 		(stroke
 			(width 0)
@@ -3839,7 +3852,7 @@
 	)
 	(wire
 		(pts
-			(xy 137.16 92.71) (xy 137.16 93.98)
+			(xy 137.16 64.77) (xy 137.16 66.04)
 		)
 		(stroke
 			(width 0)
@@ -3869,7 +3882,7 @@
 	)
 	(wire
 		(pts
-			(xy 137.16 62.23) (xy 137.16 63.5)
+			(xy 137.16 34.29) (xy 137.16 35.56)
 		)
 		(stroke
 			(width 0)
@@ -3909,17 +3922,7 @@
 	)
 	(wire
 		(pts
-			(xy 109.22 140.97) (xy 109.22 142.24)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "e1ef05c0-9916-5917-b5e8-293bd0f6003b")
-	)
-	(wire
-		(pts
-			(xy 137.16 54.61) (xy 137.16 53.34)
+			(xy 137.16 26.67) (xy 137.16 25.4)
 		)
 		(stroke
 			(width 0)
@@ -3999,16 +4002,6 @@
 	)
 	(wire
 		(pts
-			(xy 109.22 125.73) (xy 109.22 127)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "f4d47344-9aa0-5b51-9299-a7918aacd6c3")
-	)
-	(wire
-		(pts
 			(xy 43.18 66.04) (xy 40.64 66.04)
 		)
 		(stroke
@@ -4079,7 +4072,7 @@
 	)
 	(wire
 		(pts
-			(xy 137.16 45.72) (xy 137.16 46.99)
+			(xy 109.22 137.16) (xy 109.22 138.43)
 		)
 		(stroke
 			(width 0)
@@ -4248,29 +4241,6 @@
 			)
 		)
 	)
-	(global_label "UART_TX_M"
-		(shape passive)
-		(at 109.22 116.84 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "1a8cdbf4-ad9b-5c74-83f6-6a345a1ee14c")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 109.22 116.84 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-	)
 	(global_label "3V3"
 		(shape passive)
 		(at 109.22 101.6 0)
@@ -4409,7 +4379,7 @@
 			)
 		)
 	)
-	(global_label "UART_TX_M"
+	(global_label "UART_TX"
 		(shape passive)
 		(at 40.64 121.92 180)
 		(effects
@@ -4429,29 +4399,6 @@
 					(size 1.27 1.27)
 				)
 				(justify right)
-			)
-		)
-	)
-	(global_label "UART_RX_M"
-		(shape passive)
-		(at 109.22 132.08 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "36b30e6e-1bbb-5b00-b760-3b6d9b6429de")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 109.22 132.08 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
 			)
 		)
 	)
@@ -4480,7 +4427,7 @@
 	)
 	(global_label "GND"
 		(shape passive)
-		(at 137.16 78.74 0)
+		(at 137.16 50.8 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4489,7 +4436,7 @@
 		)
 		(uuid "36c4eb4b-b806-5ef5-ba76-4b71afc840b9")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 137.16 78.74 0)
+			(at 137.16 50.8 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4503,7 +4450,7 @@
 	)
 	(global_label "3V3"
 		(shape passive)
-		(at 137.16 68.58 0)
+		(at 137.16 40.64 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4512,7 +4459,7 @@
 		)
 		(uuid "3890c1dd-e1ff-5ecc-8615-cd9a9426a70b")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 137.16 68.58 0)
+			(at 137.16 40.64 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4641,7 +4588,7 @@
 	)
 	(global_label "GND"
 		(shape passive)
-		(at 137.16 35.56 0)
+		(at 109.22 127 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4650,7 +4597,7 @@
 		)
 		(uuid "5075e924-cb09-5718-b535-185535b683e0")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 137.16 35.56 0)
+			(at 109.22 127 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4797,29 +4744,6 @@
 					(size 1.27 1.27)
 				)
 				(justify right)
-			)
-		)
-	)
-	(global_label "UART_RX"
-		(shape passive)
-		(at 109.22 142.24 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "5abea950-95cb-569a-8a44-eb7a9d9b8e11")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 109.22 142.24 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
 			)
 		)
 	)
@@ -5009,7 +4933,7 @@
 	)
 	(global_label "RADIO_EN"
 		(shape passive)
-		(at 137.16 46.99 0)
+		(at 109.22 138.43 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5018,7 +4942,7 @@
 		)
 		(uuid "74f7d8c1-f2df-5911-a3ff-9ca3bd1ab9dd")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 137.16 46.99 0)
+			(at 109.22 138.43 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5101,7 +5025,7 @@
 	)
 	(global_label "GND"
 		(shape passive)
-		(at 137.16 63.5 0)
+		(at 137.16 35.56 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5110,7 +5034,7 @@
 		)
 		(uuid "83528162-afe6-51a6-9a46-8dbaf5836a8f")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 137.16 63.5 0)
+			(at 137.16 35.56 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5329,29 +5253,6 @@
 			)
 		)
 	)
-	(global_label "UART_TX"
-		(shape passive)
-		(at 109.22 127 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "9f452b8b-ddae-5212-8102-61bb85c7c97c")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 109.22 127 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-	)
 	(global_label "CSI_D1_N"
 		(shape passive)
 		(at 40.64 50.8 180)
@@ -5400,7 +5301,7 @@
 	)
 	(global_label "3V3"
 		(shape passive)
-		(at 137.16 83.82 0)
+		(at 137.16 55.88 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5409,7 +5310,7 @@
 		)
 		(uuid "ac6b603d-33ee-503d-a089-1f6c8b8923ba")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 137.16 83.82 0)
+			(at 137.16 55.88 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5584,7 +5485,7 @@
 	)
 	(global_label "EN"
 		(shape passive)
-		(at 137.16 105.41 0)
+		(at 137.16 77.47 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5593,7 +5494,7 @@
 		)
 		(uuid "c65cdc47-34eb-568b-ad13-6547cdaf3b4b")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 137.16 105.41 0)
+			(at 137.16 77.47 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5651,7 +5552,7 @@
 			)
 		)
 	)
-	(global_label "UART_RX_M"
+	(global_label "UART_RX"
 		(shape passive)
 		(at 40.64 124.46 180)
 		(effects
@@ -5722,7 +5623,7 @@
 	)
 	(global_label "3V3"
 		(shape passive)
-		(at 137.16 53.34 0)
+		(at 137.16 25.4 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5731,7 +5632,7 @@
 		)
 		(uuid "d12a6474-375b-55b9-8fd1-549b7f7890db")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 137.16 53.34 0)
+			(at 137.16 25.4 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5860,7 +5761,7 @@
 	)
 	(global_label "GND"
 		(shape passive)
-		(at 137.16 93.98 0)
+		(at 137.16 66.04 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5869,7 +5770,7 @@
 		)
 		(uuid "e6cc4c99-c5de-58b4-bf9a-cd4a0dcbaa03")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 137.16 93.98 0)
+			(at 137.16 66.04 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6021,7 +5922,7 @@
 	)
 	(global_label "RADIO_EN"
 		(shape passive)
-		(at 137.16 25.4 0)
+		(at 109.22 116.84 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -6030,7 +5931,7 @@
 		)
 		(uuid "ffa2fd97-5e91-5724-a631-d7597d90a9d3")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 137.16 25.4 0)
+			(at 109.22 116.84 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6039,126 +5940,12 @@
 					(size 1.27 1.27)
 				)
 				(justify left)
-			)
-		)
-	)
-	(symbol
-		(lib_id "GXB:R")
-		(at 109.22 137.16 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "211b9512-cf51-5e20-a21f-8fe8ae32a86d")
-		(property "Reference" "R203"
-			(at 113.03 135.255 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "1k"
-			(at 113.03 137.16 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
-			(at 109.22 137.16 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "docs/custom-pcb/p4-hardware-questions.md question 6 and pin table"
-			(at 109.22 137.16 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "1.0 k 1% 0402: series resistor between UART0 RX (GPIO38, module pad 65) and the RX programming pad"
-			(at 109.22 137.16 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "RC0402FR-071KL"
-			(at 109.22 137.16 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Manufacturer" "Yageo"
-			(at 109.22 137.16 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Notes" "Part number from the frozen parts list. Placed at the module pad."
-			(at 109.22 137.16 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "abae4412-8062-5615-bc3b-638c56da4ad2")
-		)
-		(pin "2"
-			(uuid "6fc64815-470c-55c7-9cdd-b2cfc87c68cf")
-		)
-		(instances
-			(project "gxb"
-				(path "/1b506d0b-ed69-5ac7-b4b5-eac0450eaabc/ff1224e0-1923-5428-983a-8aacf35144e9"
-					(reference "R203")
-					(unit 1)
-				)
 			)
 		)
 	)
 	(symbol
 		(lib_id "GXB:C")
-		(at 137.16 58.42 0)
+		(at 137.16 30.48 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -6168,7 +5955,7 @@
 		(dnp no)
 		(uuid "2cbc7a14-f4c7-585b-8162-923d3b30a6ef")
 		(property "Reference" "C203"
-			(at 140.97 56.515 0)
+			(at 140.97 28.575 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -6179,7 +5966,7 @@
 			)
 		)
 		(property "Value" "100nF"
-			(at 140.97 58.42 0)
+			(at 140.97 30.48 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -6190,7 +5977,7 @@
 			)
 		)
 		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
-			(at 137.16 58.42 0)
+			(at 137.16 30.48 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6201,7 +5988,7 @@
 			)
 		)
 		(property "Datasheet" "docs/custom-pcb/p4-hardware-questions.md parts table (100 nF 0402 line); asked for with the two 22 uF"
-			(at 137.16 58.42 0)
+			(at 137.16 30.48 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6212,7 +5999,7 @@
 			)
 		)
 		(property "Description" "100 nF 16 V X7R 0402: 3.3 V and VBAT at module pads 84 and 85"
-			(at 137.16 58.42 0)
+			(at 137.16 30.48 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6223,7 +6010,7 @@
 			)
 		)
 		(property "MPN" "GRM155R71C104KA88D"
-			(at 137.16 58.42 0)
+			(at 137.16 30.48 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6234,7 +6021,7 @@
 			)
 		)
 		(property "Manufacturer" "Murata"
-			(at 137.16 58.42 0)
+			(at 137.16 30.48 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6245,7 +6032,7 @@
 			)
 		)
 		(property "Notes" "Part number from the frozen parts list. Sits at pad 84 (VBAT, tied to 3V3 here), 1 mm from pad 85. The module has its own 10 uF and 100 nF on VBAT (schematic p.1, C37 and C38)."
-			(at 137.16 58.42 0)
+			(at 137.16 30.48 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6383,7 +6170,7 @@
 	)
 	(symbol
 		(lib_id "GXB:C")
-		(at 137.16 88.9 0)
+		(at 137.16 60.96 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -6393,7 +6180,7 @@
 		(dnp no)
 		(uuid "47b2fcc5-7a22-5f76-aa3e-d01cc3f8ce1e")
 		(property "Reference" "C202"
-			(at 140.97 86.995 0)
+			(at 140.97 59.055 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -6404,7 +6191,7 @@
 			)
 		)
 		(property "Value" "22uF"
-			(at 140.97 88.9 0)
+			(at 140.97 60.96 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -6415,7 +6202,7 @@
 			)
 		)
 		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
-			(at 137.16 88.9 0)
+			(at 137.16 60.96 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6426,7 +6213,7 @@
 			)
 		)
 		(property "Datasheet" "docs/custom-pcb/p4-hardware-questions.md question 2 and the parts table (22 uF 0603 line)"
-			(at 137.16 88.9 0)
+			(at 137.16 60.96 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6437,7 +6224,7 @@
 			)
 		)
 		(property "Description" "22 uF 6.3 V X5R 0603: 3.3 V at module pad 86; the second of the buck-boost's output capacitors"
-			(at 137.16 88.9 0)
+			(at 137.16 60.96 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6448,7 +6235,7 @@
 			)
 		)
 		(property "MPN" "GRM188R60J226MEA0J"
-			(at 137.16 88.9 0)
+			(at 137.16 60.96 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6459,7 +6246,7 @@
 			)
 		)
 		(property "Manufacturer" "Murata"
-			(at 137.16 88.9 0)
+			(at 137.16 60.96 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6470,7 +6257,7 @@
 			)
 		)
 		(property "Notes" "Part number from the frozen parts list. Pad 1 on 3V3."
-			(at 137.16 88.9 0)
+			(at 137.16 60.96 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6497,7 +6284,7 @@
 	)
 	(symbol
 		(lib_id "GXB:R")
-		(at 137.16 30.48 0)
+		(at 109.22 121.92 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -6507,120 +6294,6 @@
 		(dnp no)
 		(uuid "50caf4fd-a5e6-5dff-8e2a-202ffc17a8ac")
 		(property "Reference" "R201"
-			(at 140.97 28.575 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "1.5k"
-			(at 140.97 30.48 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
-			(at 137.16 30.48 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "docs/custom-pcb/p4-hardware-questions.md question 7 (1.5 k from pad 82 to ground: 0.43 V against the radio chip's 0.825 V limit) and new parts; datasheets/esp32-p4/Waveshare_ESP32-P4-Module_V1.1_schematic.pdf p.1 (R76 10 k to 3.3 V and C116 1 uF on C6_CHIP_PU, which is GPIO54)"
-			(at 137.16 30.48 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "1.5 k 1% 0402: pull-down on the radio chip's enable (module pad 82), keeps the radio off until firmware drives GPIO54 high"
-			(at 137.16 30.48 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "RC0402FR-071K5L"
-			(at 137.16 30.48 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Manufacturer" "Yageo"
-			(at 137.16 30.48 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Notes" "The document gives the value and no part number. This number is chosen here, formed from Yageo's code like the document's other values; it was not looked up. 1 k and 2.2 k fit the same pads."
-			(at 137.16 30.48 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "243ddbcc-58fa-5e3a-ae86-61f020b0731f")
-		)
-		(pin "2"
-			(uuid "a23b4032-fb5b-595c-ad57-e4d43f27385b")
-		)
-		(instances
-			(project "gxb"
-				(path "/1b506d0b-ed69-5ac7-b4b5-eac0450eaabc/ff1224e0-1923-5428-983a-8aacf35144e9"
-					(reference "R201")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "GXB:R")
-		(at 109.22 121.92 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "5245218b-998e-5738-9b21-aa9e1772a083")
-		(property "Reference" "R202"
 			(at 113.03 120.015 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6631,7 +6304,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "1k"
+		(property "Value" "1.5k"
 			(at 113.03 121.92 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6653,7 +6326,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "docs/custom-pcb/p4-hardware-questions.md question 6 (\"about 1 k in series on the UART pads\") and pin table"
+		(property "Datasheet" "docs/custom-pcb/p4-hardware-questions.md question 7 (1.5 k from pad 82 to ground: 0.43 V against the radio chip's 0.825 V limit) and new parts; datasheets/esp32-p4/Waveshare_ESP32-P4-Module_V1.1_schematic.pdf p.1 (R76 10 k to 3.3 V and C116 1 uF on C6_CHIP_PU, which is GPIO54)"
 			(at 109.22 121.92 0)
 			(hide yes)
 			(show_name no)
@@ -6664,7 +6337,7 @@
 				)
 			)
 		)
-		(property "Description" "1.0 k 1% 0402: series resistor between UART0 TX (GPIO37, module pad 64) and the TX programming pad"
+		(property "Description" "1.5 k 1% 0402: pull-down on the radio chip's enable (module pad 82), keeps the radio off until firmware drives GPIO54 high"
 			(at 109.22 121.92 0)
 			(hide yes)
 			(show_name no)
@@ -6675,7 +6348,7 @@
 				)
 			)
 		)
-		(property "MPN" "RC0402FR-071KL"
+		(property "MPN" "RC0402FR-071K5L"
 			(at 109.22 121.92 0)
 			(hide yes)
 			(show_name no)
@@ -6697,7 +6370,7 @@
 				)
 			)
 		)
-		(property "Notes" "Part number from the frozen parts list. Placed at the module pad so the track to the pads is behind the resistor."
+		(property "Notes" "The document gives the value and no part number. This number is chosen here, formed from Yageo's code like the document's other values; it was not looked up. 1 k and 2.2 k fit the same pads."
 			(at 109.22 121.92 0)
 			(hide yes)
 			(show_name no)
@@ -6709,15 +6382,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "2cf5c977-9ea3-5a52-b88c-31f2df40cc3c")
+			(uuid "243ddbcc-58fa-5e3a-ae86-61f020b0731f")
 		)
 		(pin "2"
-			(uuid "78cf414b-9f91-5fb3-848b-acf2a8f154aa")
+			(uuid "a23b4032-fb5b-595c-ad57-e4d43f27385b")
 		)
 		(instances
 			(project "gxb"
 				(path "/1b506d0b-ed69-5ac7-b4b5-eac0450eaabc/ff1224e0-1923-5428-983a-8aacf35144e9"
-					(reference "R202")
+					(reference "R201")
 					(unit 1)
 				)
 			)
@@ -7559,7 +7232,7 @@
 	)
 	(symbol
 		(lib_id "GXB:TP")
-		(at 137.16 45.72 0)
+		(at 109.22 137.16 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -7569,7 +7242,7 @@
 		(dnp yes)
 		(uuid "860fa090-1d19-572b-95c1-9c9ed98137bd")
 		(property "Reference" "TP202"
-			(at 140.97 41.1 0)
+			(at 113.03 132.54 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -7580,7 +7253,7 @@
 			)
 		)
 		(property "Value" "TP"
-			(at 140.97 43.005 0)
+			(at 113.03 134.445 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -7591,7 +7264,7 @@
 			)
 		)
 		(property "Footprint" "TestPoint:TestPoint_Pad_D1.0mm"
-			(at 137.16 45.72 0)
+			(at 109.22 137.16 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7602,7 +7275,7 @@
 			)
 		)
 		(property "Datasheet" "docs/custom-pcb/p4-hardware-questions.md, \"Also to carry into the schematic\" (test pads) and question 7 (radio test pads); pad read from /usr/share/kicad/footprints/TestPoint.pretty/TestPoint_Pad_D1.0mm.kicad_mod"
-			(at 137.16 45.72 0)
+			(at 109.22 137.16 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7613,7 +7286,7 @@
 			)
 		)
 		(property "Description" "test pad, 1.0 mm: radio chip enable, pad 82 (GPIO54)"
-			(at 137.16 45.72 0)
+			(at 109.22 137.16 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7624,7 +7297,7 @@
 			)
 		)
 		(property "MPN" ""
-			(at 137.16 45.72 0)
+			(at 109.22 137.16 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7635,7 +7308,7 @@
 			)
 		)
 		(property "Manufacturer" ""
-			(at 137.16 45.72 0)
+			(at 109.22 137.16 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7646,7 +7319,7 @@
 			)
 		)
 		(property "Notes" "Bare copper pad, no part: \"fit\" is false so that nothing is ordered or placed."
-			(at 137.16 45.72 0)
+			(at 109.22 137.16 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7670,7 +7343,7 @@
 	)
 	(symbol
 		(lib_id "GXB:C")
-		(at 137.16 73.66 0)
+		(at 137.16 45.72 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -7680,7 +7353,7 @@
 		(dnp no)
 		(uuid "97b012f0-97dd-5f35-978f-bbadca0df79a")
 		(property "Reference" "C201"
-			(at 140.97 71.755 0)
+			(at 140.97 43.815 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -7691,7 +7364,7 @@
 			)
 		)
 		(property "Value" "22uF"
-			(at 140.97 73.66 0)
+			(at 140.97 45.72 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -7702,7 +7375,7 @@
 			)
 		)
 		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
-			(at 137.16 73.66 0)
+			(at 137.16 45.72 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7713,7 +7386,7 @@
 			)
 		)
 		(property "Datasheet" "docs/custom-pcb/p4-hardware-questions.md question 2 (\"two 22 uF out beside pads 85 and 86\") and the parts table (22 uF 0603 line)"
-			(at 137.16 73.66 0)
+			(at 137.16 45.72 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7724,7 +7397,7 @@
 			)
 		)
 		(property "Description" "22 uF 6.3 V X5R 0603: 3.3 V at module pad 85; one of the buck-boost's two output capacitors"
-			(at 137.16 73.66 0)
+			(at 137.16 45.72 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7735,7 +7408,7 @@
 			)
 		)
 		(property "MPN" "GRM188R60J226MEA0J"
-			(at 137.16 73.66 0)
+			(at 137.16 45.72 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7746,7 +7419,7 @@
 			)
 		)
 		(property "Manufacturer" "Murata"
-			(at 137.16 73.66 0)
+			(at 137.16 45.72 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7757,7 +7430,7 @@
 			)
 		)
 		(property "Notes" "Part number from the frozen parts list, kept by the hardware document. Pad 1 on 3V3."
-			(at 137.16 73.66 0)
+			(at 137.16 45.72 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7898,7 +7571,7 @@
 	)
 	(symbol
 		(lib_id "GXB:TP")
-		(at 137.16 104.14 0)
+		(at 137.16 76.2 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -7908,7 +7581,7 @@
 		(dnp yes)
 		(uuid "a60ac2b2-b4c4-58a0-8d78-99ff054b66b0")
 		(property "Reference" "TP201"
-			(at 140.97 99.52 0)
+			(at 140.97 71.58 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -7919,7 +7592,7 @@
 			)
 		)
 		(property "Value" "TP"
-			(at 140.97 101.425 0)
+			(at 140.97 73.485 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -7930,7 +7603,7 @@
 			)
 		)
 		(property "Footprint" "TestPoint:TestPoint_Pad_D1.0mm"
-			(at 137.16 104.14 0)
+			(at 137.16 76.2 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7941,7 +7614,7 @@
 			)
 		)
 		(property "Datasheet" "docs/custom-pcb/p4-hardware-questions.md, \"Also to carry into the schematic\" (test pads) and question 7 (radio test pads); pad read from /usr/share/kicad/footprints/TestPoint.pretty/TestPoint_Pad_D1.0mm.kicad_mod"
-			(at 137.16 104.14 0)
+			(at 137.16 76.2 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7952,7 +7625,7 @@
 			)
 		)
 		(property "Description" "test pad, 1.0 mm: module enable, pad 87"
-			(at 137.16 104.14 0)
+			(at 137.16 76.2 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7963,7 +7636,7 @@
 			)
 		)
 		(property "MPN" ""
-			(at 137.16 104.14 0)
+			(at 137.16 76.2 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7974,7 +7647,7 @@
 			)
 		)
 		(property "Manufacturer" ""
-			(at 137.16 104.14 0)
+			(at 137.16 76.2 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7985,7 +7658,7 @@
 			)
 		)
 		(property "Notes" "Bare copper pad, no part: \"fit\" is false so that nothing is ordered or placed."
-			(at 137.16 104.14 0)
+			(at 137.16 76.2 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)

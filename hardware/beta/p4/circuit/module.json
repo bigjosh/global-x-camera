@@ -391,13 +391,13 @@
     {
      "pad": "64",
      "name": "GPIO37",
-     "net": "UART_TX_M",
+     "net": "UART_TX",
      "type": "bidirectional"
     },
     {
      "pad": "65",
      "name": "GPIO38",
-     "net": "UART_RX_M",
+     "net": "UART_RX",
      "type": "bidirectional"
     },
     {
@@ -646,58 +646,6 @@
    "near": "U201.82",
    "source": "docs/custom-pcb/p4-hardware-questions.md question 7 (1.5 k from pad 82 to ground: 0.43 V against the radio chip's 0.825 V limit) and new parts; datasheets/esp32-p4/Waveshare_ESP32-P4-Module_V1.1_schematic.pdf p.1 (R76 10 k to 3.3 V and C116 1 uF on C6_CHIP_PU, which is GPIO54)",
    "notes": "The document gives the value and no part number. This number is chosen here, formed from Yageo's code like the document's other values; it was not looked up. 1 k and 2.2 k fit the same pads."
-  },
-  {
-   "ref": "R202",
-   "value": "1k",
-   "mpn": "RC0402FR-071KL",
-   "manufacturer": "Yageo",
-   "description": "1.0 k 1% 0402: series resistor between UART0 TX (GPIO37, module pad 64) and the TX programming pad",
-   "footprint": "Resistor_SMD:R_0402_1005Metric",
-   "fit": true,
-   "pins": [
-    {
-     "pad": "1",
-     "name": "1",
-     "net": "UART_TX_M",
-     "type": "passive"
-    },
-    {
-     "pad": "2",
-     "name": "2",
-     "net": "UART_TX",
-     "type": "passive"
-    }
-   ],
-   "near": "U201.64",
-   "source": "docs/custom-pcb/p4-hardware-questions.md question 6 (\"about 1 k in series on the UART pads\") and pin table",
-   "notes": "Part number from the frozen parts list. Placed at the module pad so the track to the pads is behind the resistor."
-  },
-  {
-   "ref": "R203",
-   "value": "1k",
-   "mpn": "RC0402FR-071KL",
-   "manufacturer": "Yageo",
-   "description": "1.0 k 1% 0402: series resistor between UART0 RX (GPIO38, module pad 65) and the RX programming pad",
-   "footprint": "Resistor_SMD:R_0402_1005Metric",
-   "fit": true,
-   "pins": [
-    {
-     "pad": "1",
-     "name": "1",
-     "net": "UART_RX_M",
-     "type": "passive"
-    },
-    {
-     "pad": "2",
-     "name": "2",
-     "net": "UART_RX",
-     "type": "passive"
-    }
-   ],
-   "near": "U201.65",
-   "source": "docs/custom-pcb/p4-hardware-questions.md question 6 and pin table",
-   "notes": "Part number from the frozen parts list. Placed at the module pad."
   },
   {
    "ref": "R204",
@@ -1026,24 +974,14 @@
    "description": "GPIO35, pad 62: low at power-up selects download mode"
   },
   {
-   "name": "UART_TX_M",
-   "class": "signal",
-   "description": "UART0 TX at the module, GPIO37, pad 64"
-  },
-  {
-   "name": "UART_RX_M",
-   "class": "signal",
-   "description": "UART0 RX at the module, GPIO38, pad 65"
-  },
-  {
    "name": "UART_TX",
    "class": "signal",
-   "description": "UART0 TX at the contact pad under the logo, behind 1 k"
+   "description": "UART0 TX: module pad 64 (GPIO37) straight to the contact pad under the logo's O"
   },
   {
    "name": "UART_RX",
    "class": "signal",
-   "description": "UART0 RX at the contact pad under the logo, behind 1 k"
+   "description": "UART0 RX: module pad 65 (GPIO38) straight to the contact pad under the logo's A"
   },
   {
    "name": "RF_OUT",
@@ -1252,7 +1190,8 @@
   "The pad 87 test pad asked for in the latch's list and in the general list is the one here (TP201). The pad 66 test pad belongs to the camera block.",
   "RC0402FR-071K5L (R201) was formed from Yageo's numbering and not looked up. Stock was not checked for any part.",
   "No keep-out is drawn under the module. The board script is expected to keep parts out by the courtyard and to allow only mask-covered tracks and tented vias there.",
-  "The programming pads are the seven contact pads under the logo on the back (owner, November 30). The cell's positive terminal is on one of them, directly, at the owner's request."
+  "The programming pads are the seven contact pads under the logo on the back (owner, November 30). The cell's positive terminal is on one of them, directly, at the owner's request.",
+  "Removed on December 2 (owner): the 1 k series resistors on UART TX and RX. They move to the programming adapter, which must carry 1 k in series on both lines. On the board the two contact pads now connect straight to the module's pins: firmware should leave TX as an input when no adapter is expected, and turn on RX's own pull-up, since the pads are on the face the user holds."
  ],
  "open": [
   "Nothing was checked against a module in hand. The module's bottom face is undocumented: whether mask-covered tracks may run under it on the front layer is not known.",

@@ -95,8 +95,6 @@ NEAR_OVERRIDE = {
     'C108': ('U201.87', 'power.json: "Beside module pad 87"; its "near" names the supervisor, which cannot stand there'),
     'C202': ('U101.6', 'no room for a second 0603 by pads 85/86 (cell on one side, antenna feed on the other): bulk at the regulator output'),
     'R601': ('J101.1', 'sensors.json: at the cell end of the VCELL track if the placement can'),
-    'R202': ('J201.3', 'module pad 64 is under the ASA dial: the series resistor goes to the logo-pad end of UART_TX'),
-    'R203': ('J201.5', 'module pad 65 is under the ASA dial: the series resistor goes to the logo-pad end of UART_RX'),
     'R302': ('J301.25', 'module pad 66 is under the ASA dial: the pull-up goes to the connector end of CAM_SCL'),
     'R303': ('J301.27', 'module pad 66 is under the ASA dial: the pull-up goes to the connector end of CAM_SDA'),
     'C314': ('R302.1', 'module pad 66 is under the ASA dial: VO4 is decoupled at its pull-ups'),
