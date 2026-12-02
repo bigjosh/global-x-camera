@@ -109,14 +109,14 @@
     {
      "pad": "17",
      "name": "GPIO2",
-     "net": null,
-     "type": "no_connect"
+     "net": "I2C_SCL",
+     "type": "bidirectional"
     },
     {
      "pad": "18",
      "name": "GPIO3",
-     "net": null,
-     "type": "no_connect"
+     "net": "I2C_SDA",
+     "type": "bidirectional"
     },
     {
      "pad": "19",
@@ -133,8 +133,8 @@
     {
      "pad": "21",
      "name": "GPIO6",
-     "net": null,
-     "type": "no_connect"
+     "net": "IMU_INT1",
+     "type": "bidirectional"
     },
     {
      "pad": "22",
@@ -331,8 +331,8 @@
     {
      "pad": "54",
      "name": "GPIO27",
-     "net": "IMU_INT1",
-     "type": "bidirectional"
+     "net": null,
+     "type": "no_connect"
     },
     {
      "pad": "55",
@@ -361,14 +361,14 @@
     {
      "pad": "59",
      "name": "GPIO32",
-     "net": "I2C_SCL",
-     "type": "bidirectional"
+     "net": null,
+     "type": "no_connect"
     },
     {
      "pad": "60",
      "name": "GPIO33",
-     "net": "I2C_SDA",
-     "type": "bidirectional"
+     "net": null,
+     "type": "no_connect"
     },
     {
      "pad": "61",
@@ -1126,17 +1126,17 @@
   {
    "name": "I2C_SCL",
    "class": "signal",
-   "description": "RTC and orientation sensor bus clock, GPIO32, pad 59"
+   "description": "sensor bus clock: module pad 17 (GPIO2) to the RTC and the orientation sensor; no pull-up on the board"
   },
   {
    "name": "I2C_SDA",
    "class": "signal",
-   "description": "RTC and orientation sensor bus data, GPIO33, pad 60"
+   "description": "sensor bus data: module pad 18 (GPIO3); 4.7 k to 3.3 V"
   },
   {
    "name": "IMU_INT1",
    "class": "signal",
-   "description": "orientation sensor interrupt, GPIO27, pad 54"
+   "description": "orientation sensor's INT1: module pad 21 (GPIO6)"
   },
   {
    "name": "MODULE_C6_U0RXD",
@@ -1186,7 +1186,8 @@
   "RC0402FR-071K5L (R201) was formed from Yageo's numbering and not looked up. Stock was not checked for any part.",
   "No keep-out is drawn under the module. The board script is expected to keep parts out by the courtyard and to allow only mask-covered tracks and tented vias there.",
   "The programming pads are the seven contact pads under the logo on the back (owner, November 30). The cell's positive terminal is on one of them, directly, at the owner's request.",
-  "Removed on December 2 (owner): the 1 k series resistors on UART TX and RX. They move to the programming adapter, which must carry 1 k in series on both lines. On the board the two contact pads now connect straight to the module's pins: firmware should leave TX as an input when no adapter is expected, and turn on RX's own pull-up, since the pads are on the face the user holds."
+  "Removed on December 2 (owner): the 1 k series resistors on UART TX and RX. They move to the programming adapter, which must carry 1 k in series on both lines. On the board the two contact pads now connect straight to the module's pins: firmware should leave TX as an input when no adapter is expected, and turn on RX's own pull-up, since the pads are on the face the user holds.",
+  "December 2 (owner: the sensor bus may use any pins): the sensor bus moved from pads 59 and 60 (GPIO32, GPIO33), which lie under the ASA dial on the far side of the module, to pads 17 and 18 (GPIO2, GPIO3) on the edge nearest the RTC and the orientation sensor; INT1 moved from pad 54 (GPIO27) to pad 21 (GPIO6). GPIO2 to GPIO5 are the pad-JTAG pins, which the chip ignores with the eFuses as shipped. The chip's I2C controller reaches any pin through its pin matrix, so the bus need not be bit-banged."
  ],
  "open": [
   "Nothing was checked against a module in hand. The module's bottom face is undocumented: whether mask-covered tracks may run under it on the front layer is not known.",
