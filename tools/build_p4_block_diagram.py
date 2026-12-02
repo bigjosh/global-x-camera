@@ -51,7 +51,6 @@ RAILS = {
     'VCELL': ('#b3261e', 'the raw cell'),
     'VLATCH': ('#e8710a', 'the latched node'),
     '3V3': ('#1e8e3e', '3.3 V'),
-    'VSD': ('#7d8a00', 'the switched card rail'),
     'CAM_2V8': ('#d81b60', 'camera 2.8 V'),
     'CAM_1V8': ('#c79a00', 'camera 1.8 V'),
     'CAM_1V2': ('#6d4c41', 'camera 1.2 V'),
@@ -92,7 +91,7 @@ def ref_key(ref):
 
 
 def ref_list(refs):
-    """'R407-R412' for a run of consecutive references, otherwise a comma list."""
+    """'R402–R406' for a run of consecutive references, otherwise a comma list."""
     refs = sorted(refs, key=ref_key)
     keys = [ref_key(r) for r in refs]
     run = len(refs) > 2 and all(a[0] == b[0] and b[1] == a[1] + 1 for a, b in zip(keys, keys[1:]))
@@ -394,6 +393,9 @@ class Sheet:
             seg(5, 0, half, 0)
             seg(-5, -13, -5, 13, 3.2, dash)
             seg(5, -13, 5, 13, 3.2, dash)
+        elif kind == 'F':
+            box(-half, half, -thick / 2, thick / 2, f'fill="{PAPER}" stroke="{colour}" stroke-width="2.2"{dash}')
+            seg(-half, 0, half, 0, 2.2)                                                             # the element, end to end
         elif kind == 'LK':
             seg(-half, 0, half, 0, 2.2, dash)
             for a in (-11, 11):
@@ -629,11 +631,13 @@ class Sheet:
 X_VLATCH, X_VCELL, X_3V3 = 52, 82, 112        # the three rails that run down the left edge
 Y_3V3, Y_VCELL, Y_VLATCH = 2992, 3026, 3060   # and along the bottom
 TRUNK = 1040                                  # the 3.3 V rail under the power strip
-PY = 340                                      # the power strip's main line: cell, latch, regulator, supervisor
-X_SPARE = 3165                                # the enable net and the spare pad's line, down the right edge
+PY = 340                                      # the power strip's main line: cell, latch, regulator
 MOD = (1400, 1150, 640, 1280)                 # the module block
 # Where the lines between the power strip and the module's top edge run.
-X_HOLD, X_SENSE, X_MOD33, X_EN = 1500, 1620, 1790, 1975
+X_HOLD, X_SENSE, X_MOD33 = 1500, 1620, 1790
+X_CARD33 = 2980                               # the 3.3 V rail's drop to the card socket
+Y_CARD = 1580                                 # the card bus
+X_LED = 860                                   # where the LED's three lines are gathered into their bus
 
 
 def draw_power(s):
@@ -691,17 +695,14 @@ def draw_power(s):
     s.wire('FORCE_ON', [(1020, gy + 72), p_fd])
     s.nl('FORCE_ON', 1035, 622)
     s.tp('FORCE_ON', 1020, 600, 'l')
-    s.wire('HOLD', [p_fg, (1348, 745)], a0=True)
+    s.wire('HOLD', [p_fg, (X_HOLD, 745), (X_HOLD, MOD[1])], a0=True)
     s.nl('HOLD', 1228, 737)
     s.tp('HOLD', 1170, 745, 'u')
     s.pull('R105', 1200, 745, 'HOLD', 'GND', ['pull-down'], 'r')
-    s.two('R106', 1370, 745, 'HOLD', 'HOLD_M', ['series'], 'a')
-    s.wire('HOLD_M', [(1392, 745), (X_HOLD, 745), (X_HOLD, MOD[1])])
-    s.nl('HOLD_M', X_HOLD + 12, 900)
+    s.nl('HOLD', X_HOLD + 12, 900)
     # Cell sense.
     s.bridge('R113', X_SENSE, PY, 440, 'VLATCH', 'CELL_SENSE', ['cell-sense divider'], 'l')
-    s.wire('CELL_SENSE', [(1380, 440), (X_SENSE, 440)])
-    s.pull('C110', 1380, 440, 'CELL_SENSE', 'GND', ['filter'], 'l')
+    s.wire('CELL_SENSE', [(1510, 440), (X_SENSE, 440)])
     s.pull('R114', 1510, 440, 'CELL_SENSE', 'GND', ['bottom'], 'l')
     s.wire('CELL_SENSE', [(X_SENSE, 440), (X_SENSE, MOD[1])], a1=True)
     s.nl('CELL_SENSE', X_SENSE + 12, 900)
@@ -710,7 +711,7 @@ def draw_power(s):
     s.lines(2010, PY + 46, s.decoupling(['U101'], 200), anchor='middle')
     u101.pin('l', PY, 'VLATCH')
     p_en, p_out, p_fb = u101.pin('l', PY + 104, 'REG_EN'), u101.pin('r', PY, '3V3'), u101.pin('r', PY + 90, 'REG_FB')
-    p_l1, p_l2, p_pg = u101.pin('t', 1940, 'REG_L1'), u101.pin('t', 2080, 'REG_L2'), u101.pin('b', 2010, 'REG_PG')
+    p_l1, p_l2 = u101.pin('t', 1940, 'REG_L1'), u101.pin('t', 2080, 'REG_L2')
     s.two('L101', 2010, 190, 'REG_L1', 'REG_L2', ['coil'], 'a')
     s.wire('REG_L1', [p_l1, (1940, 190), (1988, 190)])
     s.wire('REG_L2', [(2032, 190), (2080, 190), p_l2])
@@ -721,14 +722,13 @@ def draw_power(s):
     s.nl('REG_EN', 1766, PY + 96)
     s.pull('R110', 1750, PY + 104, 'REG_EN', 'GND', ['bottom'], 'r')
     s.lines(1732, PY + 48, ['enable', 'divider'], anchor='end')
-    s.wire('3V3', [p_out, (2610, PY)], a1=True)
+    s.wire('3V3', [p_out, (2520, PY), (2520, TRUNK)])
     s.bridge('R107', 2280, PY, PY + 90, '3V3', 'REG_FB', ['feedback, top'], 'r')
     s.wire('REG_FB', [(2280, PY + 90), p_fb], a1=True)
     s.nl('REG_FB', 2160, PY + 82)
     s.pull('R108', 2280, PY + 90, 'REG_FB', 'GND', ['feedback, bottom'], 'r')
     s.nl('3V3', 2165, PY - 12)
     s.tp('3V3', 2400, PY, 'u')
-    s.wire('3V3', [(2520, PY), (2520, TRUNK)])
     # The alternate regulator, not fitted.
     u103 = s.block(['U103'], 1870, 610, 280, 240, [(s.title('U103'), True), ('alternate 3.3 V buck', False)])
     s.lines(2010, 808, s.decoupling(['U103'], 250), anchor='middle', fill=GREY)
@@ -745,23 +745,7 @@ def draw_power(s):
     s.pull('R116', 2400, 870, 'REG_ALT_FB', 'GND', ['feedback'], 'r')
     s.nl('REG_ALT_FB', 2160, 893)
     s.nl('REG_ALT_SW', 2160, 745)
-    # The supervisor and the enable net.
-    u102 = s.block(['U102'], 2610, PY - 80, 230, 140, [(s.title('U102'), True), ('reset supervisor', False)])
-    s.lines(2725, PY + 44, s.decoupling(['U102'], 215), anchor='middle')
-    u102.pin('l', PY, '3V3')
-    p_rst = u102.pin('r', PY, 'EN')
-    s.wire('EN', [p_rst, (X_SPARE, PY), (X_SPARE, 980), (X_EN, 980), (X_EN, MOD[1])], a1=True)
-    s.nl('EN', 2850, PY - 9)
-    s.pull('R112', 2895, PY, 'EN', '3V3', ['pull-up'], 'r')
-    s.pull('C108', 2895, PY, 'EN', 'GND', ['enable delay'], 'r')
-    s.pull('C109', 3050, PY, 'EN', 'GND', ['alternative'], 'r')
-    s.tp('EN', 3110, PY, 'u')
-    s.wire('REG_PG', [p_pg, (2010, 560), (2738, 560)])
-    s.nl('REG_PG', 2026, 552)
-    s.two('LK101', 2760, 560, 'REG_PG', 'EN', ['power-good to enable'], 'b')
-    s.wire('EN', [(2782, 560), (X_SPARE, 560)])
-    s.nl('EN', 2600, 971)
-    # The 3.3 V rail under the strip, and its bleed position.
+    # The 3.3 V rail under the strip, and its bleed resistor.
     s.wire('3V3', [(2520, TRUNK), (X_3V3, TRUNK), (X_3V3, Y_3V3)])
     s.nl('3V3', 130, TRUNK - 10)
     s.pull('R111', 900, TRUNK, '3V3', 'GND', ['bleed'], 'r')
@@ -784,10 +768,9 @@ def draw_module(s):
         for i, net in enumerate(nets):
             pin[net] = u.pin(side, first + i * step, net)
 
-    pin['HOLD_M'] = u.pin('t', X_HOLD, 'HOLD_M')
+    pin['HOLD'] = u.pin('t', X_HOLD, 'HOLD')
     pin['CELL_SENSE'] = u.pin('t', X_SENSE, 'CELL_SENSE')
     pin['3V3'] = u.pin('t', X_MOD33, '3V3')
-    pin['EN'] = u.pin('t', X_EN, 'EN')
     rows('l', 'camera control: the 1.8 V bank', 1250, ['VO4'])
     rows('l', '', 1330, ['CAM_SCL', 'CAM_SDA'])
     rows('l', '', 1450, ['CAM_XSHUT_M'])
@@ -795,14 +778,14 @@ def draw_module(s):
     rows('l', 'camera data: CSI-2', 1750, ['CSI_D0_P', 'CSI_D0_N', 'CSI_CK_P', 'CSI_CK_N', 'CSI_D1_P', 'CSI_D1_N'])
     rows('l', 'test outputs and spare input', 1990, ['TP_GPIO4', 'TP_GPIO5', 'ADC_SPARE'])
     rows('l', 'dials (ADC)', 2200, ['DIAL_ASA', 'DIAL_EXP'])
-    rows('l', 'LED gates', 2300, ['LED_R_GATE', 'LED_G_GATE', 'LED_B_GATE'])
-    rows('r', 'card', 1250, ['SD_PWR_EN'])
-    rows('r', '', 1470, ['SD_CD'])
-    rows('r', '', 1560, ['SD_D1_M', 'SD_D0_M', 'SD_CLK_M', 'SD_CMD_M', 'SD_D3_M', 'SD_D2_M'])
+    rows('l', 'LED: a pin sinks each colour', 2300, ['LED_R', 'LED_G', 'LED_B'])
+    rows('r', 'enable', 1250, ['EN'])
+    rows('r', 'card', Y_CARD - 170, ['SD_CD'])
+    rows('r', '', Y_CARD - 80, ['SD_D1', 'SD_D0', 'SD_CLK', 'SD_CMD', 'SD_D3', 'SD_D2'])
     rows('r', 'radio (ESP32-C6)', 1950, ['RF_OUT'])
     rows('r', '', 2100, ['RADIO_EN'])
     rows('r', "radio chip's own pins", 2210, ['MODULE_C6_U0RXD', 'MODULE_C6_U0TXD', 'MODULE_C6_IO9'])
-    for at, net in ((1470, 'IMU_INT1'), (1570, 'I2C_SCL'), (1670, 'I2C_SDA'), (1770, 'UART_TX_M'), (1870, 'BOOT'), (1970, 'UART_RX_M')):
+    for at, net in ((1470, 'IMU_INT1'), (1570, 'I2C_SCL'), (1670, 'I2C_SDA'), (1770, 'UART_TX'), (1870, 'BOOT'), (1970, 'UART_RX_M')):
         pin[net] = u.pin('b', at, net)
     # Pads that go to a test pad and nowhere else.
     for net in ('TP_GPIO4', 'TP_GPIO5', 'ADC_SPARE'):
@@ -815,6 +798,13 @@ def draw_module(s):
         s.wire(net, [(px, py), (px + 45, py)])
         s.tp(net, px + 45, py, 'r')
         s.nl(net, px + 135, py + 6)
+    # Enable: nothing drives it but its pull-up and its capacitor.
+    px, py = pin['EN']
+    s.wire('EN', [(px + 260, py), (px, py)], a1=True)
+    s.nl('EN', px + 10, py - 9)
+    s.pull('R112', px + 150, py, 'EN', '3V3', ['pull-up'], 'r')
+    s.pull('C108', px + 150, py, 'EN', 'GND', ['enable delay'], 'r')
+    s.tp('EN', px + 260, py, 'r')
     # Radio enable: a pull-down and a test pad.
     px, py = pin['RADIO_EN']
     s.wire('RADIO_EN', [(px, py), (px + 230, py)])
@@ -904,46 +894,24 @@ def draw_camera(s, pin):
 
 def draw_card(s, pin):
     c = s.c
-    # The card's power switch.
-    u401 = s.block(['U401'], 2320, 1130, 290, 210, [(s.title('U401'), True), ('card power switch', False)], at=(2465, 1180))
-    s.lines(2465, 1224, s.decoupling(['U401'], 250), anchor='middle')
-    p_vin, p_on, p_ct = u401.pin('t', 2400, '3V3'), u401.pin('l', 1250, 'SD_PWR_EN'), u401.pin('b', 2400, 'SD_CT')
-    p_out, p_qod = u401.pin('r', 1250, 'VSD'), u401.pin('r', 1290, 'SD_QOD')
-    s.wire('3V3', [(2400, TRUNK), p_vin], a1=True)
-    s.two('LK402', 2620, 1085, '3V3', 'VSD', ['bypass'], 'a')
-    s.wire('3V3', [(2400, 1085), (2598, 1085)])
-    s.wire('VSD', [(2642, 1085), (2880, 1085), (2880, 1250)])
-    j = s.block(['J401'], 2830, 1400, 280, 400, [(s.title('J401'), True)], at=(2970, 1448))
-    s.lines(2970, 1756, ['microSD socket'] + s.decoupling(['J401'], 260), anchor='middle')
-    s.wire('VSD', [p_out, (2980, 1250), j.pin('t', 2980, 'VSD')], a1=True)
-    s.nl('VSD', 2622, 1238)
-    s.tp('VSD', 2980, 1330, 'r')
-    s.wire('SD_QOD', [p_qod, (2718, 1290)])
-    s.nl('SD_QOD', 2618, 1281)
-    s.two('LK401', 2740, 1290, 'SD_QOD', 'VSD', ['discharge'], 'b')
-    s.wire('VSD', [(2762, 1290), (2810, 1290), (2810, 1250)])
-    s.wire('SD_PWR_EN', [pin['SD_PWR_EN'], p_on], a1=True)
-    s.nl('SD_PWR_EN', 2050, 1241)
-    s.pull('R401', 2240, 1250, 'SD_PWR_EN', 'GND', ['pull-down:', 'card off'], 'l')
-    s.wire('SD_CT', [p_ct, (2400, 1352)])
-    s.pull('C402', 2400, 1352, 'SD_CT', 'GND', ['rise time'], 'r', lead=20)
-    s.nl('SD_CT', 2388, 1362, 'end')
+    y = Y_CARD
+    # The socket, fed from the 3.3 V rail under the power strip.
+    j = s.block(['J401'], 2830, y - 240, 280, 400, [(s.title('J401'), True)], at=(2970, y - 192))
+    s.lines(2970, y + 116, ['microSD socket'] + s.decoupling(['J401'], 260), anchor='middle')
+    s.wire('3V3', [(2520, TRUNK), (X_CARD33, TRUNK), j.pin('t', X_CARD33, '3V3')], a1=True)
+    s.nl('3V3', 2700, TRUNK - 12)
+    s.nl('3V3', X_CARD33 + 12, y - 290)
     # Card detect.
-    y = pin['SD_CD'][1]
-    s.wire('SD_CD', [j.pin('l', y, 'SD_CD'), pin['SD_CD']], a1=True)
-    s.nl('SD_CD', 2050, y - 9)
-    s.pull('R414', 2700, y, 'SD_CD', '3V3', ['pull-up'], 'r')
-    # The card bus: series resistors at the module, pull-ups to the card rail, the unfitted parts.
-    at_module = ['SD_D1_M', 'SD_D0_M', 'SD_CLK_M', 'SD_CMD_M', 'SD_D3_M', 'SD_D2_M']
-    series = [next(r for r in c.on_net[net] if r.startswith('R')) for net in at_module]
-    at_socket = [(c.nets(r) - {net}).pop() for r, net in zip(series, at_module)]
-    a = s.rip([(net, pin[net]) for net in at_module], 2070, 'sd')
-    b = s.rip([(net, j.pin('l', pin[net + '_M'][1], net)) for net in at_socket], 2800, 'sd')
-    y = a[1]
-    s.bus(at_module, [a, (2134, y)], 'sd')
-    s.bus_two(series, 2160, y, at_module, at_socket, ['series'], 'b')
-    s.bus(at_socket, [(2186, y), b], 'sd')
-    short = {net: net[3:] for net in at_socket}
+    yc = pin['SD_CD'][1]
+    s.wire('SD_CD', [j.pin('l', yc, 'SD_CD'), pin['SD_CD']], a1=True)
+    s.nl('SD_CD', 2050, yc - 9)
+    # The card bus: straight from the module to the socket, with the pull-ups and the unfitted parts on it.
+    card = ['SD_D1', 'SD_D0', 'SD_CLK', 'SD_CMD', 'SD_D3', 'SD_D2']
+    a = s.rip([(net, pin[net]) for net in card], 2070, 'sd')
+    b = s.rip([(net, j.pin('l', pin[net][1], net)) for net in card], 2800, 'sd')
+    assert a[1] == y, 'the card bus is not where the layout expects it'
+    s.bus(card, [a, b], 'sd')
+    short = {net: net[3:] for net in card}
 
     def names(nets):
         """'CLK CMD D0-D3' for a set of card lines."""
@@ -951,14 +919,14 @@ def draw_card(s, pin):
         data = sorted(short[v] for v in nets if short[v][0] == 'D')
         return ' '.join(words + ([f'{data[0]}\u2013{data[-1]}'] if len(data) > 2 else data))
 
-    s.bl(at_module + at_socket, [f'SD 4-bit, {len(at_socket)} lines:', names(at_socket)], 2470, y + 28)
-    pulled = [net for net in at_socket if any(c.nets(r) == {net, 'VSD'} and c.fitted(r) for r in c.on_net[net])]
-    s.bus_pull([c.between(net, 'VSD') for net in pulled], 2240, y, pulled, 'VSD', ['pull-up: ' + names(pulled)], 'r', 'sd')
-    s.bus_pull([c.between('SD_CLK', 'VSD')], 2480, y, ['SD_CLK'], 'VSD', ['pull-up: CLK'], 'r', 'sd')
-    s.tp([v for v in at_socket if c.test_pads(v)], 2670, y, 'u', short=short)
+    s.bl(card, [f'SD 4-bit, {len(card)} lines:', names(card)], 2470, y + 28)
+    pulled = [net for net in card if any(c.nets(r) == {net, '3V3'} and c.fitted(r) for r in c.on_net[net])]
+    s.bus_pull([c.between(net, '3V3') for net in pulled], 2240, y, pulled, '3V3', ['pull-up: ' + names(pulled)], 'r', 'sd')
+    s.bus_pull([c.between('SD_CLK', '3V3')], 2480, y, ['SD_CLK'], '3V3', ['pull-up: CLK'], 'r', 'sd')
+    s.tp([v for v in card if c.test_pads(v)], 2670, y, 'u', short=short)
     s.bus_pull([c.between('SD_CLK', 'GND')], 2300, y, ['SD_CLK'], 'GND', ['CLK tuning'], 'r', 'sd')
-    u402 = s.block(['U402'], 2290, 1772, 300, 110, [(s.title('U402'), True), ('ESD array', False)], at=(2440, 1824))
-    s.bus(at_socket, [(2420, y), u402.pins('t', 2420, at_socket, 'the 6 card lines, {pads} pads')], 'sd')
+    u402 = s.block(['U402'], 2290, y + 132, 300, 110, [(s.title('U402'), True), ('ESD array', False)], at=(2440, y + 184))
+    s.bus(card, [(2420, y), u402.pins('t', 2420, card, 'the 6 card lines, {pads} pads')], 'sd')
     # The antenna.
     px, py = pin['RF_OUT']
     ae = s.block(['AE701'], 2700, py - 60, 320, 120, [('AE701', True), (c.value('AE701'), False), ('antenna', False)], at=(2890, py - 30))
@@ -984,30 +952,23 @@ def draw_controls(s, pin):
         else:
             s.wire(net, [p, (640, y), (640, pin[net][1]), pin[net]], a1=True)
             s.nl(net, 700, pin[net][1] + 24)
-        s.pull(c.between(net, 'GND'), 490, y, net, 'GND', ['wiper filter'], 'r')
-    # The LED: three gates in, a FET, a resistor and a cathode each.
-    gates = ['LED_R_GATE', 'LED_G_GATE', 'LED_B_GATE']
+    # The LED: each cathode through its resistor to the module pin that sinks it.
+    leds = ['LED_R', 'LED_G', 'LED_B']
     led = s.block(['D501'], 250, 2490, 300, 300, [(s.title('D501'), True), ('RGB status LED, common anode', False)])
     stubs = []
-    for gate, y, word in zip(gates, (2580, 2660, 2740), ('red', 'green', 'blue')):
-        fet = c.having('Q', gate)
-        drain = (c.nets(fet) - {gate, 'GND'}).pop()
-        res = next(r for r in c.on_net[drain] if r != fet)
-        cathode = (c.nets(res) - {drain}).pop()
-        q = s.block([fet], 830, y - 40, 200, 66, [(s.title(fet), True)], at=(930, y - 18))
-        s.text(930, y + 6, word, anchor='middle')
+    for net, y in zip(leds, (2580, 2660, 2740)):
+        res = c.having('R', net)
+        cathode = (c.nets(res) - {net}).pop()
         s.wire(cathode, [led.pin('r', y, cathode), (678, y)])
         s.nl(cathode, 560, y - 9)
-        s.two(res, 700, y, cathode, drain, ['current limit'], 'b')
-        s.wire(drain, [(722, y), q.pin('l', y, drain)])
-        s.nl(drain, 732, y - 9)
-        stubs.append((gate, q.pin('r', y, gate)))
-        s.nl(gate, 1040, y - 9)
-    a = s.rip([(net, pin[net]) for net in gates], 1370, 'ctl')
-    b = s.rip(stubs, 1180, 'ctl')
-    s.bus(gates, [a, (1180, a[1]), (1180, stubs[0][1][1])], 'ctl', a1=True)
-    s.bl(gates, [f'LED gates, {len(gates)} lines'], 1194, a[1] - 14)
-    s.bus_pull([c.between(net, 'GND') for net in gates], 1240, a[1], gates, 'GND', ['pull-down'], 'r', 'ctl', lead=18)
+        s.two(res, 700, y, cathode, net, ['current limit'], 'b')
+        stubs.append((net, (722, y)))
+        s.nl(net, 734, y - 9)
+    a = s.rip([(net, pin[net]) for net in leds], 1370, 'ctl')
+    s.rip(stubs, X_LED, 'ctl')
+    s.bus(leds, [a, (X_LED, a[1]), (X_LED, stubs[0][1][1])], 'ctl')
+    s.arrow((X_LED, stubs[0][1][1] - 30), (X_LED, a[1]), BUS['ctl'][0], 20)     # clear of the first line's join
+    s.bl(leds, [f'LED, {len(leds)} lines: {", ".join(net[4:] for net in leds)}'], X_LED + 14, a[1] - 14)
     s.wire('VLATCH', [(X_VLATCH, Y_VLATCH), (400, Y_VLATCH), led.pin('b', 400, 'VLATCH')], a1=True)
     s.nl('VLATCH', 130, Y_VLATCH - 9)
 
@@ -1026,7 +987,9 @@ def draw_sensors(s, pin):
     s.bus(i2c, [(1390, 2670), (1390, 2570), (1840, 2570), (1840, 2670)], 'i2c')
     s.bus(i2c, [a, (a[0], 2570)], 'i2c')
     s.bl(i2c, [f'I2C (3.3 V), {len(i2c)} lines: SCL, SDA'], 1402, 2597)
-    s.bus_pull([c.between(net, '3V3') for net in i2c], 1730, 2570, i2c, '3V3', ['pull-up'], 'r', 'i2c', lead=14)
+    pulled = [net for net in i2c if any(c.nets(r) == {net, '3V3'} for r in c.on_net[net])]
+    words = 'pull-up' if pulled == i2c else 'pull-up: ' + ', '.join(net[4:] for net in pulled) + ' only'
+    s.bus_pull([c.between(net, '3V3') for net in pulled], 1730, 2570, pulled, '3V3', [words], 'r', 'i2c', lead=14)
     s.wire('IMU_INT1', [imu.pin('l', 2760, 'IMU_INT1'), (1350, 2760), (1350, below + 70), (1470, below + 70), pin['IMU_INT1']], a1=True)
     s.nl('IMU_INT1', 1338, 2540, 'end')
     s.wire('3V3', [(1590, Y_3V3), imu.pin('b', 1590, '3V3')], a1=True)
@@ -1038,47 +1001,46 @@ def draw_sensors(s, pin):
     s.wire('RTC_VBAT', [(2070, 2858), (2150, 2858)])
     s.pull('C602', 2150, 2858, 'RTC_VBAT', 'GND', ['backup pin'], 'r', lead=6)
     s.nl('RTC_VBAT', 2082, 2850)
-    p_evi = rtc.pin('r', 2670, 'RTC_EVI')
-    s.wire('RTC_EVI', [p_evi, (2200, 2670)])
-    s.nl('RTC_EVI', 2138, 2661)
-    s.pull('R602', 2200, 2670, 'RTC_EVI', 'GND', ['pull-down'], 'r')
 
 
-def draw_logo_pads(s, pin):
+def draw_contacts(s, pin):
     c = s.c
     below = MOD[1] + MOD[3]
-    letters = [f'{p["name"].split("_")[0]} {p["net"]}' for p in c.parts['J201']['pins']]
-    j = s.block(['J201'], 2550, 2580, 390, 300, [(s.title('J201'), True), ('contact pads under the logo', False)], at=(2760, 2606))
-    s.lines(2745, 2800, [' \u00b7 '.join(letters[:3]) + ' \u00b7', ' \u00b7 '.join(letters[3:5]) + ' \u00b7', ' \u00b7 '.join(letters[5:])], anchor='middle')
-    # Programming: UART and BOOT as one bus from the module, split at the pads.
-    prog = ['UART_TX_M', 'BOOT', 'UART_RX_M']
+    # How the six contacts lie is the circuit file's own sentence about them; it is read here, not kept here.
+    part = c.parts['J201']
+    lie = re.search(r'top row ([^;.]+); bottom row ([^;.]+)[;.]', part['notes'])
+    assert lie, 'the circuit file no longer says how the contacts of J201 lie ("top row ...; bottom row ...")'
+    grid = [[word.strip() for word in row.split(',')] for row in lie.groups()]
+    assert sorted(word.rstrip('+') for row in grid for word in row) == sorted(q['name'] for q in part['pins']), \
+        f'the contacts of J201 as its notes lay them out ({grid}) are not its pins'
+    assert 'between two magnets' in part['description'] and 'Magnets' in part['footprint'], 'J201 is no longer described as lying between two magnets'
+    j = s.block(['J201'], 2550, 2580, 400, 300, [(s.title('J201'), True), ('six contacts between two magnets,', False), ('on the back of the board', False)], at=(2790, 2606))
+    s.lines(2790, 2716, ['as the back is read:', 'top row: ' + ' \u00b7 '.join(grid[0]), 'bottom row: ' + ' \u00b7 '.join(grid[1])], anchor='middle')
+    # Programming: UART and BOOT as one bus from the module, split at the contacts. Only RX has a resistor.
+    prog = ['UART_TX', 'BOOT', 'UART_RX_M']
     s.rip([(net, pin[net]) for net in prog], below + 40, 'ctl', axis='h')
     s.bus(prog, [(pin['UART_RX_M'][0], below + 40), (2330, below + 40), (2330, 2650)], 'ctl')
     s.bl(prog, [f'UART + BOOT, {len(prog)} lines: TX, BOOT, RX'], 1990, below + 67)
-    s.rip([('UART_TX_M', (2378, 2650)), ('BOOT', j.pin('l', 2710, 'BOOT')), ('UART_RX_M', (2378, 2770))], 2330, 'ctl')
-    s.two('R202', 2400, 2650, 'UART_TX_M', 'UART_TX', ['series'], 'b')
-    s.wire('UART_TX', [(2422, 2650), j.pin('l', 2650, 'UART_TX')], a1=True)
+    p_tx = j.pin('l', 2650, 'UART_TX')
+    s.rip([('UART_TX', p_tx), ('BOOT', j.pin('l', 2710, 'BOOT')), ('UART_RX_M', (2378, 2770))], 2330, 'ctl')
+    s.arrow(p_tx, (2378, 2650), INK, 13)
     s.nl('UART_TX', 2434, 2641)
     s.two('R203', 2400, 2770, 'UART_RX_M', 'UART_RX', ['series'], 'b')
     s.wire('UART_RX', [(2422, 2770), j.pin('l', 2770, 'UART_RX')])
     s.nl('UART_RX', 2434, 2761)
     s.arrow((2336, 2770), (2378, 2770), INK, 13)
     s.arrow((2336, 2710), (2378, 2710), INK, 13)
-    s.nl('BOOT', 2484, 2701)
+    s.nl('BOOT', 2434, 2701)
     s.bus_pull(['R204'], 2150, below + 40, ['BOOT'], '3V3', ['pull-up on BOOT'], 'r', 'ctl', lead=6)
-    # 3.3 V in from the fixture, the charging pad, the spare pad.
+    # 3.3 V in from the adapter; the charging contact, through its fuse to the raw cell.
     s.wire('3V3', [(X_3V3, Y_3V3), (2640, Y_3V3), j.pin('b', 2640, '3V3')])
     s.nl('3V3', 130, Y_3V3 - 9)
-    p_bat = j.pin('b', 2790, 'LOGO_BAT')
-    s.wire('LOGO_BAT', [p_bat, (2790, 2932)])
-    s.nl('LOGO_BAT', 2802, 2914)
-    s.two('LK201', 2790, 2954, 'LOGO_BAT', 'VCELL', ['charging link'], 'r', vertical=True)
+    p_bat = j.pin('b', 2790, 'CONTACT_BAT')
+    s.wire('CONTACT_BAT', [p_bat, (2790, 2932)])
+    s.nl('CONTACT_BAT', 2802, 2914)
+    s.two('F201', 2790, 2954, 'CONTACT_BAT', 'VCELL', ['charging fuse'], 'r', vertical=True)
     s.wire('VCELL', [(X_VCELL, Y_VCELL), (2790, Y_VCELL), (2790, 2976)])
     s.nl('VCELL', 130, Y_VCELL - 9)
-    s.two('LK202', X_SPARE, 1040, 'EN', 'LOGO_SPARE', ['reset to the', 'spare pad'], 'l', vertical=True)
-    s.wire('EN', [(X_SPARE, 980), (X_SPARE, 1018)])
-    s.wire('LOGO_SPARE', [(X_SPARE, 1062), (X_SPARE, 2710), j.pin('r', 2710, 'LOGO_SPARE')])
-    s.nl('LOGO_SPARE', X_SPARE - 12, 2300, 'end')
     # The three rails on the left edge carry no name on the way down: say which is which.
     for y in (1105, 2090):
         s.text(X_3V3 + 14, y, 'left to right: VLATCH, VCELL, 3V3', italic=True)
@@ -1116,6 +1078,9 @@ def draw_legend(s):
         s.stroke([(x, y + i * 40), (x + 70, y + i * 40)], INK if fitted else GREY, WIRE_W, 'wire')
         s.body(kind, x + 35, y + i * 40, False, fitted)
         s.text(x + 84, y + i * 40 + 6, words)
+    s.stroke([(x + 250, y + 120), (x + 320, y + 120)], INK, WIRE_W, 'wire')
+    s.body('F', x + 285, y + 120, False)
+    s.text(x + 334, y + 126, 'fuse')
     x = x0 + 1840
     s.ground(x + 20, y - 6)
     s.text(x + 50, y + 6, 'ground')
@@ -1323,7 +1288,7 @@ def draw(circuit):
     draw_card(s, pin)
     draw_controls(s, pin)
     draw_sensors(s, pin)
-    draw_logo_pads(s, pin)
+    draw_contacts(s, pin)
     draw_legend(s)
     crossings = join_dots(s)
     check(s)

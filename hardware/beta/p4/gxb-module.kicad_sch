@@ -2378,9 +2378,9 @@
 		)
 		(uuid "c9ae43e3-cc17-599d-882c-74e285b4bdfe")
 	)
-	(text "  with no part on the module (schematic p.1). The documents leave pad 10 unconnected, so it has no test pad; its land reaches 0.75 mm beyond the"
+	(text "- The 1.5 k value on RADIO_EN, the fitted BOOT pull-up and the UART series values are paper values; the document lists the pull-down value as a"
 		(exclude_from_sim no)
-		(at 242.57 112.72 0)
+		(at 16.51 186.38 0)
 		(effects
 			(font
 				(size 1 1)
@@ -2391,7 +2391,7 @@
 	)
 	(text "Open (module.json)"
 		(exclude_from_sim no)
-		(at 242.57 85.72 0)
+		(at 16.51 159.38 0)
 		(effects
 			(font
 				(size 1 1)
@@ -2400,9 +2400,9 @@
 		)
 		(uuid "025f4fc9-9488-5b79-8088-1bf9fe150d66")
 	)
-	(text "- Programming pads: the 2 x 3 arrangement on a 2.54 mm grid and the 1.5 x 1.0 mm oval pads were chosen here because five 1.5 mm pads in a row"
+	(text "- Matte black mask: a 0.2 mm web between module pads may be under the fabricator's minimum for black. If so, set the footprint's mask margin to 0"
 		(exclude_from_sim no)
-		(at 242.57 91.12 0)
+		(at 16.51 164.78 0)
 		(effects
 			(font
 				(size 1 1)
@@ -2411,9 +2411,9 @@
 		)
 		(uuid "026796df-1085-5d27-b4c6-035229c13354")
 	)
-	(text "- The pad 87 test pad asked for in the latch's list and in the general list is the one here (TP201). The pad 66 test pad belongs to the camera block."
+	(text "- RC0402FR-071K5L (R201) was formed from Yageo's numbering and not looked up. Stock was not checked for any part."
 		(exclude_from_sim no)
-		(at 242.57 54.94 0)
+		(at 158.75 128.6 0)
 		(effects
 			(font
 				(size 1 1)
@@ -2421,17 +2421,6 @@
 			(justify left)
 		)
 		(uuid "0452d373-ecc5-5437-a2dd-19abfe3e2bd2")
-	)
-	(text "  be current-limited, because its pins cross the magnets' faces as it slides on."
-		(exclude_from_sim no)
-		(at 242.57 78.34 0)
-		(effects
-			(font
-				(size 1 1)
-			)
-			(justify left)
-		)
-		(uuid "0938a219-860b-55e6-8fcc-ca8d0a31069b")
 	)
 	(text "J201  CONTACTS: programming and charging contacts on the back: six gold"
 		(exclude_from_sim no)
@@ -2457,7 +2446,7 @@
 	)
 	(text "  assembly order asks for; the module is then soldered with an iron."
 		(exclude_from_sim no)
-		(at 242.57 35.14 0)
+		(at 158.75 108.8 0)
 		(effects
 			(font
 				(size 1 1)
@@ -2488,9 +2477,9 @@
 		)
 		(uuid "1d96aee7-60df-5a8f-b0ed-e064e52a878a")
 	)
-	(text "  parts list and position file."
+	(text "- CSI pads are typed input; RF_OUT output; VO4 power_out (its only source); every wired GPIO bidirectional; pads 4, 5 and 9 bidirectional on local nets"
 		(exclude_from_sim no)
-		(at 242.57 49.54 0)
+		(at 158.75 123.2 0)
 		(effects
 			(font
 				(size 1 1)
@@ -2499,9 +2488,9 @@
 		)
 		(uuid "1e5b521a-75af-59ca-9dbb-1b287a8a50a6")
 	)
-	(text "- Ground pads 1, 3, 15, 33, 40, 47, 52 and 83 need thermal relief in the pours, or an iron will not solder them."
+	(text "- Reflashing the radio chip through TP203 to TP205 also needs its GPIO8 high: download mode is GPIO9 low with GPIO8 high, GPIO8 floats by default,"
 		(exclude_from_sim no)
-		(at 242.57 105.52 0)
+		(at 16.51 179.18 0)
 		(effects
 			(font
 				(size 1 1)
@@ -2510,20 +2499,9 @@
 		)
 		(uuid "200ffbd1-a08d-5910-856d-12fc49b23a76")
 	)
-	(text "- The left-hand magnet is about 5 mm from the shorted end of the printed antenna. The cell is nearer still, so the effect is probably small; it is"
-		(exclude_from_sim no)
-		(at 242.57 125.32 0)
-		(effects
-			(font
-				(size 1 1)
-			)
-			(justify left)
-		)
-		(uuid "261938f2-bc4c-575c-866a-389640093d43")
-	)
 	(text "- Paste openings on the module pads are kept as Waveshare draws them. With a stencil they leave the pads thinly tinned after the hot plate, which the"
 		(exclude_from_sim no)
-		(at 242.57 33.34 0)
+		(at 158.75 107 0)
 		(effects
 			(font
 				(size 1 1)
@@ -2532,9 +2510,9 @@
 		)
 		(uuid "2932a12d-0896-5981-be58-aec4d5bb111a")
 	)
-	(text "  and both low is an invalid combination (Espressif ESP32-C6 datasheet v1.6 p.34, fetched November 30, not stored). GPIO8 is module pad 10 (C6_IO8),"
+	(text "  module beside pad 9 and can be held to 3.3 V with a probe or a tack wire. Found by the verifier."
 		(exclude_from_sim no)
-		(at 242.57 110.92 0)
+		(at 16.51 184.58 0)
 		(effects
 			(font
 				(size 1 1)
@@ -2543,9 +2521,9 @@
 		)
 		(uuid "2a032d83-0bee-5e01-9aaa-e76f1c6a1bba")
 	)
-	(text "  (web 0.3 mm) or accept one opening per side."
+	(text "  footprint). A part placed there covers it; the chamfered corner bracket still marks pad 1."
 		(exclude_from_sim no)
-		(at 242.57 96.52 0)
+		(at 16.51 170.18 0)
 		(effects
 			(font
 				(size 1 1)
@@ -2576,9 +2554,9 @@
 		)
 		(uuid "340161f1-41e8-586f-bf13-cf08e55beafa")
 	)
-	(text "- December 2 (owner): the contacts are a row behind the cell with two magnets (candidate B, 'baseplate row'), not pads under the logo. The spare"
+	(text "  beside the charging contact."
 		(exclude_from_sim no)
-		(at 242.57 74.74 0)
+		(at 158.75 148.4 0)
 		(effects
 			(font
 				(size 1 1)
@@ -2587,9 +2565,9 @@
 		)
 		(uuid "36ddd30e-8b0e-5c04-b7e3-603f71adce38")
 	)
-	(text "  bench choice."
+	(text "- Magnets: 3 x 1 mm discs hold less than the 4 mm ones first calculated (about 2 N a pair by area, estimated); with six spring pins the margin is thin."
 		(exclude_from_sim no)
-		(at 242.57 118.12 0)
+		(at 16.51 191.78 0)
 		(effects
 			(font
 				(size 1 1)
@@ -2598,9 +2576,9 @@
 		)
 		(uuid "37a5bc2a-0b1d-55d0-9f69-59434b995d0b")
 	)
-	(text "- The charging contact is fused (F201), not a direct link as first asked; say if the direct link is wanted."
+	(text "  Use light spring pins, and try one adapter on a bare board before fitting cells."
 		(exclude_from_sim no)
-		(at 242.57 119.92 0)
+		(at 16.51 193.58 0)
 		(effects
 			(font
 				(size 1 1)
@@ -2609,9 +2587,9 @@
 		)
 		(uuid "37a6322e-eee1-5814-a9c2-fe418099862b")
 	)
-	(text "- The 1.5 k value on RADIO_EN, the fitted BOOT pull-up and the UART series values are paper values; the document lists the pull-down value as a"
+	(text "- The charging contact is fused (F201), not a direct link as first asked; say if the direct link is wanted."
 		(exclude_from_sim no)
-		(at 242.57 116.32 0)
+		(at 16.51 189.98 0)
 		(effects
 			(font
 				(size 1 1)
@@ -2620,9 +2598,9 @@
 		)
 		(uuid "3b818a71-4b33-585c-932c-fbc67f595612")
 	)
-	(text "  do not fit 9 mm. The owner makes the fixture and may want another arrangement."
+	(text "  (web 0.3 mm) or accept one opening per side."
 		(exclude_from_sim no)
-		(at 242.57 92.92 0)
+		(at 16.51 166.58 0)
 		(effects
 			(font
 				(size 1 1)
@@ -2631,9 +2609,9 @@
 		)
 		(uuid "439b9f1f-b0a1-5d74-9294-cc80037d764b")
 	)
-	(text "  module beside pad 9 and can be held to 3.3 V with a probe or a tack wire. Found by the verifier."
+	(text "  bench choice."
 		(exclude_from_sim no)
-		(at 242.57 114.52 0)
+		(at 16.51 188.18 0)
 		(effects
 			(font
 				(size 1 1)
@@ -2653,9 +2631,9 @@
 		)
 		(uuid "45bed8c7-dcdb-5f23-bf15-a43278fb23f2")
 	)
-	(text "- No keep-out is drawn under the module. The board script is expected to keep parts out by the courtyard and to allow only mask-covered tracks and"
+	(text "  tented vias there."
 		(exclude_from_sim no)
-		(at 242.57 58.54 0)
+		(at 158.75 132.2 0)
 		(effects
 			(font
 				(size 1 1)
@@ -2664,9 +2642,9 @@
 		)
 		(uuid "486f4927-67c1-5f5e-9a13-f677ceea0b11")
 	)
-	(text "  reaches any pin through its pin matrix, so the bus need not be bit-banged."
+	(text "- UART: TX runs straight from module pad 64 to its contact, and the adapter carries its 1 k; RX has 1 k on the board (R203), because its contact is"
 		(exclude_from_sim no)
-		(at 242.57 72.94 0)
+		(at 158.75 146.6 0)
 		(effects
 			(font
 				(size 1 1)
@@ -2677,7 +2655,7 @@
 	)
 	(text "  pitch, 3.3 mm overall). It was read as text; it was not opened in a CAD program."
 		(exclude_from_sim no)
-		(at 242.57 31.54 0)
+		(at 158.75 105.2 0)
 		(effects
 			(font
 				(size 1 1)
@@ -2697,20 +2675,9 @@
 		)
 		(uuid "4aae58eb-cf4d-57a8-932a-9c3dbdd91d5a")
 	)
-	(text "  contact and its link to reset are gone: a camera hung with HOLD on cannot be put in download mode from the back. The adapter's 3.3 V supply must"
-		(exclude_from_sim no)
-		(at 242.57 76.54 0)
-		(effects
-			(font
-				(size 1 1)
-			)
-			(justify left)
-		)
-		(uuid "4b096599-a8a6-54cf-99fe-4a2e0cb9604e")
-	)
 	(text "- Module pads are Waveshare's, unchanged: 1.5 x 0.7 mm centred on the module edge, 0.75 mm beyond it. That is taken as enough for an iron."
 		(exclude_from_sim no)
-		(at 242.57 27.94 0)
+		(at 158.75 101.6 0)
 		(effects
 			(font
 				(size 1 1)
@@ -2719,9 +2686,9 @@
 		)
 		(uuid "51db45ca-ba0b-5d04-b789-82cda0e56e9b")
 	)
-	(text "  Use light spring pins, and try one adapter on a bare board before fitting cells."
+	(text "  untested."
 		(exclude_from_sim no)
-		(at 242.57 123.52 0)
+		(at 16.51 197.18 0)
 		(effects
 			(font
 				(size 1 1)
@@ -2730,9 +2697,9 @@
 		)
 		(uuid "52637dcc-8cad-5dbb-85e2-bd58269d5402")
 	)
-	(text "- The pad-1 dot on the legend is where Waveshare draws it, 0.2 to 0.8 mm outside the footprint's courtyard beside pad 1 (at x -13.97, y -10.5 in the"
+	(text "- UART_RX (GPIO38) has no pull-up on the board and floats when no fixture is attached. The documents ask for none; firmware can turn on the pin's"
 		(exclude_from_sim no)
-		(at 242.57 98.32 0)
+		(at 16.51 171.98 0)
 		(effects
 			(font
 				(size 1 1)
@@ -2741,9 +2708,9 @@
 		)
 		(uuid "5598e9c3-1610-5774-ab80-8970f4914ce7")
 	)
-	(text "- December 2 (owner: the sensor bus may use any pins): the sensor bus moved from pads 59 and 60 (GPIO32, GPIO33), which lie under the ASA dial on"
+	(text "- December 2 (owner): the contacts are a row behind the cell with two magnets (candidate B, 'baseplate row'), not pads under the logo. The spare"
 		(exclude_from_sim no)
-		(at 242.57 67.54 0)
+		(at 158.75 141.2 0)
 		(effects
 			(font
 				(size 1 1)
@@ -2754,7 +2721,7 @@
 	)
 	(text "  corner with the dot is taken as the pad-1 corner because it is the corner the assembly drawing marks."
 		(exclude_from_sim no)
-		(at 242.57 22.54 0)
+		(at 158.75 96.2 0)
 		(effects
 			(font
 				(size 1 1)
@@ -2765,7 +2732,7 @@
 	)
 	(text "- C201 and C202 are the buck-boost's two 22 uF output capacitors, placed at the module as the document says. If the regulator ends up far from"
 		(exclude_from_sim no)
-		(at 242.57 38.74 0)
+		(at 158.75 112.4 0)
 		(effects
 			(font
 				(size 1 1)
@@ -2774,9 +2741,9 @@
 		)
 		(uuid "616f46b9-488c-564f-99bf-da1de37822a8")
 	)
-	(text "  (MODULE_C6_U0RXD, MODULE_C6_U0TXD, MODULE_C6_IO9)."
+	(text "- The pad 87 test pad asked for in the latch's list and in the general list is the one here (TP201). The pad 66 test pad belongs to the camera block."
 		(exclude_from_sim no)
-		(at 242.57 53.14 0)
+		(at 158.75 126.8 0)
 		(effects
 			(font
 				(size 1 1)
@@ -2798,7 +2765,7 @@
 	)
 	(text "Assumptions (module.json)"
 		(exclude_from_sim no)
-		(at 242.57 17.14 0)
+		(at 158.75 90.8 0)
 		(effects
 			(font
 				(size 1 1)
@@ -2807,9 +2774,9 @@
 		)
 		(uuid "680e118a-c12b-58c7-9811-9e64c7ee2f18")
 	)
-	(text "- RC0402FR-071K5L (R201) was formed from Yageo's numbering and not looked up. Stock was not checked for any part."
+	(text "- No keep-out is drawn under the module. The board script is expected to keep parts out by the courtyard and to allow only mask-covered tracks and"
 		(exclude_from_sim no)
-		(at 242.57 56.74 0)
+		(at 158.75 130.4 0)
 		(effects
 			(font
 				(size 1 1)
@@ -2818,9 +2785,9 @@
 		)
 		(uuid "6e60e01c-b8ad-5f59-866f-df098434c604")
 	)
-	(text "- Matte black mask: a 0.2 mm web between module pads may be under the fabricator's minimum for black. If so, set the footprint's mask margin to 0"
+	(text "- The pad-1 dot on the legend is where Waveshare draws it, 0.2 to 0.8 mm outside the footprint's courtyard beside pad 1 (at x -13.97, y -10.5 in the"
 		(exclude_from_sim no)
-		(at 242.57 94.72 0)
+		(at 16.51 168.38 0)
 		(effects
 			(font
 				(size 1 1)
@@ -2831,7 +2798,7 @@
 	)
 	(text "- Mask opening on the module pads is 0.05 mm a side, as Waveshare draws it, leaving a 0.2 mm mask web between pads."
 		(exclude_from_sim no)
-		(at 242.57 36.94 0)
+		(at 158.75 110.6 0)
 		(effects
 			(font
 				(size 1 1)
@@ -2840,9 +2807,9 @@
 		)
 		(uuid "7f012018-09e5-5d64-88a9-83b03ed881f6")
 	)
-	(text "- Removed on December 2 (owner): the 1 k series resistors on UART TX and RX. They move to the programming adapter, which must carry 1 k in series"
+	(text "  the far side of the module, to pads 17 and 18 (GPIO2, GPIO3) on the edge nearest the RTC and the orientation sensor; INT1 moved from pad 54"
 		(exclude_from_sim no)
-		(at 242.57 62.14 0)
+		(at 158.75 135.8 0)
 		(effects
 			(font
 				(size 1 1)
@@ -2851,9 +2818,9 @@
 		)
 		(uuid "8152936d-b999-5cee-8eda-7203779d6001")
 	)
-	(text "  tented vias there."
+	(text "- December 2 (owner: the sensor bus may use any pins): the sensor bus moved from pads 59 and 60 (GPIO32, GPIO33), which lie under the ASA dial on"
 		(exclude_from_sim no)
-		(at 242.57 60.34 0)
+		(at 158.75 134 0)
 		(effects
 			(font
 				(size 1 1)
@@ -2862,9 +2829,9 @@
 		)
 		(uuid "8de95424-83e1-5dde-9b1a-9fbc2c2f2896")
 	)
-	(text "  own pull-up."
+	(text "- Whether the stencil should have openings for the module pads at all is the owner's choice."
 		(exclude_from_sim no)
-		(at 242.57 103.72 0)
+		(at 16.51 177.38 0)
 		(effects
 			(font
 				(size 1 1)
@@ -2884,9 +2851,9 @@
 		)
 		(uuid "8e6156c9-f899-5c44-81d5-ff45ccad9eeb")
 	)
-	(text "- R202 and R203 sit at the module pads, not at the programming pads."
+	(text "- The fixture's 3.3 V pad (J201 pad 2) is typed passive, so 3V3 keeps exactly one power_out pin, in the power block."
 		(exclude_from_sim no)
-		(at 242.57 44.14 0)
+		(at 158.75 117.8 0)
 		(effects
 			(font
 				(size 1 1)
@@ -2895,9 +2862,9 @@
 		)
 		(uuid "92801d0a-2631-5ba2-8001-acbc856a6650")
 	)
-	(text "  on both lines. On the board the two contact pads now connect straight to the module's pins: firmware should leave TX as an input when no adapter is"
+	(text "  (GPIO27) to pad 21 (GPIO6). GPIO2 to GPIO5 are the pad-JTAG pins, which the chip ignores with the eFuses as shipped. The chip's I2C controller"
 		(exclude_from_sim no)
-		(at 242.57 63.94 0)
+		(at 158.75 137.6 0)
 		(effects
 			(font
 				(size 1 1)
@@ -2930,7 +2897,7 @@
 	)
 	(text "- The 3D model agrees with the drawing (25.00 x 25.00 x 0.80 mm board, half-holes 0.51 mm across, 2.0 to 23.0 mm from the corners at 1.0 mm"
 		(exclude_from_sim no)
-		(at 242.57 29.74 0)
+		(at 158.75 103.4 0)
 		(effects
 			(font
 				(size 1 1)
@@ -2961,9 +2928,9 @@
 		)
 		(uuid "a827eb56-2dbb-5c87-9e57-ba660a5ca15e")
 	)
-	(text "- CSI pads are typed input; RF_OUT output; VO4 power_out (its only source); every wired GPIO bidirectional; pads 4, 5 and 9 bidirectional on local nets"
+	(text "  (MODULE_C6_U0RXD, MODULE_C6_U0TXD, MODULE_C6_IO9)."
 		(exclude_from_sim no)
-		(at 242.57 51.34 0)
+		(at 158.75 125 0)
 		(effects
 			(font
 				(size 1 1)
@@ -2972,9 +2939,9 @@
 		)
 		(uuid "aa45c926-f71e-5578-81b0-3eb01a3149ec")
 	)
-	(text "  the far side of the module, to pads 17 and 18 (GPIO2, GPIO3) on the edge nearest the RTC and the orientation sensor; INT1 moved from pad 54"
+	(text "  contact and its link to reset are gone: a camera hung with HOLD on cannot be put in download mode from the back. The adapter's 3.3 V supply must"
 		(exclude_from_sim no)
-		(at 242.57 69.34 0)
+		(at 158.75 143 0)
 		(effects
 			(font
 				(size 1 1)
@@ -2985,7 +2952,7 @@
 	)
 	(text "  and no mirror."
 		(exclude_from_sim no)
-		(at 242.57 26.14 0)
+		(at 158.75 99.8 0)
 		(effects
 			(font
 				(size 1 1)
@@ -2994,9 +2961,9 @@
 		)
 		(uuid "af414a5a-6bb8-5269-b3bd-c485b8b44962")
 	)
-	(text "- Reflashing the radio chip through TP203 to TP205 also needs its GPIO8 high: download mode is GPIO9 low with GPIO8 high, GPIO8 floats by default,"
+	(text "  with no part on the module (schematic p.1). The documents leave pad 10 unconnected, so it has no test pad; its land reaches 0.75 mm beyond the"
 		(exclude_from_sim no)
-		(at 242.57 109.12 0)
+		(at 16.51 182.78 0)
 		(effects
 			(font
 				(size 1 1)
@@ -3007,7 +2974,7 @@
 	)
 	(text "- Nothing was checked against a module in hand. The module's bottom face is undocumented: whether mask-covered tracks may run under it on the"
 		(exclude_from_sim no)
-		(at 242.57 87.52 0)
+		(at 16.51 161.18 0)
 		(effects
 			(font
 				(size 1 1)
@@ -3016,9 +2983,9 @@
 		)
 		(uuid "b37acd23-a818-5f79-bcb0-d00c38a44f52")
 	)
-	(text "- Test pads and the programming pads have no part. They are marked \"fit\": false with an empty part number, and their footprints are excluded from the"
+	(text "  parts list and position file."
 		(exclude_from_sim no)
-		(at 242.57 47.74 0)
+		(at 158.75 121.4 0)
 		(effects
 			(font
 				(size 1 1)
@@ -3027,9 +2994,9 @@
 		)
 		(uuid "b40a0020-846f-5dac-b840-06071576d779")
 	)
-	(text "- The fixture's 3.3 V pad (J201 pad 2) is typed passive, so 3V3 keeps exactly one power_out pin, in the power block."
+	(text "- Test pads and the programming pads have no part. They are marked \"fit\": false with an empty part number, and their footprints are excluded from the"
 		(exclude_from_sim no)
-		(at 242.57 45.94 0)
+		(at 158.75 119.6 0)
 		(effects
 			(font
 				(size 1 1)
@@ -3040,7 +3007,7 @@
 	)
 	(text "- Pad 1 and the numbering direction come from Waveshare's schematic PDF: the symbol on p.1 and the pad labels hidden in the assembly drawing on"
 		(exclude_from_sim no)
-		(at 242.57 18.94 0)
+		(at 158.75 92.6 0)
 		(effects
 			(font
 				(size 1 1)
@@ -3051,7 +3018,7 @@
 	)
 	(text "  p.2. All 88 labels fall on the footprint's pads of the same number, within 0.13 mm. The land pattern drawing has no pad numbers; its chamfered"
 		(exclude_from_sim no)
-		(at 242.57 20.74 0)
+		(at 158.75 94.4 0)
 		(effects
 			(font
 				(size 1 1)
@@ -3060,9 +3027,9 @@
 		)
 		(uuid "c9e13d27-c7bf-57b4-bde0-5de1a98d4bb8")
 	)
-	(text "  expected, and turn on RX's own pull-up, since the pads are on the face the user holds."
+	(text "  reaches any pin through its pin matrix, so the bus need not be bit-banged."
 		(exclude_from_sim no)
-		(at 242.57 65.74 0)
+		(at 158.75 139.4 0)
 		(effects
 			(font
 				(size 1 1)
@@ -3073,7 +3040,7 @@
 	)
 	(text "- The land pattern drawing is a top view (its layers are TopLayer, TopPaste, TopSolder, TopOverlay), so the footprint is the drawing with y pointing down"
 		(exclude_from_sim no)
-		(at 242.57 24.34 0)
+		(at 158.75 98 0)
 		(effects
 			(font
 				(size 1 1)
@@ -3084,7 +3051,7 @@
 	)
 	(text "  front layer is not known."
 		(exclude_from_sim no)
-		(at 242.57 89.32 0)
+		(at 16.51 162.98 0)
 		(effects
 			(font
 				(size 1 1)
@@ -3093,9 +3060,9 @@
 		)
 		(uuid "e9cfe9eb-aa21-5b75-956d-113c05b3ad9f")
 	)
-	(text "- Whether the stencil should have openings for the module pads at all is the owner's choice."
+	(text "  and both low is an invalid combination (Espressif ESP32-C6 datasheet v1.6 p.34, fetched November 30, not stored). GPIO8 is module pad 10 (C6_IO8),"
 		(exclude_from_sim no)
-		(at 242.57 107.32 0)
+		(at 16.51 180.98 0)
 		(effects
 			(font
 				(size 1 1)
@@ -3106,7 +3073,7 @@
 	)
 	(text "- R204, the BOOT pull-up, is fitted: the document gives its value and does not list it among the unfitted footprints."
 		(exclude_from_sim no)
-		(at 242.57 42.34 0)
+		(at 158.75 116 0)
 		(effects
 			(font
 				(size 1 1)
@@ -3115,20 +3082,9 @@
 		)
 		(uuid "f2346abd-6f08-56a3-a7b0-07cb3d4e0176")
 	)
-	(text "  untested."
+	(text "  be current-limited, because its pins cross the magnets' faces as it slides on."
 		(exclude_from_sim no)
-		(at 242.57 127.12 0)
-		(effects
-			(font
-				(size 1 1)
-			)
-			(justify left)
-		)
-		(uuid "f3276704-f5b5-54e6-a8dd-bc4af807f871")
-	)
-	(text "  (GPIO27) to pad 21 (GPIO6). GPIO2 to GPIO5 are the pad-JTAG pins, which the chip ignores with the eFuses as shipped. The chip's I2C controller"
-		(exclude_from_sim no)
-		(at 242.57 71.14 0)
+		(at 158.75 144.8 0)
 		(effects
 			(font
 				(size 1 1)
@@ -3137,9 +3093,9 @@
 		)
 		(uuid "f3ce2c7d-33cd-5238-9108-0d6ebf3d3951")
 	)
-	(text "  footprint). A part placed there covers it; the chamfered corner bracket still marks pad 1."
+	(text "  own pull-up."
 		(exclude_from_sim no)
-		(at 242.57 100.12 0)
+		(at 16.51 173.78 0)
 		(effects
 			(font
 				(size 1 1)
@@ -3148,9 +3104,9 @@
 		)
 		(uuid "f4aef3ab-cd20-51c3-b01c-b9de3094f27e")
 	)
-	(text "- Magnets: 3 x 1 mm discs hold less than the 4 mm ones first calculated (about 2 N a pair by area, estimated); with six spring pins the margin is thin."
+	(text "- The left-hand magnet is about 5 mm from the shorted end of the printed antenna. The cell is nearer still, so the effect is probably small; it is"
 		(exclude_from_sim no)
-		(at 242.57 121.72 0)
+		(at 16.51 195.38 0)
 		(effects
 			(font
 				(size 1 1)
@@ -3181,9 +3137,9 @@
 		)
 		(uuid "fbe14205-7583-57a9-9972-041991895601")
 	)
-	(text "- UART_RX (GPIO38) has no pull-up on the board and floats when no fixture is attached. The documents ask for none; firmware can turn on the pin's"
+	(text "- Ground pads 1, 3, 15, 33, 40, 47, 52 and 83 need thermal relief in the pours, or an iron will not solder them."
 		(exclude_from_sim no)
-		(at 242.57 101.92 0)
+		(at 16.51 175.58 0)
 		(effects
 			(font
 				(size 1 1)
@@ -3205,7 +3161,7 @@
 	)
 	(text "  pads 85 and 86, the power block needs output capacitance of its own."
 		(exclude_from_sim no)
-		(at 242.57 40.54 0)
+		(at 158.75 114.2 0)
 		(effects
 			(font
 				(size 1 1)

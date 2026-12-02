@@ -32,8 +32,8 @@ Each block owns a range of reference numbers, so files written separately cannot
 
 | Block file | Contents | References |
 |---|---|---|
-| `power.json` | cell pads, charge pads, latch (with the shutter switch), 3.3 V buck-boost, reset supervisor, cell sense | 100 to 199 |
-| `module.json` | the ESP32-P4 module, its decoupling, enable network, radio hold-off, programming pads, spare-pin pads | 200 to 299 |
+| `power.json` | cell pads, charge pads, latch (with the shutter switch), 3.3 V buck-boost, enable RC and bleed, cell sense | 100 to 199 |
+| `module.json` | the ESP32-P4 module, its decoupling, radio hold-off, the contact row on the back with its fuse, spare-pin pads | 200 to 299 |
 | `camera.json` | camera connector, the three sensor regulators, 12 MHz oscillator, camera bus parts | 300 to 399 |
 | `sd.json` | card socket, pull-ups, protection footprints | 400 to 499 |
 | `controls.json` | two dials, RGB LED and its three resistors | 500 to 599 |
@@ -115,14 +115,14 @@ Module pads (the module block wires the pad; the block that uses the signal wire
 | 82 | `RADIO_EN` | module |
 | 64, 65 | `UART_TX`, `UART_RX_M` | module (TX straight to its contact; RX through 1 k to its contact `UART_RX`) |
 | 62 | `BOOT` | module |
-| 87 | `EN` | module pad; the supervisor and its pull-up are in power |
+| 87 | `EN` | module pad; its 10 k pull-up and 100 nF are in power |
 | 2 | `RF_OUT` | antenna |
 | 84, 85, 86 | `3V3` | module |
 | 1, 3, 15, 33, 40, 47, 52, 83 | `GND` | module |
 
 The pad numbers above come from the pin table in the hardware document, which was read from Waveshare's schematic image; the module block checks them again.
 
-Other shared nets: `REG_PG` (the regulator's power-good, in power), `SHUTTER` nets stay inside power.
+Other shared nets: `CONTACT_BAT` (the charging contact, behind its fuse, in module). `SHUTTER` nets stay inside power.
 
 ## Board coordinates
 
@@ -132,7 +132,7 @@ Other shared nets: `REG_PG` (the regulator's power-good, in power), `SHUTTER` ne
 - In the KiCad file the board's top-left corner is at (60.0, 50.0) mm on the page. `placement.json` and all reports use board coordinates, not page coordinates.
 - Rotation is in degrees, counter-clockwise positive as seen from the front, as KiCad shows it.
 
-`placement.json`: `{"U101": {"x": 12.3, "y": 4.5, "rot": 90, "locked": false}, ...}`. `locked` marks parts whose position is fixed by the mechanical design; the board script sets those from the mechanical scripts each time it runs. `"side": "back"` puts a footprint on the back, flipped left to right; only the logo with its contact pads (J201) is there.
+`placement.json`: `{"U101": {"x": 12.3, "y": 4.5, "rot": 90, "locked": false}, ...}`. `locked` marks parts whose position is fixed by the mechanical design; the board script sets those from the mechanical scripts each time it runs. `"side": "back"` puts a footprint on the back, flipped left to right; the contact row (J201) and the logo (G1, not a circuit part) are there.
 
 ## Layers
 

@@ -955,7 +955,7 @@
   {
    "name": "EN",
    "class": "signal",
-   "description": "module enable, pad 87 (CHIP_PU); the supervisor and its pull-up are in the power block"
+   "description": "module enable, pad 87 (CHIP_PU); its 10 k and 100 nF are in the power block"
   },
   {
    "name": "RADIO_EN",
@@ -1172,20 +1172,18 @@
   "Mask opening on the module pads is 0.05 mm a side, as Waveshare draws it, leaving a 0.2 mm mask web between pads.",
   "C201 and C202 are the buck-boost's two 22 uF output capacitors, placed at the module as the document says. If the regulator ends up far from pads 85 and 86, the power block needs output capacitance of its own.",
   "R204, the BOOT pull-up, is fitted: the document gives its value and does not list it among the unfitted footprints.",
-  "R202 and R203 sit at the module pads, not at the programming pads.",
   "The fixture's 3.3 V pad (J201 pad 2) is typed passive, so 3V3 keeps exactly one power_out pin, in the power block.",
   "Test pads and the programming pads have no part. They are marked \"fit\": false with an empty part number, and their footprints are excluded from the parts list and position file.",
   "CSI pads are typed input; RF_OUT output; VO4 power_out (its only source); every wired GPIO bidirectional; pads 4, 5 and 9 bidirectional on local nets (MODULE_C6_U0RXD, MODULE_C6_U0TXD, MODULE_C6_IO9).",
   "The pad 87 test pad asked for in the latch's list and in the general list is the one here (TP201). The pad 66 test pad belongs to the camera block.",
   "RC0402FR-071K5L (R201) was formed from Yageo's numbering and not looked up. Stock was not checked for any part.",
   "No keep-out is drawn under the module. The board script is expected to keep parts out by the courtyard and to allow only mask-covered tracks and tented vias there.",
-  "Removed on December 2 (owner): the 1 k series resistors on UART TX and RX. They move to the programming adapter, which must carry 1 k in series on both lines. On the board the two contact pads now connect straight to the module's pins: firmware should leave TX as an input when no adapter is expected, and turn on RX's own pull-up, since the pads are on the face the user holds.",
   "December 2 (owner: the sensor bus may use any pins): the sensor bus moved from pads 59 and 60 (GPIO32, GPIO33), which lie under the ASA dial on the far side of the module, to pads 17 and 18 (GPIO2, GPIO3) on the edge nearest the RTC and the orientation sensor; INT1 moved from pad 54 (GPIO27) to pad 21 (GPIO6). GPIO2 to GPIO5 are the pad-JTAG pins, which the chip ignores with the eFuses as shipped. The chip's I2C controller reaches any pin through its pin matrix, so the bus need not be bit-banged.",
-  "December 2 (owner): the contacts are a row behind the cell with two magnets (candidate B, 'baseplate row'), not pads under the logo. The spare contact and its link to reset are gone: a camera hung with HOLD on cannot be put in download mode from the back. The adapter's 3.3 V supply must be current-limited, because its pins cross the magnets' faces as it slides on."
+  "December 2 (owner): the contacts are a row behind the cell with two magnets (candidate B, 'baseplate row'), not pads under the logo. The spare contact and its link to reset are gone: a camera hung with HOLD on cannot be put in download mode from the back. The adapter's 3.3 V supply must be current-limited, because its pins cross the magnets' faces as it slides on.",
+  "UART: TX runs straight from module pad 64 to its contact, and the adapter carries its 1 k; RX has 1 k on the board (R203), because its contact is beside the charging contact."
  ],
  "open": [
   "Nothing was checked against a module in hand. The module's bottom face is undocumented: whether mask-covered tracks may run under it on the front layer is not known.",
-  "Programming pads: the 2 x 3 arrangement on a 2.54 mm grid and the 1.5 x 1.0 mm oval pads were chosen here because five 1.5 mm pads in a row do not fit 9 mm. The owner makes the fixture and may want another arrangement.",
   "Matte black mask: a 0.2 mm web between module pads may be under the fabricator's minimum for black. If so, set the footprint's mask margin to 0 (web 0.3 mm) or accept one opening per side.",
   "The pad-1 dot on the legend is where Waveshare draws it, 0.2 to 0.8 mm outside the footprint's courtyard beside pad 1 (at x -13.97, y -10.5 in the footprint). A part placed there covers it; the chamfered corner bracket still marks pad 1.",
   "UART_RX (GPIO38) has no pull-up on the board and floats when no fixture is attached. The documents ask for none; firmware can turn on the pin's own pull-up.",

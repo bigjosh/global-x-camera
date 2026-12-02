@@ -478,42 +478,42 @@
   {
    "name": "3V3",
    "class": "power",
-   "description": "the 3.3 V rail: card switch input and the card-detect pull-up"
+   "description": "3.3 V: the card's supply, its capacitors and its pull-ups"
   },
   {
    "name": "SD_CD",
    "class": "signal",
-   "description": "module pad 22 (GPIO7): card detect, low with a card in; 100 k to 3V3 here"
+   "description": "card detect, straight to module pad 22 (GPIO7); the pin's own pull-up is turned on in firmware"
   },
   {
    "name": "SD_CLK",
    "class": "signal",
-   "description": "card clock from R409 to socket pad 5. The six SD_ lines: one layer over unbroken ground, CMD and data within 1.27 mm of this length, under about 50 mm"
+   "description": "card CLK: module pad 25 straight to the socket"
   },
   {
    "name": "SD_CMD",
    "class": "signal",
-   "description": "card command from R410 to socket pad 3"
+   "description": "card CMD: module pad 26 straight to the socket; 10 k to 3.3 V"
   },
   {
    "name": "SD_D0",
    "class": "signal",
-   "description": "card data 0 from R408 to socket pad 7"
+   "description": "card D0: module pad 24 straight to the socket; 10 k to 3.3 V"
   },
   {
    "name": "SD_D1",
    "class": "signal",
-   "description": "card data 1 from R407 to socket pad 8"
+   "description": "card D1: module pad 23 straight to the socket; 10 k to 3.3 V"
   },
   {
    "name": "SD_D2",
    "class": "signal",
-   "description": "card data 2 from R412 to socket pad 1"
+   "description": "card D2: module pad 28 straight to the socket; 10 k to 3.3 V"
   },
   {
    "name": "SD_D3",
    "class": "signal",
-   "description": "card data 3 from R411 to socket pad 2"
+   "description": "card D3: module pad 27 straight to the socket; 10 k to 3.3 V"
   }
  ],
  "assumptions": [
