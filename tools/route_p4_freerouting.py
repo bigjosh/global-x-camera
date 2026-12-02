@@ -2,14 +2,16 @@
 
 What it does, in order:
 
-1. Copies the unrouted board (and its project file, which holds the net classes) to a work directory and
-   loads the copy with pcbnew. The input is never written. Tracks and vias already on the board are
-   locked, so Freerouting gets them as fixed wiring.
-2. Routes what an autorouter should not decide. The differential pairs (class diff100) are laid on
-   F.Cu as coupled pairs with the class's pair width and gap, and the RF net (class rf50) on F.Cu with
-   the class width by the shortest clear path. With --prerouted the tracks of those nets are copied
-   from an already routed board instead. A pair that cannot be laid simply is reported and left to
-   Freerouting, held to F.Cu.
+1. Copies the board (with its project file, which holds the net classes, its rule file and a library
+   table) to a work directory and loads the copy with pcbnew. The input is never written. Tracks and
+   vias already on the board (the camera fan-out of tools/route_p4_camera.py) are kept and locked, so
+   Freerouting gets them as fixed wiring.
+2. Routes what an autorouter should not decide, unless the board already has it. The differential
+   pairs (class CSI, the README's diff100) are laid on F.Cu as coupled pairs with the class's pair
+   width and gap, and the RF nets (class RF, rf50) on F.Cu with the class width by the shortest clear
+   path. With --prerouted the tracks of those nets are copied from an already routed board instead. A
+   pair that cannot be laid simply (one dogleg or one corner) is reported and left to Freerouting,
+   held to F.Cu; a net that already has tracks is left alone.
 3. Gives every ground pad a via to the In1.Cu plane and every 3.3 V pad a via to the In2.Cu pour, beside
    the pad and never in it (the board is soldered by hand), with a short track from the pad.
    The plane pads of a two-row fine-pitch connector are joined by a track between the rows with a via
@@ -47,7 +49,11 @@ Other things learned that the code depends on:
   writes is the board before the restore, not the final one (it reported 0 unrouted and wrote 18 open).
   So it is run seven passes at a time, each run starting from the board the last one left, with the
   pass numbers carried on (they set its rip-up cost and which passes use the thorough search).
-- Freerouting joins a track to a pad or via only when the track ends exactly on its centre.
+- Freerouting joins a track to a pad, a via or another track only where an end of the track lies exactly
+  on the centre or on the other track's end. KiCad's exporter prints six significant digits (0.5 um
+  lost right of x = 100 mm on the page) and strings segments into paths, so a routed board read back by
+  Freerouting showed 38 open connections where it had just reported 16. The wiring section is therefore
+  written here (see dsn_wiring), and the tool's own tracks end on pad and via centres.
 - Locked tracks are exported as "(type fix)", are left out of the session file by Freerouting and are
   kept by KiCad's import; unlocked ones are replaced by the session's.
 - The zones are filled by "kicad-cli pcb drc --refill-zones --save-board", not from Python: pcbnew's
@@ -816,14 +822,18 @@ class Router:
         if bus < self.min_track:
             return None
         point = lambda t: (t, middle) if ax == 0 else (middle, t)
+        joined_already = {(e.x, e.y) for t in self.board.GetTracks() if t.GetNetname() == name
+                          and t.GetClass() != 'PCB_VIA' for e in (t.GetStart(), t.GetEnd())}
         stubs = {}
         for pad in pads:
-            if pad.GetNetname() != name:
-                continue
+            if pad.GetNetname() != name or xy(pad) in joined_already:
+                continue                              # another net's pad, or one the input has joined
             bb = pad.GetBoundingBox()
             w = max(self.min_track, min(nc.GetTrackWidth(), bb.GetWidth(), bb.GetHeight()))
             if self.segment_free(xy(pad), point(xy(pad)[ax]), w, code, FRONT, clearance):
                 stubs.setdefault(xy(pad)[ax], []).append((pad, w))
+        if len(stubs) < 2:
+            return None
         marks = set(stubs)
         # other pads of the same net that lie on the line (a connector's hold-downs): join them too
         for pad in pads[0].GetParentFootprint().Pads():
@@ -831,8 +841,6 @@ class Router:
                     and pad.IsOnLayer(self.layer[FRONT]):
                 marks.add(xy(pad)[ax])
         marks = sorted(marks)
-        if len(marks) < 2:
-            return None
         # the longest run of marks that the bus can join
         runs, run = [], [marks[0]]
         for a, b in zip(marks, marks[1:]):
@@ -1144,8 +1152,9 @@ class Router:
         micrometre and a track end misses a pad centre by up to 0.5 um; and it strings segments into
         long paths, whose inner corners are not ends. Either way Freerouting sees an open connection
         where KiCad sees none. So: positions are written to 0.1 um, every segment is its own wire, an
-        end within 2 um of a pad or via centre of its net is put on it, and a segment is cut where
-        another one of its net ends on it."""
+        end within 2 um of a pad or via centre of its net is put on it, an end elsewhere on a pad gets a
+        link to the pad's centre (in the DSN only), and a segment is cut where another one of its net
+        ends on it."""
         unit = lambda v: int(round(v / 100))                     # the DSN's resolution: 0.1 um
         text = lambda p: ['%.1f' % (p[0] / 10), '%.1f' % (-p[1] / 10)]
         fps = {fp.GetReference(): fp for fp in self.board.GetFootprints()}
@@ -1175,13 +1184,28 @@ class Router:
             for a, b in zip(pts, pts[1:]):                       # an arc goes as its two chords
                 segs.append([t.GetNetname(), self.board.GetLayerName(t.GetLayer()), t.GetWidth(),
                              (unit(a.x), unit(a.y)), (unit(b.x), unit(b.y)), kind])
-        moved = cut = 0
-        for seg in segs:
+        moved = cut = linked = 0
+        boxes = collections.defaultdict(list)                    # net -> (pad box, centre, layers)
+        for name, pads in self.pads.items():
+            for pad in pads:
+                bb = pad.GetBoundingBox()
+                boxes[name].append((unit(bb.GetLeft()), unit(bb.GetTop()), unit(bb.GetRight()), unit(bb.GetBottom()),
+                                    (unit(pad.GetPosition().x), unit(pad.GetPosition().y)),
+                                    {n for n, l in self.layer.items() if pad.IsOnLayer(l)}))
+        for seg in list(segs):
             for i in (3, 4):
                 near = min(anchors[seg[0]], key=lambda c: math.dist(c, seg[i]), default=None)
                 if near is not None and near != seg[i] and math.dist(near, seg[i]) <= 20:
                     seg[i] = near
                     moved += 1
+                elif seg[i] not in anchors[seg[0]]:
+                    # an end on a pad but off its centre (a hand-made fan-out): tell Freerouting it is joined,
+                    # with a link that exists in the DSN only, or it would add one of its own
+                    for x0, y0, x1, y1, centre, layers in boxes[seg[0]]:
+                        if x0 <= seg[i][0] <= x1 and y0 <= seg[i][1] <= y1 and seg[1] in layers:
+                            segs.append([seg[0], seg[1], seg[2], seg[i], centre, 'fix'])
+                            linked += 1
+                            break
         nets = collections.defaultdict(list)
         for seg in segs:
             nets[(seg[0], seg[1])].append(seg)
@@ -1217,7 +1241,7 @@ class Router:
             new.append(['via', stack] + text(at) + [['net', q(net)], ['type', kind]])
         wiring[:] = new
         return {'segments': len(new) - 1 - len(vias), 'vias': len(vias), 'ends_put_on_a_centre': moved,
-                'segments_cut_at_a_junction': cut}
+                'ends_on_a_pad_linked_to_its_centre': linked, 'segments_cut_at_a_junction': cut}
 
     # ----------------------------------------------------------- Freerouting
     def isolation(self):
@@ -1448,8 +1472,8 @@ class Router:
             wider = {}
             rip = set()
             for v in new:
-                if v['type'] not in REROUTE:
-                    continue
+                if v['type'] not in REROUTE or v['severity'] != 'error':
+                    continue                       # warnings (a track on the back, by rule) are counted, not cured
                 asked = re.search(r'clearance ([\d.]+) mm; actual', v['description'])
                 for i in v['items']:
                     t = items.get(i.get('uuid'))
