@@ -694,3 +694,16 @@ wiring change; target left in recovery with HIGH HOLD for the user's meter.
 - Straight-line distance between neighbouring row vias as the gap: a via 1.2 mm out from the keep-out's corner makes the straight line longer than the edge it guards (3.25 against 3.07 mm).
 - Starting the row's pitch from the board's edge instead of the keep-out's first corner: the same row, shifted; the vias the checkers had measured would all have moved.
 **Evidence:** `hardware/beta/p4/gxb.route-report.json`, "supply_checks" (the row's vias and every gap are listed in the antenna check's detail). Planted on copies of the built board, each fails the build: the corner's via removed (gap 3.07), both of the feed's vias removed (4.30), CAM_2V8 at 0.2 mm between its capacitors, CAM_1V8 at 0.3 mm, 1.4 mm of CAM_1V2 at 0.2 mm at C309's pad.
+
+## 2026-12-02  ESP32-P4 board: the last gaps in the build's pass/fail gate, closed after the third round of checks
+
+**Why:** the third round of independent checks found nothing wrong on the board, but five places where the build would still end "clean" on a worse one. Each was closed before the fabrication files were made; the copper and the placement did not change.
+- **A courtyard overlap is accepted only between two parts of the control group** (`build_p4_board.control_group`). The gate in `tools/build_p4_all.py` accepted any number of them anywhere.
+- **Holes too close together fail the build.** KiCad reports them as a warning (the project file's severity), and the gate counted errors only. The gate now counts them; the project file's severity is left alone, because other tools read it.
+- **Ground vias at the cell's minus pad are counted by connection** (on the pad's own front copper, 4), not by distance (6): with the pad's four via tracks removed the old count still passed.
+- **Cell path limit 30 mOhm** (was 40; 22.5 as laid): the trunk at 0.6 mm instead of 1.5 mm reads 36.
+- **CAM_2V8 limit 18.5 mOhm** (was 20; 17.0 as laid): with every 0.4 mm stretch at 0.3 mm it reads 19.0, and the net is excused from the width check by name.
+- **The placer's box for the camera ground spine's third via** reaches x 64.60 (was 64.55): the via's land ends at 64.597.
+**Rejected:** a separate measurement of the trunk's and the switch nodes' widths (the rule in `tools/route_p4_power.py` lays them, locked, and stops the build if 1.0 mm does not fit; the lower resistance limit catches a thin trunk); reading capacitor values so that a 1 uF 0402 counts as a supply load (C302 stays on a 0.2 mm spur: the router and the check would both need the table, and the regulator's 100 nF and 10 uF are on the wide path).
+**Not solved:** the 3.3 V pour is in eight pieces and no check lists what hangs on each; the feed line has two ground vias beside it where `antenna.json` lists four.
+**Evidence:** the build of December 2, 22:01: 23 of 23 supply checks, placement byte-identical to the build before these changes.

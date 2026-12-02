@@ -18,7 +18,7 @@ This report states what the package is, what was decided without the owner, what
 | Position file | `fab/gxb-pos-front.csv` |
 | Routing and rule-check reports | `hardware/beta/p4/gxb.route-report.json`, `gxb.drc.json` |
 
-Rebuild everything from the circuit files with `python3 tools/build_p4_all.py --place --fab`. The board is never edited by hand. The router's searches are limited by the clock, so two builds can differ in detail; the fabrication files in the repository are the ones made from the board file beside them.
+Rebuild everything from the circuit files with `python3 tools/build_p4_all.py --place --fab`. The board is never edited by hand. Two builds from the same files give the same copper (the router no longer depends on the clock or on KiCad's random identifiers); the fabrication files in the repository are the ones made from the board file beside them. A build takes about eight minutes.
 
 ## The board in one paragraph
 
@@ -67,7 +67,38 @@ The slot's connector-side edge moved 0.5 mm (owner agreed, December 2). The cont
 
 ## Routing
 
-ROUTING_SECTION_PENDING
+All 125 nets are routed and nothing is unconnected. KiCad's rule check on the filled board reports four errors, all courtyard overlaps inside the control group (the switch between the two dials, and the LED's resistors: by design), and one silkscreen warning. No track runs on the back. The build's own supply checks, 23 of them, all pass; a failed one stops the build.
+
+The review found the supply copper weak: the router treats every net alike, so the cell's current ran on 0.4 mm tracks through single vias, and the module's 3.3 V depended on whatever was left of the pour. The supply copper is now laid by rule before the router and locked (`tools/route_p4_power.py`), and measured afterwards on the filled board (`tools/check_p4_routing.py`).
+
+| What | Reviewed board | Now | Limit the build enforces |
+|---|---|---|---|
+| Cell pad to regulator input, tracks and vias (the FET not counted) | 171 mOhm, single vias | 22.5 mOhm on a 1.5 mm trunk, two or three vias at each of six layer changes | under 30 mOhm; at least 2 vias, none carrying over 0.85 of the current |
+| Regulator pins to their nearest capacitor | 2.5 and 1.0 mOhm, front ground in two pieces | 0.67 and 0.65 mOhm, ground in one piece with 4 vias, 4 output vias into the pour | under 1.5 mOhm each; one piece; at least 3 vias each |
+| Regulator output to module pad 85 | 29.4 mOhm | 7.8 mOhm; narrowest 3.3 V copper on the way 2.6 mm | width at least 2.0 mm |
+| Module's 22 uF (C201) to pad 85 | about 18 mOhm, 16.7 mm away | 2.8 mOhm, 7.4 mm away, on the supply pads' own front copper | under 3.5 mOhm |
+| Card socket supply pad to its capacitors | not measured | 5.0 mOhm, capacitors on one piece with 2 vias | under 10 mOhm |
+| CAM_2V8, regulator to connector | 46.8 mOhm through two vias | 17.0 mOhm on the front, no via, both capacitors on the path | under 18.5 mOhm |
+| CAM_1V8, CAM_1V2 | 20.5, 15.0 mOhm | 16.6, 13.1 mOhm | supply loads never behind a narrow track |
+| Ground vias along the antenna's keep-out | VCELL and EN tracks 0.03 mm from the keep-out | a row of 15, largest gap 2.5 mm, 2.0 mm at the feed; nothing but ground and the two radio nets within 1.5 mm, on any layer | gap at most 3.0 mm, 3.5 mm at the feed; 0 other nets |
+| Ground vias on the whole board | 81; farthest point from one 22 mm | 127; farthest point 7.4 mm | at most 9 mm |
+| Ground vias at the camera connector's ground spine | 1 | 3 | at least 3 |
+| Tracks on the back | 2 | 0 | 0 |
+
+**What moved to make it fit.** The regulator group is turned half a turn, so its output leaves along the top edge and the cell trunk arrives from below. The module's 22 uF stands below the module's lower left corner. The 1.8 V and 1.2 V camera regulators each stand on their own pin's side of the connector. The enable network (R112, C108) stands right of the cell pads. The camera pairs are unchanged.
+
+**How it was checked.** Two independent checkers measured the rebuilt board with their own code in three rounds, and planted faults on copies of the board (a via removed, a track thinned, a track on the back, a via in the logo's keep-out) to see that each check fails when it should. They refuted three of the routing pass's claims on the way; each became a rule or a check, and the last round found nothing that must be fixed. Each rebuilt the board and got the same copper.
+
+**Left as it is, knowingly:**
+
+- **The router has little margin.** It takes about six minutes and uses five of its eight fresh attempts. A change to the placement or the rules may leave a net open and need work on the router; the build then says "not clean".
+- **CAM_2V8's first 3.5 mm** (regulator to C308) is 0.3 mm wide instead of the class's 0.4 mm, because C310 stands 0.63 mm from C308. It is the one net excused from the width check, by name.
+- **C302**, a 1 uF at the 2.8 V regulator's output, hangs on a 0.2 mm spur through two vias (15 mOhm). The 100 nF and 10 uF on the same output are on the wide path.
+- **The 3.3 V pour is in eight pieces.** The clock and the orientation sensor sit on an island fed by 0.4 mm tracks, about 47 mOhm from the regulator. They draw milliamps.
+- **Beside the antenna feed** there are two ground vias 0.95 mm from its centre line and the two row vias; `antenna.json` asks for four at 1.0 mm. The ground via left of the feed has its land 0.08 mm from the keep-out's edge, the only place it fits.
+- **Switch-node and trunk widths** are held by the rule that lays them, with no separate measurement.
+
+The figures, each with its limit, are in `hardware/beta/p4/gxb.route-report.json` under "supply_checks". The reasons, the layouts that were tried and failed, and the constraints learned are in [docs/prototype/NOTES.md](../prototype/NOTES.md), the three entries of December 2 on the supply copper.
 
 ## Known weak points that are accepted
 
