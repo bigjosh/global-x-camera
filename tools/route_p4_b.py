@@ -18,13 +18,23 @@ speed:
   first stretch is reserved for them from the start so that a neighbour cannot wall them in.
 - Pad centres rarely lie on a lattice, so the first and last segments are re-fitted to end exactly on the pad
   centre, and every finished connection is checked again against the exact shapes, off the lattice.
+- Copper already on the board is kept and used: a pad that a locked track reaches counts as connected, a pair
+  that is already routed is left alone, and the free end of a locked track or a locked via is a place to go on
+  from (tools/route_p4_camera.py hands the camera connector over this way).
 - Order: differential pairs first (routed as one fat centre line, then split into the two coupled tracks), the
-  radio feed, a via beside every ground and 3.3 V pad down to its plane, the other supplies at their class
-  width, then signals. Signals try the front alone, then the front with vias to the inner signal layer, and the
-  back only as a last resort and only in straight horizontal runs, each reported. A net that cannot get through
-  may rip up the nets in its way; those are put back, or the whole exchange is undone.
-- After routing it refills the zones, saves, runs KiCad's own DRC, repairs what it can (rips up and re-routes
-  the nets named in a violation, bridges copper islands), and reports what is left by type and place.
+  radio feed, the very short hops of every net, the other short nets, a via beside every ground and 3.3 V pad
+  down to its plane, then the long nets. Each search may use the front and the inner signal layer and weighs a
+  via against the detour that avoids it; the back is a last resort, in straight east-west runs only, each
+  reported. A net that cannot get through may rip up the nets in its way (all or nothing), a small group of
+  nets that block each other is tried in other orders, and if nets are still left the whole routing starts
+  again with those first; the best attempt is kept.
+- The 3.3 V pour shares its layer with tracks, which can cut it into pieces. The pieces that hold vias are
+  found and joined by tracks on the other layers.
+- After routing it saves and runs KiCad's own DRC the way tools/build_p4_board.py does (kicad-cli refills the
+  zones and saves them), repairs what it can (rips up and re-routes the nets named in a violation, bridges
+  copper islands), and reports what is left by type and place.
+- From the custom rules file it takes what it can use: layers where tracks are disallowed (an error: never; a
+  warning: last resort), a wider clearance round one class's tracks, hole clearances, a pair's allowed skew.
 
 The search core is a small piece of C compiled at first use (gcc or cc, cached beside the system's temporary
 files) and called through ctypes; without a compiler the same algorithm runs in Python on a coarser lattice.
@@ -34,7 +44,7 @@ and a JSON report: per net length, layers and vias; via positions; back-layer tr
 DRC summary; run time.
 
 Run:  python3 tools/route_p4_b.py [--board hardware/beta/p4/gxb.kicad_pcb] [--out hardware/beta/p4/gxb.routed-b.kicad_pcb]
-      [--grid 0.05] [--time-limit 1200] [--no-drc] [--quiet]
+      [--grid 0.05] [--time-limit 1200] [--attempts 6] [--no-drc] [--quiet]
 """
 import argparse
 import ctypes
@@ -70,6 +80,7 @@ BACK_COST = 4.0           # a millimetre on the back, the visible face
 SOFT_COST = 0.6           # per lattice step inside another routed net's clearance, when looking for what to rip up
 UNDER_PART_PEN = 3        # extra cost (sixteenths per step) under a part with a ring of pads, such as the module
 LONG_GAP, GREEDY = 12.0, 1.4    # connections longer than this (mm) search with the remaining distance weighted so
+SHORT_HOP = 2.5           # connections no longer than this are made before anything else
 SHORT_SPAN = 6.0          # nets no larger than this are routed before the plane vias are placed
 STUB_BEYOND = 0.30        # a fine pad's straight escape runs this far beyond the pad's end
 RESERVE = 0.90            # and this much beyond the pad's end is kept for it where nothing fixed is in the way
@@ -79,7 +90,9 @@ CORRIDOR_PEN = 48         # the cost at the pad's end, falling to nothing at the
                           # for a via and a sixteenth more per millimetre for a track
 AXIS_ASPECT = 1.4         # a pad this much longer than wide leaves along its long axis
 PAD_VIA_GAP = 0.15        # a via stays this far from any pad's copper: the board is hand soldered
-LATTICE_MARGIN = 0.006    # added to every lattice clearance test; covers the chord between lattice points
+LATTICE_MARGIN = 0.010    # added to every lattice clearance test: the chord between lattice points, and the 5 um by
+                          # which KiCad's DRC draws a rounded pad corner outside its true arc
+EXACT_MARGIN = 0.004      # the exact check asks for this much more than the rule, for the same reason
 EPS = 1e-6
 DIRS = ((1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1))      # x right, y down
 INF = 1e30
@@ -562,7 +575,7 @@ def read_dru(path):
     """The few things this router can use from a KiCad custom-rules file: layers where tracks are disallowed (an error:
     never; a warning: last resort), a wider clearance between one class's tracks and other tracks, and a pair's
     largest allowed skew. Anything else in the file is left to DRC."""
-    out = dict(forbid=set(), avoid=set(), track_clr={}, skew={}, uncoupled={})
+    out = dict(forbid=set(), avoid=set(), track_clr={}, skew={}, uncoupled={}, hole_clr=0.0, hole2hole=0.0)
     try:
         text = '\n'.join(l for l in Path(path).read_text().splitlines() if not l.lstrip().startswith('#'))
     except OSError:
@@ -598,6 +611,10 @@ def read_dru(path):
                 out['avoid' if sev == 'warning' else 'forbid'].add(layer)
             elif c[1] == 'clearance' and m and 'min' in vals and "B.Type == 'Track'" in cond:
                 out['track_clr'][m.group(1)] = vals['min']
+            elif c[1] == 'hole_clearance' and 'min' in vals:
+                out['hole_clr'] = max(out['hole_clr'], vals['min'])           # whatever holes it names: taken for all
+            elif c[1] == 'hole_to_hole' and 'min' in vals:
+                out['hole2hole'] = max(out['hole2hole'], vals['min'])
             elif c[1] == 'skew' and m and 'max' in vals:
                 out['skew'][m.group(1)] = vals['max']
             elif c[1] == 'diff_pair_uncoupled' and m and 'max' in vals:
@@ -636,6 +653,8 @@ class Design:
         self.hole2hole = bds.m_HoleToHoleMin / 1e6
         self.max_err = 0.005
         self.dru = read_dru(self.path.with_suffix('.kicad_dru'))
+        self.hole_clr = max(self.hole_clr, self.dru['hole_clr'])
+        self.hole2hole = max(self.hole2hole, self.dru['hole2hole'])
         self._nets(bds)
         self.statics = []          # (field layer, shape, net code, clearance)
         self.holes = []            # shapes of every drilled hole
@@ -804,11 +823,12 @@ class Design:
                 span = [fl for fl, lid in enumerate(self.cu) if t.IsOnLayer(lid)]
                 for fl in span:
                     self.statics.append((fl, ('cap', x, y, x, y, t.GetWidth(self.cu[fl]) / 2e6), net, self.clr(net)))
+                vd = t.GetWidth(self.cu[span[0]]) / 1e6 if span else 0.0
                 hole = ('cap', x, y, x, y, t.GetDrillValue() / 2e6)
                 self.holes.append(hole)
                 for fl in range(self.nfl):
                     self.statics.append((fl, hole, net, self.hole_clr))
-                self.kept.append(dict(kind='via', net=net, x=x, y=y, fls=span))
+                self.kept.append(dict(kind='via', net=net, x=x, y=y, fls=span, d=vd))
                 continue
             if t.GetLayer() not in self.cu:
                 continue
@@ -818,8 +838,9 @@ class Design:
                 pts = [(a.x / 1e6, a.y / 1e6), (mid.x / 1e6, mid.y / 1e6), (e.x / 1e6, e.y / 1e6)]
             else:
                 pts = [(t.GetStart().x / 1e6, t.GetStart().y / 1e6), (t.GetEnd().x / 1e6, t.GetEnd().y / 1e6)]
+            tclr = self.nets[net].track_clr if net in self.nets else self.cmax
             for p, q in zip(pts, pts[1:]):
-                self.statics.append((fl, ('cap', p[0], p[1], q[0], q[1], t.GetWidth() / 2e6), net, self.clr(net)))
+                self.statics.append((fl, ('cap', p[0], p[1], q[0], q[1], t.GetWidth() / 2e6), net, tclr))
             self.kept.append(dict(kind='track', net=net, fl=fl, pts=pts, width=t.GetWidth() / 1e6))
 
     # -- zones and rule areas -------------------------------------------------------------------------------------
@@ -839,7 +860,10 @@ class Design:
                 self.viakeep.append((('poly', g), 0.0))
         else:
             net = int(z.GetNetCode())
-            self.zones.append(dict(net=net, fls=fls, geom=g, area=g.intersection(self.outline).area, obj=z))
+            c = z.GetLocalClearance()
+            c = c.value() if hasattr(c, 'value') else c                      # an optional in some bindings
+            self.zones.append(dict(net=net, fls=fls, geom=g, area=g.intersection(self.outline).area, obj=z,
+                                   clr=(c or 0) / 1e6, minw=z.GetMinThickness() / 1e6))
 
     def _zones(self):
         for z in self.board.Zones():
@@ -967,6 +991,7 @@ class Fields:
         self.pen = np.zeros(shp, np.uint8)             # cost under a ring of pads, for ordinary routing
         self.pen_stub = np.zeros(shp, np.uint8)        # cost in front of other pads' escapes, for placing plane vias
         self.dyn = {}              # id -> (fl or None for a hole, shape, net, clearance)
+        self.virtual = set()       # ids of reserved room
         self.next_id = 1
         self.s1 = None
         self._obs_cache = None
@@ -1076,14 +1101,17 @@ class Fields:
         self.s1, self.s2, self.sn1, self.sn2 = self.d1.copy(), self.d2.copy(), self.n1.copy(), self.n2.copy()
         self.shole = self.hole.copy()
 
-    def add(self, fl, prim, net, clr):
-        """Stamp routed copper (fl None: a hole); returns ids for remove()."""
+    def add(self, fl, prim, net, clr, virtual=False):
+        """Stamp routed copper (fl None: a hole); returns ids for remove(). virtual: room kept for a net, not copper:
+        the lattice search respects it, the exact check does not see it."""
         ids = []
         parts = split_cap(prim, 2.0) if prim[0] == 'cap' else [prim]
         for q in parts:
             i = self.next_id
             self.next_id += 1
             self.dyn[i] = (fl, q, net, clr)
+            if virtual:
+                self.virtual.add(i)
             if fl is None:
                 self.stamp_hole(q)
             else:
@@ -1094,6 +1122,7 @@ class Fields:
 
     def remove(self, ids):
         gone = [self.dyn.pop(i) for i in ids if i in self.dyn]
+        self.virtual.difference_update(ids)
         self._obs_cache = None
         for fl, prim, net, clr in gone:
             bb = prim_bbox(prim)
@@ -1143,12 +1172,12 @@ class Fields:
         """Arrays for the exact check: every fixed and routed shape with its layer, net, clearance and box."""
         if self._obs_cache is None:
             items = [(fl, prim, net, clr) for fl, prim, net, clr in self.design.statics]
-            items += [(fl, prim, net, clr) for fl, prim, net, clr in self.dyn.values() if fl is not None]
+            items += [(fl, prim, net, clr) for i, (fl, prim, net, clr) in self.dyn.items() if fl is not None and i not in self.virtual]
             bb = np.array([prim_bbox(it[1]) for it in items]) if items else np.zeros((0, 4))
             self._obs_cache = (items, bb, np.array([it[0] for it in items]), np.array([it[2] for it in items]))
         return self._obs_cache
 
-    def exact_ok(self, fl, pts, half, own, clr, tol=0.002, static_only=False):
+    def exact_ok(self, fl, pts, half, own, clr, tol=-EXACT_MARGIN, static_only=False):
         """True if a track of half width `half` through these exact points keeps `clr` from every other net's copper
         and stays on the board. pts is an (n, 2) array already sampled densely along the centre line."""
         if len(pts) == 0:
@@ -1330,11 +1359,12 @@ class Term:
 
 class Route:
     """One routed connection: polylines per layer, vias, and the field ids that take it back."""
-    __slots__ = ('net', 'segs', 'vias', 'ids', 'kind', 'terms', 'pads', 'locked', 'parent')
+    __slots__ = ('net', 'segs', 'vias', 'ids', 'kind', 'terms', 'pads', 'locked', 'parent', 'parent2')
 
     def __init__(self, net, kind):
         self.net, self.kind = net, kind
         self.segs, self.vias, self.ids, self.terms, self.pads, self.locked, self.parent = [], [], [], [], [], False, None
+        self.parent2 = None                # parent, parent2: the routes its two ends hang on, if they do
 
     def length(self):
         return sum(poly_len(pts) for _, pts, _ in self.segs)
@@ -1342,10 +1372,14 @@ class Route:
 
 class Group:
     """Pads of one net already joined, with the routes that join them."""
-    __slots__ = ('pads', 'routes')
+    __slots__ = ('pads', 'routes', 'ends')
 
     def __init__(self, pads):
         self.pads, self.routes = list(pads), []
+        self.ends = []            # places on kept copper where a new track may start: (layers, x, y, direction mask)
+
+    def points(self):
+        return [(p.x, p.y) for p in self.pads] + [(e[1], e[2]) for e in self.ends]
 
 
 class Router:
@@ -1366,6 +1400,9 @@ class Router:
         self.rips = defaultdict(int)
         self.outbuf = np.zeros(3 * 400000, np.int32)
         self.short_span = SHORT_SPAN
+        self.island_fail = []
+        self.why = {}
+        self.attempts = 6
         self.searches = 0
         self.stat = defaultdict(lambda: [0, 0.0])        # search outcome -> [count, seconds]
 
@@ -1374,10 +1411,13 @@ class Router:
         d, F = self.d, self.F
         log(f'lattice {F.nx} x {F.ny} at {self.h} mm, {d.nfl} copper layers, {len(d.statics)} fixed shapes')
         F.build_static()
-        # Reserve each fine pad's straight escape so that no other net can wall it in.
+        self.kept_pads = set()
+        self._init_groups()
+        # Reserve each fine pad's straight escape so that no other net can wall it in. The room is given up as soon as
+        # the pad has a track (a pad that existing copper already reaches gets none): further connections join that.
         reserve = []
         for p in d.pads:
-            if p.fine and p.net and 0 in p.fls:
+            if p.fine and p.net and 0 in p.fls and id(p) not in self.kept_pads:
                 dx, dy = DIRS[p.out]
                 n = math.hypot(dx, dy)
                 ux, uy = dx / n, dy / n
@@ -1389,9 +1429,10 @@ class Router:
                         break
                     L += self.h
                 reserve.append((p, ('cap', p.x, p.y, p.x + ux * L, p.y + uy * L, d.min_track / 2)))
-        for p, prim in reserve:
-            F.stamp(p.fls[0], prim, d.alias.get(p.net, p.net), d.clr(p.net))
         F.freeze()
+        self.resv = {id(p): [p, prim, []] for p, prim in reserve}
+        for p, _ in reserve:
+            self.reserve(p, True)
         # The strip in front of a fine pad is where it has to leave. Copper of other nets is unwelcome there, the more
         # so the nearer the pad: a track running along a row of pads, or a via in front of one, walls the row in.
         for p in d.pads:
@@ -1416,8 +1457,18 @@ class Router:
                 self.lib = None
         for arr in ('d1', 'd2', 'n1', 's1', 's2', 'sn1', 'hole', 'shole', 'padd', 'pen', 'pen_stub'):
             assert getattr(F, arr).flags['C_CONTIGUOUS']
-        self._init_groups()
         log('fields built')
+
+    def reserve(self, pad, on):
+        """Keep, or give up, the room in front of a fine pad."""
+        rec = self.resv.get(id(pad))
+        if rec is None:
+            return
+        if on and not rec[2]:
+            rec[2] = self.F.add(pad.fls[0], rec[1], self.d.alias.get(pad.net, pad.net), self.d.clr(pad.net), virtual=True)
+        elif not on and rec[2]:
+            self.F.remove(rec[2])
+            rec[2] = []
 
     def _init_groups(self):
         for n in self.d.nets.values():
@@ -1433,21 +1484,51 @@ class Router:
                 par[a] = par[par[a]]
                 a = par[a]
             return a
+        # Existing copper joins as KiCad counts it: a track's end or a via's centre inside other copper of the net,
+        # or a pad's centre under a track.
         kept = [k for k in self.d.kept if k['net'] == n.code]
-        pts_of = [k['pts'] if k['kind'] == 'track' else [(k['x'], k['y'])] for k in kept]
+
+        def prims(k):
+            if k['kind'] == 'via':
+                return [('cap', k['x'], k['y'], k['x'], k['y'], k['d'] / 2)]
+            return [('cap', p[0], p[1], q[0], q[1], k['width'] / 2) for p, q in zip(k['pts'], k['pts'][1:])]
+
+        def anchors(k):
+            return [(k['x'], k['y'])] if k['kind'] == 'via' else [k['pts'][0], k['pts'][-1]]
+
+        def layers(k):
+            return set(k['fls']) if k['kind'] == 'via' else {k['fl']}
         kparent = list(range(len(kept)))
+        inside = lambda pts, prs: any(float(prim_dist(pr, q[0], q[1])) <= 1e-4 for pr in prs for q in pts)
+        kp = [prims(k) for k in kept]
         for i in range(len(kept)):
             for j in range(i):
-                if any(math.hypot(p[0] - q[0], p[1] - q[1]) < 1e-4 for p in pts_of[i] for q in pts_of[j]):
+                if layers(kept[i]) & layers(kept[j]) and (inside(anchors(kept[i]), kp[j]) or inside(anchors(kept[j]), kp[i])):
                     kparent[find(i, kparent)] = find(j, kparent)
         touch = defaultdict(list)
-        for i, pts in enumerate(pts_of):
+        for i, k in enumerate(kept):
             for pi, p in enumerate(n.pads):
-                if any(float(prim_dist(prim, q[0], q[1])) <= 0 for prim in p.prims.values() for q in pts):
+                common = [fl for fl in layers(k) if fl in p.prims]
+                if common and (inside(anchors(k), [p.prims[fl] for fl in common]) or inside([(p.x, p.y)], kp[i])):
                     touch[find(i, kparent)].append(pi)
         for pis in touch.values():
+            self.kept_pads.update(id(n.pads[pi]) for pi in pis)
             for pi in pis[1:]:
                 parent[find(pi)] = find(pis[0])
+        # Free ends of kept tracks and kept vias are places to go on from.
+        ends = defaultdict(list)                       # kept cluster -> ends
+        for i, k in enumerate(kept):
+            if k['kind'] == 'via':
+                ends[find(i, kparent)].append((sorted(k['fls']), k['x'], k['y'], 0xFF))
+                continue
+            for e, back in ((k['pts'][0], k['pts'][1]), (k['pts'][-1], k['pts'][-2])):
+                if any(k['fl'] in p.prims and float(prim_dist(p.prims[k['fl']], e[0], e[1])) <= 0 for p in n.pads):
+                    continue
+                if any(j != i and layers(kept[j]) & {k['fl']} and inside([e], kp[j]) for j in range(len(kept))):
+                    continue
+                ux, uy = e[0] - back[0], e[1] - back[1]
+                mask = sum(1 << q for q in range(8) if DIRS[q][0] * ux + DIRS[q][1] * uy >= -1e-9)
+                ends[find(i, kparent)].append(([k['fl']], e[0], e[1], mask))
         for i, p in enumerate(n.pads):
             for j in range(i):
                 q = n.pads[j]
@@ -1458,7 +1539,14 @@ class Router:
         gm = defaultdict(list)
         for pi, p in enumerate(n.pads):
             gm[find(pi)].append(p)
-        return [Group(v) for v in gm.values()]
+        groups = {k: Group(v) for k, v in gm.items()}
+        for root, es in ends.items():
+            if touch.get(root):
+                groups[find(touch[root][0])].ends += es
+            elif n.code and not getattr(self, '_noted_%d' % n.code, False):
+                setattr(self, '_noted_%d' % n.code, True)
+                self.log.append(f'{n.name}: existing copper that touches none of its pads was left as it is')
+        return list(groups.values())
 
     # -- needs ----------------------------------------------------------------------------------------------------
     def need(self, net, w):
@@ -1546,9 +1634,18 @@ class Router:
         return max(self.d.min_track, min(w, self.neck(net), pad.short - 0.03))
 
     def group_terms(self, net, group, w, soft=False):
+        F = self.F
         out = []
         for p in group.pads:
             out += self.pad_terms(p, net, w, soft=soft)
+        own, need = self.own(net), self.need(net, w)
+        for fls, x, y, mask in group.ends:
+            ix, iy = F.ix(x), F.iy(y)
+            if not (0 <= ix < F.nx and 0 <= iy < F.ny):
+                continue
+            for fl in fls:
+                if fl in self.rl_of and float(F.eff(fl, ix, iy, own, soft)) > need:
+                    out.append(Term(self.rl_of[fl], ix, iy, mask=mask, exact=(x, y)))
         for r in group.routes:
             out += r.terms
         return out
@@ -1732,6 +1829,8 @@ class Router:
                 r.pads.append(t.pad)
         if en is not None and en.owner is not None:
             r.parent = en.owner
+        if st is not None and st.owner is not None:
+            r.parent2 = st.owner
         return r
 
     def _which(self, terms, rl, node, nxt, start):
@@ -1786,6 +1885,8 @@ class Router:
                     for rl in range(len(self.rls)):
                         r.terms.append(Term(rl, ij[0], ij[1], owner=r))
         self.routes[r.net].append(r)
+        for p in r.pads:
+            self.reserve(p, False)
         return r
 
     def uncommit(self, r):
@@ -1793,6 +1894,9 @@ class Router:
         r.ids = []
         if r in self.routes[r.net]:
             self.routes[r.net].remove(r)
+        for p in r.pads:
+            if not any(any(p is q for q in o.pads) for o in self.routes[r.net]):
+                self.reserve(p, True)
 
     def recommit(self, r):
         self.commit(r)
@@ -1874,8 +1978,9 @@ class Router:
                 break
         return None
 
-    def route_net(self, net, level, kind='signal', widths=None):
-        """Join the net's groups one at a time, nearest first. True if it ends in one group."""
+    def route_net(self, net, level, kind='signal', widths=None, max_gap=None):
+        """Join the net's groups one at a time, nearest first. True if it ends in one group. With max_gap only the
+        connections no longer than that are made."""
         groups = self.groups[net.code]
         failed = set()
         while len(groups) > 1 and time.time() < self.deadline:
@@ -1884,10 +1989,10 @@ class Router:
                 for j, gb in enumerate(groups):
                     if j <= i or (id(ga), id(gb)) in failed:
                         continue
-                    dist = min(abs(p.x - q.x) + abs(p.y - q.y) for p in ga.pads for q in gb.pads)
+                    dist = min(abs(p[0] - q[0]) + abs(p[1] - q[1]) for p in ga.points() for q in gb.points())
                     if best is None or dist < best[0]:
                         best = (dist, ga, gb)
-            if best is None:
+            if best is None or (max_gap is not None and best[0] > max_gap):
                 break
             _, ga, gb = best
             if len(gb.pads) + len(gb.routes) > len(ga.pads) + len(ga.routes):
@@ -1899,6 +2004,7 @@ class Router:
                 continue
             self.commit(r)
             ga.pads += gb.pads
+            ga.ends += gb.ends
             ga.routes += gb.routes + [r]
             groups.remove(gb)
             failed = {f for f in failed if id(gb) not in f}
@@ -1981,7 +2087,7 @@ class Router:
             while grew:
                 grew = False
                 for r in self.routes[c]:
-                    if r not in near and r.parent in near:
+                    if r not in near and (r.parent in near or r.parent2 in near):
                         near.append(r)
                         grew = True
             if not near:
@@ -2096,6 +2202,62 @@ class Router:
                     undo.append(lambda: self.uncommit(r))
                 return r is not None
             return self.exchange(found, action)
+        return False
+
+    def cluster_fix(self, net, tries=10, level=2):
+        """For a net that stays walled in: take it out together with the nets in its way and route that small group
+        again in one order after another until all of them fit (a bus fanning into a row of pins needs the right
+        order, and that is all it needs). Everything is put back as it was if no order works."""
+        import random
+        d = self.d
+        level = 0 if net.code in self.front_only else level
+        found = self.find_blockers(net, level)
+        if not found:
+            return False
+        whole = [c for c, v in found.items() if v is None]
+        stubs = [(c, r) for c, v in found.items() if v is not None for r in v]
+        if not all(self.rippable(c) or self.rips[c] >= 4 for c in whole) or any(r.locked or r.kind != 'stub' for _, r in stubs):
+            return False
+        if any(d.nets[c].kind not in ('signal', 'power') or c in self.front_only for c in whole) or len(whole) > 7 or len(stubs) > 6:
+            return False
+        nets = [net] + [d.nets[c] for c in whole]
+        saved = {n.code: self.reset_net(n) for n in nets}
+        for _, r in stubs:
+            self.uncommit(r)
+        before = {c: list(self.routes[c]) for c in {c for c, _ in stubs}}
+        rng = random.Random(len(nets) * 7919 + net.code)
+        orders = [nets, [net] + sorted(nets[1:], key=self.span), sorted(nets, key=self.span), nets[::-1]]
+        while len(orders) < tries:
+            o = list(nets)
+            rng.shuffle(o)
+            orders.append(o)
+        failed = set()
+        for order in orders:
+            if time.time() > self.deadline + 120:
+                break
+            ok = True
+            for n in order:
+                if not (self.route_net(n, self.level_of(n), self.kind_of(n)) or (level >= 2 and self.route_net(n, 2, self.kind_of(n)))):
+                    ok = False
+                    failed.add(n.code)
+                    break
+            if ok:
+                for c, r in stubs:
+                    if any(self.stub_pad(d.nets[c], p) is None for p in r.pads):
+                        ok = False
+                        break
+            if ok:
+                return True
+            for n in nets:
+                self.reset_net(n)
+            for c in before:
+                for r in list(self.routes[c]):
+                    if not any(r is q for q in before[c]):
+                        self.uncommit(r)
+        for n in nets:
+            self.restore_net(n, saved[n.code])
+        for _, r in stubs:
+            self.recommit(r)
         return False
 
     def level_of(self, net):
@@ -2383,6 +2545,9 @@ class Router:
                     continue
                 if any(float(prim_dist(p.prims[p.fls[0]], q.x, q.y)) <= 0 for q in pth):
                     continue                                   # it sits on a plated hole of its own net already
+                g = next((g for g in self.groups.get(n.code, []) if p in g.pads), None)
+                if g is not None and (any(len(e[0]) > 1 for e in g.ends) or any(q.hole is not None and not q.smd for q in g.pads)):
+                    continue                                   # existing copper takes it to a via or a plated hole
                 todo.append((n, p))
         todo.sort(key=lambda t: (not t[1].fine, t[1].short, t[1].x, t[1].y))
         self.plane_todo = todo
@@ -2412,8 +2577,18 @@ class Router:
         self.prepare()
         nets = sorted((n for n in d.nets.values() if n.code and len(n.pads) > 0), key=lambda n: n.name)
         self.uncoupled = []
-        self.pairs = self.route_pairs([(n, d.nets[n.partner]) for n in nets if n.kind == 'diff' and n.name.endswith('_P')])
-        for e in self.pairs:
+        todo_pairs, self.pairs = [], []
+        for n in nets:
+            if n.kind == 'diff' and n.name.endswith('_P'):
+                m = d.nets[n.partner]
+                if len(self.groups[n.code]) == 1 and len(self.groups[m.code]) == 1:
+                    self.pairs.append(dict(pair=n.name[:-2], coupled=None, why='already routed on the board; left as it is'))
+                    log(f'pair {n.name[:-2]}: already routed on the board')
+                else:
+                    todo_pairs.append((n, m))
+        routed_pairs = self.route_pairs(todo_pairs)
+        self.pairs += routed_pairs
+        for e in routed_pairs:
             if e['coupled']:
                 log(f"pair {e['pair']}: coupled, {e['length_p']} / {e['length_n']} mm, skew {e['skew']} mm"
                     + ('' if e['matched'] else f" (over the {e['skew_allowed']} mm allowed)"))
@@ -2427,23 +2602,170 @@ class Router:
             log(f'rf {n.name}: {"routed" if ok else "NOT routed"} on the front')
         self.front_only = {n.code for n in self.uncoupled}
         order = sorted((n for n in nets if n.kind in ('power', 'signal') or n in self.uncoupled), key=self.span)
-        order = [n for n in order if len(self.groups[n.code]) > 1]
+        self.order = [n for n in order if len(self.groups[n.code]) > 1]
+        self.plane_done = False
+        pending = self.one_pass([])
+        best = (len(pending) + len(self.plane_fail), self.snapshot(), list(pending))
+        # What could not be routed goes first in a fresh attempt: a long net routed last finds itself walled in, and
+        # routed first it is the others that go round it. Kept only if it leaves less undone.
+        hard = []
+        for attempt in range(self.attempts):
+            if not pending or time.time() > self.deadline - 90:
+                break
+            hard = sorted({n.code: n for n in hard + pending}.values(), key=self.span)
+            log(f'starting again with these first: {" ".join(n.name for n in hard)}')
+            for n in self.order:
+                self.reset_net(n)
+            pending = self.one_pass(hard)
+            score = len(pending) + len(self.plane_fail)
+            if score < best[0]:
+                best = (score, self.snapshot(), list(pending))
+        if len(pending) + len(self.plane_fail) > best[0]:
+            self.restore(best[1])
+            pending = best[2]
+        # A last try for what is left, on any layer, with the rip-up counters cleared.
+        self.rips.clear()
+        for n in list(pending):
+            lv = 0 if n.code in self.front_only else 2
+            if time.time() < self.deadline and (self.route_net(n, lv, self.kind_of(n)) or self.rip_and_route(n, lv, self.kind_of(n))
+                                                or self.cluster_fix(n, tries=24)):
+                pending.remove(n)
+        self.pending = pending
+        self.why = {}
+        for n in pending:                                  # say what is in the way
+            found = self.find_blockers(n, 0 if n.code in self.front_only else 2)
+            if found:
+                self.why[n.code] = 'in the way: ' + ', '.join(sorted(d.nets[c].name for c in found if c in d.nets))
+        for n in nets:
+            if n.kind == 'plane':
+                failed = []
+                for rnd in range(4):                    # a bridge that had to move other nets can cut the pour again
+                    made, failed = self.join_islands(n)
+                    if not made:
+                        break
+                self.island_fail += [(n, g) for g in failed]
+        log(f'routing done: {len(pending)} nets incomplete, {len(self.plane_fail)} plane pads without a via, '
+            f'{len(self.island_fail)} pour islands not joined')
+
+    def join_islands(self, net):
+        """A pour on a layer that also carries tracks can be cut into pieces. Find the pieces of this net's plane that
+        hold its vias, and join them with tracks on the other layers."""
+        from scipy import ndimage
+        F, d = self.F, self.d
+        fl = net.plane
+        z = next((z for z in d.zones if z['net'] == net.code and fl in z['fls']), None)
+        zc, minw = (max(z['clr'], net.clr), z['minw']) if z else (0.2, 0.2)
+        own = self.own(net)
+        e = np.where((F.n1[fl] == own[0]) | (F.n1[fl] == own[1]), F.d2[fl], F.d1[fl])
+        lab, _ = ndimage.label((e > (zc - d.cmin) + minw / 2) & F.inside, structure=np.ones((3, 3)))
+
+        def labels_at(x, y, radius):
+            """The pieces of pour that touch a round land of this net: all of them, the land joins them."""
+            reach = radius + minw / 2
+            k = int(reach / self.h) + 1
+            ix, iy = F.ix(x), F.iy(y)
+            x0, y0 = max(0, ix - k), max(0, iy - k)
+            v = lab[y0:iy + k + 1, x0:ix + k + 1]
+            yy, xx = np.mgrid[y0:y0 + v.shape[0], x0:x0 + v.shape[1]]
+            near = (xx - ix) ** 2 + (yy - iy) ** 2 <= (reach / self.h) ** 2
+            return set(np.unique(v[near & (v > 0)]).tolist())
+        routes = [r for r in self.routes[net.code]]
+        units = [dict(pads=list(r.pads), routes=[r], labels=set().union(*[labels_at(x, y, net.via_d / 2) for x, y in r.vias]))
+                 for r in routes]
+        for p in net.pads:
+            if p.hole is not None and not p.smd and fl in p.fls:
+                units.append(dict(pads=[p], routes=[], labels=labels_at(p.x, p.y, p.short / 2)))
+        for g in self.groups.get(net.code, []):
+            for efl, x, y, _ in g.ends:
+                if len(efl) > 1:
+                    units.append(dict(pads=list(g.pads), routes=[], labels=labels_at(x, y, net.via_d / 2)))
+        parent = list(range(len(units)))
+
+        def find(a):
+            while parent[a] != a:
+                parent[a] = parent[parent[a]]
+                a = parent[a]
+            return a
+        for i, u in enumerate(units):
+            for j in range(i):
+                v = units[j]
+                same_copper = any(p is q for p in u['pads'] for q in v['pads']) or any(
+                    a.parent is b or b.parent is a or a.parent2 is b or b.parent2 is a for a in u['routes'] for b in v['routes'])
+                if same_copper or u['labels'] & v['labels']:
+                    parent[find(i)] = find(j)
+        groups = {}
+        for i, u in enumerate(units):
+            g = groups.setdefault(find(i), Group([]))
+            g.pads += [p for p in u['pads'] if not any(p is q for q in g.pads)]
+            g.routes += u['routes']
+        groups = [g for g in groups.values() if g.pads]
+        if len(groups) < 2:
+            return 0, []
+        main = max(groups, key=lambda g: len(g.pads))
+        rest = [g for g in groups if g is not main]
+        log(f'{net.name}: its pour on {d.lname[fl]} is in {len(groups)} pieces; joining them')
+        widths = self.widths_for(net, []) + [max(d.min_track, min(net.width, 0.2))]
+        made, failed, moved = 0, [], False
+
+        def bridge(g):
+            for lv in (0, 1, 2):
+                rt = self.connect(net, main, g, lv, kind='bridge', widths=widths)
+                if rt is not None:
+                    rt.pads = [g.pads[0], main.pads[0]]
+                    return self.commit(rt)
+            return None
+        for sweep in range(2):                          # a piece that could not be reached may be once main has grown
+            todo, failed = (rest if sweep == 0 else failed), []
+            while todo and time.time() < self.deadline + 120:
+                g = min(todo, key=lambda g: min(abs(p[0] - q[0]) + abs(p[1] - q[1]) for p in g.points() for q in main.points()))
+                todo.remove(g)
+                rt = bridge(g)
+                if rt is None and sweep == 1:           # last resort: move what is in the way, all or nothing
+                    res = self.connect(net, main, g, 2, soft=True, widths=widths[-1:])
+                    found = self.path_blockers(net, res[0], self.need(net, res[2])) if res else None
+                    got = []
+
+                    def action(undo):
+                        r2 = bridge(g)
+                        if r2 is not None:
+                            got.append(r2)
+                            undo.append(lambda: self.uncommit(r2))
+                        return r2 is not None
+                    if found and self.exchange(found, action):
+                        rt, moved = got[0], True
+                if rt is None:
+                    failed.append(g)
+                    continue
+                made += 1
+                main.pads += g.pads
+                main.routes += g.routes + [rt]
+            if not failed:
+                break
+        return (made if (moved or failed) else 0), failed
+
+
+    def one_pass(self, first):
+        """Route every net once, then let the ones left over rip up what blocks them. `first` are routed before all
+        others. Returns the nets still incomplete."""
+        d = self.d
         widths = lambda n: [n.dp_width] if n.code in self.front_only else None
-        pending = []
-        # Short nets first, while nothing is in their way; then a via beside every plane pad; then the long nets,
-        # which have the room to go round the vias. Each search weighs a via against the detour that avoids it.
-        for n in order:
-            if self.span(n) <= self.short_span and not self.route_net(n, self.level_of(n), self.kind_of(n), widths=widths(n)):
-                pending.append(n)
-        log(f'short nets: {sum(1 for n in order if self.span(n) <= self.short_span) - len(pending)} complete, {len(pending)} not')
-        self.plane_stubs()
+        go = lambda n: self.route_net(n, self.level_of(n), self.kind_of(n), widths=widths(n))
+        # First of all the very short hops of every net (two pads of one part facing each other, a capacitor beside its
+        # pin): each is nearly a straight line, and nothing must be laid across it before it is made.
+        for n in self.order:
+            self.route_net(n, self.level_of(n), self.kind_of(n), widths=widths(n), max_gap=SHORT_HOP)
+        pending = [n for n in first if not go(n)]
+        rest = [n for n in self.order if n not in first]
+        # Short nets, while nothing is in their way; then a via beside every plane pad; then the long nets, which
+        # have the room to go round the vias. Each search weighs a via against the detour that avoids it.
+        pending += [n for n in rest if self.span(n) <= self.short_span and not go(n)]
+        if not self.plane_done:
+            self.plane_stubs()
+            self.plane_done = True
         self.retry_plane()
-        log(f'plane pads after rip-up: {len(self.plane_fail)} without a via')
-        for n in order:
-            if self.span(n) > self.short_span and not self.route_net(n, self.level_of(n), self.kind_of(n), widths=widths(n)):
-                pending.append(n)
-        log(f'first pass: {len(order) - len(pending)} of {len(order)} nets complete; searches: '
-            + ', '.join(f'{k} {v[0]} ({v[1]:.1f} s)' for k, v in sorted(self.stat.items())))
+        pending += [n for n in rest if self.span(n) > self.short_span and not go(n)]
+        log(f'pass: {len(self.order) - len(pending)} of {len(self.order)} nets complete, {len(self.plane_fail)} plane pads without a via; '
+            'searches: ' + ', '.join(f'{k} {v[0]} ({v[1]:.1f} s)' for k, v in sorted(self.stat.items())))
         for level in (1, 2):
             for n in list(pending):
                 if time.time() > self.deadline:
@@ -2453,9 +2775,33 @@ class Router:
                 if ok:
                     pending.remove(n)
             self.retry_plane()
-            log(f'after rip-up with {"+".join(d.lname[fl] for fl in self.layers_for(level))}: {len(pending)} nets incomplete, '
-                f'{len(self.plane_fail)} plane pads without a via')
-        self.pending = pending
+            log(f'after rip-up with {"+".join(d.lname[fl] for fl in self.layers_for(level))}: {len(pending)} nets incomplete'
+                + (f' ({" ".join(n.name for n in pending)})' if pending else '') + f', {len(self.plane_fail)} plane pads without a via')
+            if 0 < len(pending) <= 4:
+                for n in list(pending):
+                    if self.cluster_fix(n, level=level):
+                        pending.remove(n)
+                log(f'after re-ordering the nets round each one left: {len(pending)} nets incomplete'
+                    + (f' ({" ".join(n.name for n in pending)})' if pending else ''))
+            if not pending:
+                break
+        return pending
+
+    def snapshot(self):
+        return {c: list(rs) for c, rs in self.routes.items()}, dict(self.groups), list(self.plane_fail)
+
+    def restore(self, snap):
+        routes, groups, fail = snap
+        for c in set(self.routes) | set(routes):
+            want = routes.get(c, [])
+            for r in list(self.routes[c]):
+                if not any(r is q for q in want):
+                    self.uncommit(r)
+            for r in want:
+                if not any(r is q for q in self.routes[c]):
+                    self.recommit(r)
+        self.groups = dict(groups)
+        self.plane_fail = list(fail)
 
     # -- results --------------------------------------------------------------------------------------------------------
     def collect_unrouted(self):
@@ -2466,7 +2812,11 @@ class Router:
                 continue
             for pa, pb, _, _ in self.missing(n):
                 out.append(dict(net=n.name, a=pa.name, b=pb.name, a_xy=self.bxy(pa.x, pa.y), b_xy=self.bxy(pb.x, pb.y),
-                                reason='no legal path found'))
+                                reason='no legal path found' + ('; ' + self.why[n.code] if n.code in self.why else '')))
+        for n, g in self.island_fail:
+            p = g.pads[0]
+            out.append(dict(net=n.name, a=p.name, b=f'the rest of the {d.lname[n.plane]} pour', a_xy=self.bxy(p.x, p.y), b_xy=None,
+                            reason='this piece of the pour is cut off by tracks and no bridge could be routed'))
         for n, p in getattr(self, 'plane_fail', []):
             out.append(dict(net=n.name, a=p.name, b=f'{d.lname[n.plane]} plane', a_xy=self.bxy(p.x, p.y), b_xy=None,
                             reason='no legal place for a via beside the pad'))
@@ -2521,19 +2871,21 @@ class Output:
                     b.Add(v)
                     self.created.append(v)
                     self.by_uuid[v.m_Uuid.AsString()] = rt
-        b.BuildConnectivity()
-        try:
-            pcbnew.ZONE_FILLER(b).Fill(b.Zones())
-        except Exception as e:                                           # the fill is KiCad's; say so and go on
-            r.log.append(f'zone fill failed: {e}')
         pcbnew.SaveBoard(str(self.out), b)
 
     def drc(self):
+        """KiCad's own check on the saved board. kicad-cli refills the zones and saves them into the file: the filler
+        reached from Python does not know the board-edge and hole clearances (tools/build_p4_board.py found that)."""
         rep = self.out.with_suffix('.drc.json')
         try:
-            subprocess.run(['kicad-cli', 'pcb', 'drc', '--format', 'json', '--severity-all', '-o', str(rep), str(self.out)],
-                           capture_output=True, text=True, timeout=600)
-            return json.loads(rep.read_text())
+            try:
+                sys.path.insert(0, str(Path(__file__).resolve().parent))
+                import build_p4_board
+                return build_p4_board.run_drc(self.out, str(rep), refill=True)
+            except ImportError:
+                subprocess.run(['kicad-cli', 'pcb', 'drc', '--format', 'json', '--severity-all', '--units', 'mm', '-o', str(rep),
+                                '--refill-zones', '--save-board', str(self.out)], capture_output=True, text=True, timeout=900)
+                return json.loads(rep.read_text())
         except Exception as e:
             self.r.log.append(f'DRC could not be run: {e}')
             return None
@@ -2569,8 +2921,14 @@ class Output:
                 continue
             else:
                 nets_done.add(rt.net)
-                r.reset_net(n)
-                ok = any(r.route_net(n, lv, r.kind_of(n)) for lv in ((0,) if n.code in r.front_only else (1, 2)))
+                was = r.reset_net(n)
+                whole = len(was[1]) == 1
+                ok = r.route_net(n, r.level_of(n), r.kind_of(n)) or (n.code not in r.front_only and (
+                    r.rip_and_route(n, 1, r.kind_of(n)) or r.cluster_fix(n, level=1) or r.route_net(n, 2, r.kind_of(n))))
+                if whole and not ok:                 # better a complete net with the fault named than a broken one
+                    r.restore_net(n, was)
+                    self.repairs.append(f'{n.name}: {why}; a re-route with more room failed, so the route was kept as it was')
+                    continue
             self.repairs.append(f'{n.name}: {why}, re-routed with 0.025 mm more room' + ('' if ok else ' (incomplete)'))
             changed += 1
         # Copper islands: a pour cut in pieces by tracks on its layer, or a pad the pour did not reach. KiCad names two
@@ -2603,10 +2961,10 @@ class Output:
             key = tuple(sorted(name for _, name in sides))
             if key in done or sides[0][1] == sides[1][1]:
                 continue
-            done.add(key)
-            for lv in (0, 1):
+            for lv in (0, 1, 2):
                 rt = r.connect(net, sides[0][0], sides[1][0], lv, kind='bridge', widths=[r.neck(net), max(d.min_track, min(net.width, 0.2))])
                 if rt is not None:
+                    done.add(key)
                     rt.pads = sides[0][0].pads + sides[1][0].pads
                     r.commit(rt)
                     self.repairs.append(f'{net.name}: {key[0]} and {key[1]} were not joined through the pour; bridged with a track')
@@ -2622,11 +2980,12 @@ class Output:
             if not n.code or not n.pads:
                 continue
             lay = defaultdict(float)
-            nv, narrow = 0, False
+            nv, narrow = 0, 0.0
             for rt in r.routes[n.code]:
                 for fl, pts, w in rt.segs:
                     lay[d.lname[fl]] += poly_len(pts)
-                    narrow |= w < n.width - 1e-9 and rt.kind not in ('diff',)
+                    if w < n.width - 1e-9 and rt.kind not in ('diff',):
+                        narrow += poly_len(pts)
                     if fl in d.avoid_fls and fl != 0:
                         for p, q in zip(pts, pts[1:]):
                             back.append(dict(net=n.name, a=r.bxy(*p), b=r.bxy(*q), length=round(math.hypot(q[0] - p[0], q[1] - p[1]), 3)))
@@ -2636,7 +2995,7 @@ class Output:
             complete = (len(r.groups.get(n.code, [])) <= 1) if n.kind != 'plane' else not any(q is n for q, _ in getattr(r, 'plane_fail', []))
             nets[n.name] = dict(net_class=n.cls, kind=n.kind, pads=len(n.pads), complete=bool(complete),
                                 length_mm=round(sum(lay.values()), 3), layers={k: round(v, 3) for k, v in lay.items()},
-                                vias=nv, narrower_than_class=bool(narrow))
+                                vias=nv, narrower_than_class=bool(narrow), narrow_mm=round(narrow, 2))
         unrouted = r.collect_unrouted()
         out = dict(board=str(d.path), output=str(self.out), tool='tools/route_p4_b.py', grid_mm=r.h,
                    search_core='C' if r.lib is not None else 'Python',
@@ -2679,6 +3038,7 @@ def main():
     ap.add_argument('--grid', type=float, default=None, help='lattice pitch in mm (default 0.05; 0.1 without the C core)')
     ap.add_argument('--time-limit', type=float, default=1200.0, help='seconds allowed for routing before it stops and writes')
     ap.add_argument('--no-drc', action='store_true')
+    ap.add_argument('--attempts', type=int, default=6, help='fresh starts allowed, each with the nets left over routed first')
     ap.add_argument('--short-span', type=float, default=SHORT_SPAN, help='nets up to this size (mm) are routed before the plane vias')
     ap.add_argument('--quiet', action='store_true')
     a = ap.parse_args()
@@ -2703,6 +3063,7 @@ def main():
     log(f'{src.name}: {len(design.pads)} pads, {sum(1 for n in design.nets.values() if n.pads)} nets, layers {" ".join(design.lname)}')
     router = Router(design, h, lib, a.time_limit)
     router.short_span = a.short_span
+    router.attempts = a.attempts
     output = Output(router, out)
     try:
         router.run()
@@ -2730,7 +3091,7 @@ def main():
     for u in res['unrouted']:
         print(f"  NOT ROUTED {u['net']}: {u['a']} {u['a_xy']} to {u['b']} {u['b_xy'] or ''} ({u['reason']})")
     for e in res['pairs']:
-        if not e['coupled']:
+        if e['coupled'] is False:
             print(f"  PAIR NOT COUPLED {e['pair']}: {e['why']}")
     for b in res['back_tracks']:
         print(f"  BACK TRACK {b['net']}: {b['a']} to {b['b']}")
