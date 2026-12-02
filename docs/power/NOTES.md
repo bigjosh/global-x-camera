@@ -1151,3 +1151,11 @@ documentation update; exact latch timing and rail ordering are not newly measure
 **Rejected:** a second TPS22918DBVR feeding only the analog pins; raising the rail to 1.83 V with the adjustable regulator and 0.1% resistors (19 mV left at the ceiling); fitting the bypass link across the switch.
 **If the bench shows the floor is short:** the main buck's footprint takes the adjustable TPS62825DMQR from the fallback kit, set to 1.83 V.
 **Evidence:** direct user reply, November 27; the study's worst-case stack as corrected by its checker ([parts list](../custom-pcb/beta-parts-list.md), Design values). Not measured.
+
+## 2026-12-02  ESP32-P4 board: reset supervisor chosen; power block as built
+
+**Why:** the fixture feeds 3.3 V into the rail with the latch off, and the TPS63802's power-good is then low or undefined, so the module's enable pin is driven by a supervisor on the 3.3 V rail (proposed November 30; taken as the default when the user gave the build to run alone). Chosen: TI TPS3840DL29DBVR, open drain, 2.9 V falling, about 3.0 V rising, start-up delay 350 us at most, with 10 k to 3.3 V and 100 nF on the enable net. Power-good reaches the enable net only through the unfitted link LK101.
+**Also in the block:** a third 22 uF at the regulator's output pin and 100 nF at the supervisor, both beyond the documents and both asked for by TI's datasheets; the HOLD series position fitted with 1 k; MODE tied low (power save); the alternate regulator TPS62825 as an island of unfitted footprints that shares only the latched node, 3.3 V and ground.
+**Rejected:** the 3.0 V supervisor (releases at 3.1 V, too near the rail); power-good on the enable pin.
+**Not checked:** 3.3 V fed into the regulator's output with no input; the kit coil saturates at 4.8 A against a current limit of up to 5.75 A.
+**Evidence:** `hardware/beta/p4/circuit/power.json` and its second check; TI SNVSB03E and SLVSEU9D.

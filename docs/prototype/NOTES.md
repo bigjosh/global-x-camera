@@ -607,3 +607,19 @@ wiring change; target left in recovery with HIGH HOLD for the user's meter.
 **Rejected:** the plate polarity; behind the cell; a rule area inside the footprint (its file syntax could not be checked without KiCad installed).
 **Not checked:** the footprint has not been opened in KiCad; fabricator limits for matte black mask; an independent check of geometry, file validity, fabrication and placement was running when this was written.
 **Evidence:** direct user reply, November 30; the scripts' printed checks.
+
+## 2026-12-02  ESP32-P4 board: what the automatic build changed in the mechanical design
+
+**Why:** drawing the real footprints showed four things the placement drafts had wrong, and the camera connector's routing needed a fifth.
+- **LED hole:** the SunLED part needs a 3.2 mm hole, not the 2.0 mm drawn. At 12.1 mm below the top edge that hole touches the shutter switch's centre pad, so the LED sits at 12.6 mm. The footprint owns the hole.
+- **FETs beside the LED:** four SOT-23 in a row do not fit the real lands. They stand two and two: Q501 (17.1, 13.1), Q502 (17.1, 9.6), Q503 (27.7, 13.1) in the front view; the fourth place is free, and the HOLD FET sits with the latch. Two LED resistors stand between the LED and the FETs with courtyards overlapping; their lands and bodies are clear.
+- **Card socket:** 14.05 mm deep from the edge and 13.1 mm along it; the draft had the two swapped.
+- **Corner radius:** 3.18 mm, the control-cluster script's figure.
+- **Camera slot (user agreed December 2):** its connector-side edge is 0.9 mm from the head, not 1.4 mm, and the far side 1.8 mm, not 1.3 mm. The connector's lens-side row carries the clock pair and a data pair out through the strip between its pads and the slot, and four tracks need the half millimetre. The total travel of the head is unchanged.
+- **Camera pairs:** one layer, no vias, clock true. The D0 pair's polarity is exchanged at the connector and undone in the sensor (register 0x030c = 0x00C2; the prototype's value gives no image). Tracks neck to 0.127 mm under and beside the connector, so the order is 5/5 mil. D1 is 5.9 mm longer than the clock.
+- **Antenna:** TI's AN043 meandered inverted-F, which is the 15.2 x 5.7 mm one; DN007 is 25.7 x 7.5 mm and does not fit. KiCad's own AN043 footprint was not used (its ground via has a 0.1 mm ring). Two millimetres beyond the open tip are kept free of copper, which is why the logo sits 2.5 mm further left than first drawn.
+**Constraints learned from PCBWay's own pages:** inner copper is 1 oz on every standard 1.6 mm four-layer stack; 100 ohm pairs are 0.17 mm with a 0.18 mm gap, the 50 ohm feed 0.30 mm; black mask keeps a bridge only between pads 0.22 mm or more apart; hole to hole 0.3 mm; JLCPCB lists no matte black. The order form's options and the note to paste are in `hardware/beta/p4/fab-rules.json`.
+**KiCad 10 lessons:** zones must be filled by `kicad-cli pcb drc --refill-zones --save-board`, not from Python; a footprint is flipped only after it is on a board; a syntax error in a `.kicad_dru` file is silent; KiCad applies one skew rule and one pair-gap range per net; `SaveBoard` rewrites the project file; this machine has no global library tables.
+**Rejected:** vias in the camera pairs; a swapped clock; moving the camera connector; four FETs in a row; a 2.0 mm LED hole.
+**Not checked:** the camera connector's numbering rests on ST's photograph of the flex (read twice, by two people); the LED's handedness and the dial's wiper pad are from drawings; the antenna is neither simulated nor measured.
+**Evidence:** the seven block files' notes and their second checks; `tools/route_p4_camera.py`'s report; `hardware/beta/p4/fab-rules.json`; direct user reply, December 2 ("Slot change is fine").
