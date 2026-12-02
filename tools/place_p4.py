@@ -92,7 +92,6 @@ W_CROSS = 0.6                            # cost of one ratsnest crossing, in mil
 
 # Where a "near" pad cannot be reached, the pad at the other end of the net, with the reason.
 NEAR_OVERRIDE = {
-    'C108': ('U201.87', 'power.json: "Beside module pad 87"; its "near" names the supervisor, which cannot stand there'),
     'C202': ('U101.6', 'no room for a second 0603 by pads 85/86 (cell on one side, antenna feed on the other): bulk at the regulator output'),
     'R601': ('J101.1', 'sensors.json: at the cell end of the VCELL track if the placement can'),
     'R302': ('J301.25', 'module pad 66 is under the ASA dial: the pull-up goes to the connector end of CAM_SCL'),
@@ -126,7 +125,6 @@ TEMPLATES = [
         'C106': (0.45, 2.57, 180), 'C202': (0.45, 4.12, 180),        # 3V3 pad over pad 6; C202 is the module's second 22 uF
         'R109': (-2.47, -1.9, 0), 'R110': (-2.47, -0.7, 180),        # enable divider at pad 1
         'R108': (-2.47, 0.5, 180), 'R107': (-2.47, 1.7, 0),          # feedback divider at pad 4, FB pads toward the IC
-        'LK101': (-2.47, 2.9, 180),                                  # power-good link at pad 5
     }),
     # The orientation sensor (pads 7 to 10 on +x): its three capacitors in a row off the supply side, 3V3 ends
     # level with pads 9 and 10, ground ends level with pads 7 and 8 (sensors.json: C604 across pads 8 and 9,
