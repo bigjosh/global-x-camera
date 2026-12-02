@@ -967,7 +967,7 @@ def stackup_text(rules):
     rows += [f'(layer "B.Mask" (type "Bottom Solder Mask") (color {q(s["mask_color"])}) (thickness {s["mask"]}))',
              '(layer "B.Paste" (type "Bottom Solder Paste"))',
              f'(layer "B.SilkS" (type "Bottom Silk Screen") (color {q(s["silk_color"])}))',
-             f'(copper_finish {q(s["finish"])})', '(dielectric_constraints yes)']
+             f'(copper_finish {q(s["finish"])})', '(dielectric_constraints no)']      # no impedance control is ordered (fab-rules.json, order); the Gerber job file repeats this flag
     return '(stackup\n\t\t\t' + '\n\t\t\t'.join(rows) + '\n\t\t)\n\t\t'
 
 
@@ -1523,26 +1523,59 @@ def silkscreen(board, B, placed, parked, M, report, date):
             return False
         return not any(overlap(box, b) for r, b in obstacles if r != ref) and not any(overlap(box, b) for b in own[ref][1])
 
+    def gap(box, c):                                    # between two boxes; 0 when they touch or overlap
+        return math.hypot(max(c[0] - box[2], box[0] - c[2], 0), max(c[1] - box[3], box[1] - c[3], 0))
+
     # Polarity marks at the cell and charge pads, drawn before any reference so that they get the room: the pack's
-    # wires are soldered by hand and nothing on the board survives a reversed cell.
-    MARK = 1.2
-    for ref in sorted(own, key=ref_key):
-        m = re.fullmatch(r'(CELL|CHARGE)([+-])', placed[ref].GetValue())
-        if not m:
-            continue
-        c = own[ref][0]
-        cx, cy, d = (c[0] + c[2]) / 2, (c[1] + c[3]) / 2, MARK / 2 + 0.2
-        for x, y in ((cx, c[3] + d), (cx, c[1] - d), (c[0] - d, cy), (c[2] + d, cy)):
-            box = (x - MARK / 2, y - MARK / 2, x + MARK / 2, y + MARK / 2)
-            if free(box, ref):
-                B.line((x - MARK / 2 + 0.1, y), (x + MARK / 2 - 0.1, y), pcbnew.F_SilkS, 0.2)
-                if m.group(2) == '+':
-                    B.line((x, y - MARK / 2 + 0.1), (x, y + MARK / 2 - 0.1), pcbnew.F_SilkS, 0.2)
-                taken.append(box)
-                report['notes'].append(f'polarity mark "{m.group(2)}" for {ref} ({placed[ref].GetValue()}) at ({r3(x)}, {r3(y)})')
+    # wires are soldered by hand and nothing on the board survives a reversed cell. A mark is 1.2 mm if that fits,
+    # else 1.0 or 0.8 mm; it stands as near its own pad as it can, clear of the pad's own outline, and at least
+    # 1 mm nearer to its own pad than to any other of these pads, so that it cannot be read as the neighbour's.
+    # A mark that finds no place stops the build: until December 2 it was only listed, and three of four were missing.
+    MARK_SIZES, MARK_REACH, MARK_STEP, MARK_OWN = (1.2, 1.0, 0.8), 1.2, 0.05, 1.0
+    marks = {ref: re.fullmatch(r'(CELL|CHARGE)([+-])', placed[ref].GetValue()) for ref in own}
+    marks = {ref: m for ref, m in marks.items() if m}
+    for ref in sorted(marks, key=ref_key):
+        m, c = marks[ref], own[ref][0]
+        cx, cy = (c[0] + c[2]) / 2, (c[1] + c[3]) / 2
+        others = [own[r][0] for r in marks if r != ref]
+        keep_out = grow(c, 0.15)                        # the pad's own silkscreen outline
+        best = None
+        for mark in MARK_SIZES:
+            nx, ny = (int(round((b - a + 2 * (MARK_REACH + mark)) / MARK_STEP)) for a, b in ((c[0], c[2]), (c[1], c[3])))
+            places = []
+            for ix in range(nx + 1):
+                x = c[0] - MARK_REACH - mark + ix * MARK_STEP
+                for iy in range(ny + 1):
+                    y = c[1] - MARK_REACH - mark + iy * MARK_STEP
+                    box = (x - mark / 2, y - mark / 2, x + mark / 2, y + mark / 2)
+                    d = gap(box, c)
+                    if overlap(box, keep_out) or d > MARK_REACH or any(gap(box, o) < d + MARK_OWN for o in others):
+                        continue
+                    # nearest first; then the place most nearly opposite the middle of a side
+                    places.append((round(d, 3), round(min(abs(x - cx), abs(y - cy)), 3), x, y, box))
+            best = next(((x, y, mark, box) for _, _, x, y, box in sorted(places) if free(box, ref)), None)
+            if best:
                 break
-        else:
-            report['pad_problems'].append(f'{ref} ({placed[ref].GetValue()}): no room for its polarity mark on the silkscreen')
+        if not best:
+            raise SystemExit(f'build_p4_board: {ref} ({placed[ref].GetValue()}): no room for its polarity mark on the silkscreen '
+                             f'within {MARK_REACH} mm of the pad, down to {MARK_SIZES[-1]} mm. Nothing on the board survives a reversed cell: '
+                             'make room in the placement, or change the mark rule on purpose.')
+        x, y, mark, box = best
+        B.line((x - mark / 2 + 0.1, y), (x + mark / 2 - 0.1, y), pcbnew.F_SilkS, 0.2)
+        if m.group(2) == '+':
+            B.line((x, y - mark / 2 + 0.1), (x, y + mark / 2 - 0.1), pcbnew.F_SilkS, 0.2)
+        taken.append(grow(box, 0.15))
+        report['notes'].append(f'polarity mark "{m.group(2)}" for {ref} ({placed[ref].GetValue()}), {mark} mm, at ({r3(x)}, {r3(y)})')
+
+    # References. One is printed only where it is plainly its own part's: its middle at least 0.1 mm nearer to its
+    # own part than to any other part. A reference that could be read as the neighbour's is worse than none; the
+    # parts are placed from the assembly drawings, which carry every reference.
+    courts = {r: own[r][0] for r in own}
+
+    def plainly_own(x, y, ref):
+        pt = (x, y, x, y)
+        d = gap(pt, courts[ref])
+        return all(gap(pt, c) >= d + 0.1 for r, c in courts.items() if r != ref)
 
     for ref in sorted(own, key=ref_key):
         fp = placed[ref]
@@ -1562,11 +1595,11 @@ def silkscreen(board, B, placed, parked, M, report, date):
             options.append((cx, cy, 0))                 # under the part's own body, if nothing turns or shines there
         for x, y, angle in options:
             box = (x - w / 2, y - h / 2, x + w / 2, y + h / 2) if angle == 0 else (x - h / 2, y - w / 2, x + h / 2, y + w / 2)
-            if free(box, ref):
+            if free(box, ref) and plainly_own(x, y, ref):
                 text.SetPosition(P(x, y))
                 text.SetTextAngleDegrees(angle)
                 text.SetVisible(True)
-                taken.append(box)
+                taken.append(grow(box, 0.15))           # 0.15 mm between two texts
                 break
         else:
             text.SetVisible(False)

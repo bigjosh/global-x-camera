@@ -101,8 +101,10 @@ RULES = '''
 # The pair-gap rule is for the whole pair, not for the area: KiCad 10.0.8 takes ONE gap range per pair (tried: with an
 # area-only rule the necked half of CSI_D1 was counted as uncoupled). 0.127 mm is the neck; up to 0.36 mm where a pair
 # leaves two pads at 0.35 mm pitch. Outside the area the 0.15 mm clearance and track-width rules still hold.
+# The 0.127 mm is for tracks and pads only. A pour keeps its own clearance there too (0.25 mm; 0.4 mm from the pairs):
+# until December 2 this rule had no item type and the ground pour stood 0.1275 mm from the connector's pads.
 (rule "camera_neck_clearance"
-	(condition "A.intersectsArea('camera_neck') && B.intersectsArea('camera_neck')")
+	(condition "A.Type != 'Zone' && B.Type != 'Zone' && A.intersectsArea('camera_neck') && B.intersectsArea('camera_neck')")
 	(constraint clearance (min 0.127mm)))
 (rule "camera_neck_width"
 	(condition "A.Type == 'Track' && A.intersectsArea('camera_neck')")

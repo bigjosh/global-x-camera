@@ -135,7 +135,7 @@ def parts_list(circuit, out, bought=()):
             rows.sort(key=lambda kg: board_tool.ref_key(kg[1]['refs'][0]))
             for (_, _, footprint), g in rows:
                 n = len(g['refs'])
-                w.writerow([n, n * BOARDS, order_quantity(footprint, n) if fitted else '', ' '.join(g['refs']), ' / '.join(g['values']), g['mpn'],
+                w.writerow([n, n * BOARDS, order_quantity(footprint, n) if fitted and g['mpn'] else '', ' '.join(g['refs']), ' / '.join(g['values']), g['mpn'],
                             g['manufacturer'], footprint, g['description']])
             counts[fitted] = (len(rows), sum(len(g['refs']) for _, g in rows))
             w.writerow([])
@@ -297,6 +297,33 @@ def checks(board_path, gerber_files, drill_files, circuit):
                  via_hole=f'{small:g}', contact_holes=NUMBER_WORDS[len(dots)].lower(), contact_pad=f'{contacts.PAD_GOLD:g}', contact_copper=f'{contacts.PAD_COPPER:g}',
                  slot=f'{slot[2] - slot[0]:.1f} x {slot[3] - slot[1]:.1f} mm', slot_corner=f'{board_tool.SLOT_CORNER_R:g}', corner=f'{board_tool.CORNER_R:g}')
     notes.append(f'drill files: {sum(holes["PTH"].values())} plated holes, {facts["unplated_holes"][0].lower() + facts["unplated_holes"][1:]}')
+
+    # Where the copper under 0.15 mm is: the order note tells the fabricator, so it is measured, not remembered.
+    roles, _ = board_tool.find_roles(parts, board_tool.Library(board_tool.GXB))
+    conn = next(fp for fp in board.GetFootprints() if fp.GetReference() == roles['camconn'])
+    box = lambda item: (lambda b: (pcbnew.ToMM(b.GetLeft()), pcbnew.ToMM(b.GetTop()), pcbnew.ToMM(b.GetRight()), pcbnew.ToMM(b.GetBottom())))(item.GetBoundingBox())
+    pads = [box(pad) for pad in conn.Pads()]
+    gap = lambda a, b: math.hypot(max(b[0] - a[2], a[0] - b[2], 0), max(b[1] - a[3], a[1] - b[3], 0))
+    thin = [t for t in board.GetTracks() if t.Type() != pcbnew.PCB_VIA_T and pcbnew.ToMM(t.GetWidth()) < 0.149]
+    assert thin, 'no track under 0.15 mm on the board: the order note and the 5/5 mil option speak of some'
+    narrowest = min(pcbnew.ToMM(t.GetWidth()) for t in thin)
+    assert narrowest >= 0.1269, f'a track is {narrowest} mm wide, under the 5 mil the order asks for'
+    stray = sorted({t.GetNetname() for t in thin if not re.match(r'(CAM_|CSI_|GND$)', t.GetNetname())})       # ground: the connector's ground pins
+    assert not stray, f'tracks under 0.15 mm on nets that are neither the camera\'s nor ground: {stray}'
+    ends = [(pcbnew.ToMM(q.x), pcbnew.ToMM(q.y)) for t in thin for q in (t.GetStart(), t.GetEnd())]
+    reach = max(min(gap((x, y, x, y), pad) for pad in pads) for x, y in ends)     # the far end of the farthest track, from the connector's nearest pad
+    assert reach <= 10, f'a track under 0.15 mm is {reach:.1f} mm from {roles["camconn"]}: the order note says they are near it'
+    layer_no = {name: i + 1 for i, name in enumerate(('F.Cu', 'In1.Cu', 'In2.Cu', 'B.Cu'))}
+    layers = sorted({layer_no[t.GetLayerName()] for t in thin})
+    facts['thin_reach'] = str(math.ceil(reach))
+    facts['thin_layers'] = ' and '.join(map(str, layers)) if len(layers) < 3 else ', '.join(map(str, layers[:-1])) + ' and ' + str(layers[-1])
+    notes.append(f'tracks under 0.15 mm: {len(thin)}, all {narrowest:g} mm or wider, on the camera\'s nets and its ground pins, on layers {facts["thin_layers"]}, '
+                 f'none further than {reach:.1f} mm from {roles["camconn"]}')
+    # The antenna's keep-out, for item 8. That it holds no copper is KiCad's rule check: a breach is an error and stops the build.
+    areas = [box(z) for z in board.Zones() if z.GetIsRuleArea() and z.GetZoneName().startswith('antenna')]
+    assert areas, 'no rule area named "antenna..." on the board'
+    x0, y0, x1 = min(a[0] for a in areas), min(a[1] for a in areas), max(a[2] for a in areas)
+    facts['antenna_area'] = f'{round(x1 - x0)} x {round(oy + board_tool.H - y0)}'
     return notes, facts
 
 
@@ -336,8 +363,8 @@ def assembly(board_path, circuit, out):
         o = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -4 {W + 4} {H + 11}" width="{(W + 4) * 4}mm" height="{(H + 11) * 4}mm" font-family="Helvetica, Arial, sans-serif">',
              f'<rect x="-2" y="-4" width="{W + 4}" height="{H + 11}" fill="#ffffff"/>',
              f'<text x="0" y="{H + 3}" font-size="1.7">Global X camera, {board_tool.REVISION}: assembly, parts side, {title}.</text>',
-             f'<text x="0" y="{H + 5.4}" font-size="1.7">{fitted} fitted parts (filled), {len(shapes) - fitted} footprints with no part (dashed). '
-             f'Dark pad: pad 1. Circles: holes.</text>',
+             f'<text x="0" y="{H + 5.4}" font-size="1.7">{fitted} fitted parts (filled), {len(shapes) - fitted} footprints on this side with no part (dashed; wire pads among them).</text>',
+             f'<text x="0" y="{H + 7.8}" font-size="1.7">Dark pad: pad 1. Circles: holes.</text>',
              f'<rect x="0" y="0" width="{W}" height="{H}" rx="{R}" fill="#f4f4f4" stroke="#000" stroke-width="0.15"/>',
              f'<rect x="{slot[0]}" y="{slot[1]}" width="{slot[2] - slot[0]}" height="{slot[3] - slot[1]}" rx="{board_tool.SLOT_CORNER_R}" fill="#ffffff" stroke="#000" stroke-width="0.15"/>']
         rings = [f'<circle cx="{x:.3f}" cy="{y:.3f}" r="{r:.3f}" fill="#ffffff" fill-opacity="0.6" stroke="#000" stroke-width="0.1"/>' for x, y, r in holes]
@@ -353,7 +380,7 @@ def assembly(board_path, circuit, out):
             for px, py, pw, ph, first in sh['pads']:
                 shade = ('#555' if first else '#d9c98a') if sh['fitted'] else ('#bbb' if first else '#e8e8e8')
                 o.append(f'<rect x="{px:.3f}" y="{py:.3f}" width="{pw:.3f}" height="{ph:.3f}" fill="{shade}"/>')
-            label = sh['ref'] if kind == 'refs' else (sh['value'] if sh['fitted'] else '')
+            label = sh['ref'] if kind == 'refs' else (sh['value'] if sh['fitted'] or re.fullmatch(r'(CELL|CHARGE)[+-]', sh['value']) else '')      # the wire pads keep their polarity
             if not label:
                 continue
             w, h = x1 - x0, y1 - y0
@@ -406,7 +433,7 @@ def main():
     notes_text = (f'Global X camera, ESP32-P4 beta board, revision {board_tool.REVISION}\n'
                   f'Generated by tools/build_p4_fab.py from hardware/beta/p4/fab-rules.json. Nothing here has been checked against parts in hand.\n\n'
                   f'Fabricator: {order.get("fabricator", "")}\n\nOrder form options:\n'
-                  + ''.join(f'  {k}: {v}\n' for k, v in order.get('options', {}).items())
+                  + ''.join(f'  {k}: {str(v).format(**facts) if "{" in str(v) else v}\n' for k, v in order.get('options', {}).items())
                   + '\nText for "Other special request":\n\n' + order['note_text'].format(**facts)
                   + '\n\nStencil (order it with the boards):\n' + ''.join(f'  {k}: {v}\n' for k, v in stencil.items() if k != 'why')
                   + f'\nFiles in {ZIP_NAME} (all in one folder):\n' + ''.join(f'  {p.name}\n' for p in zipped))
