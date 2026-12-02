@@ -2,7 +2,7 @@
 
 The board is generated, not drawn by hand. One description of the circuit feeds the schematic, the board and the checks, so they cannot drift apart. This file states the conventions every script and every circuit file follows. The design decisions themselves are in [p4-hardware-questions.md](../../../docs/custom-pcb/p4-hardware-questions.md) and the notes.
 
-Status: first automatic build, made on November 30 while the owner was away. Nothing has been checked against parts in hand. See [p4-board-report.md](../../../docs/custom-pcb/p4-board-report.md) once it exists.
+Status: a complete routed board with fabrication files, built on November 30 and December 2 and reviewed once. Nothing has been checked against parts in hand and nothing has been ordered. [p4-board-report.md](../../../docs/custom-pcb/p4-board-report.md) says what was decided, what was checked and what to look at with parts in hand.
 
 ## Tools
 
@@ -16,13 +16,17 @@ KiCad 10.0.8 (`kicad-cli`, and the `pcbnew` Python module with the system `pytho
 | `hardware/beta/p4/placement.json` | Where each part sits. |
 | `hardware/beta/GXB.pretty/` | Custom footprints, each written by a `tools/build_*_footprint.py` script. |
 | `hardware/beta/p4/gxb.kicad_pro`, `gxb.kicad_sch`, `gxb.kicad_pcb` | The KiCad project, generated. |
-| `hardware/beta/p4/fab/` | Gerbers, drill files, position file, parts list. |
+| `hardware/beta/p4/fab/` | Gerbers, drill files, position file, parts list, assembly drawings, order notes. |
+| `hardware/beta/p4/fab-rules.json` | The fabricator's rules, the order form's options and note, the build order. |
+| `tools/build_p4_all.py` | The whole chain in one command: checks, schematic, placement (`--place`), board, routing, rule check, fabrication files (`--fab`). |
 | `tools/build_p4_schematic.py` | circuit files to schematic. |
 | `tools/build_p4_board.py` | circuit files, placement and mechanical data to an unrouted board. |
 | `tools/place_p4.py` | Places the parts the mechanical design does not fix. |
 | `tools/route_p4_camera.py` | Routes the camera connector's fan-out and the CSI pairs by rule. |
-| `tools/route_p4.py`, `tools/route_p4_b.py`, `tools/route_p4_freerouting.py` | Route the rest of the board (two routers written here, and a wrapper round Freerouting). |
-| `tools/build_p4_fab.py` | Writes the fabrication files from the finished board. |
+| `tools/route_p4_b.py` | Routes the rest of the board. This is the router the build uses. |
+| `tools/route_p4.py`, `tools/route_p4_freerouting.py` | An earlier router and a wrapper round Freerouting. Neither completes the board; kept for comparison, not used. |
+| `tools/build_p4_fab.py` | Writes the fabrication files, the parts list, the assembly drawings and the order notes from the finished board and `fab-rules.json`. |
+| `tools/build_contacts_footprint.py`, `tools/build_logo_footprint.py` | The contact row and the lettering on the back. |
 | `tools/check_p4_circuit.py` | Checks the circuit files against these conventions. |
 | `tools/check_p4_schematic.py` | Compares the schematic's netlist with the circuit files and runs ERC. |
 

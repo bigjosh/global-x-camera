@@ -1,0 +1,133 @@
+# ESP32-P4 beta board: report on the generated board package
+
+**Status, December 2, 2026: a complete routed board with fabrication files exists. Nothing has been ordered and nothing has been checked against a part, a module or a board. The package was built by scripts while the owner was away and then cut down with the owner on December 2; it has had one independent review (circuit, routing, fabrication), whose findings are acted on below.**
+
+This report states what the package is, what was decided without the owner, what was checked and how, and what must be looked at with parts in hand. The reasons for decisions are in the notes ([decisions](../decisions/NOTES.md), [prototype](../prototype/NOTES.md), [power](../power/NOTES.md)). The conventions of the build are in [hardware/beta/p4/README.md](../../hardware/beta/p4/README.md). The [hardware questions document](p4-hardware-questions.md) is the study the design started from; where the two differ, this report and the circuit files are the board.
+
+## The package
+
+| What | Where |
+|---|---|
+| Circuit, the source of truth: 131 footprints, 85 fitted parts, 68 nets | `hardware/beta/p4/circuit/*.json` (each file ends with its assumptions and open points) |
+| Block diagram | [p4-block-diagram.svg](p4-block-diagram.svg) |
+| Schematic, board, project | `hardware/beta/p4/gxb.kicad_sch`, `gxb.kicad_pcb`, `gxb.kicad_pro` (KiCad 10) |
+| Fabrication files | `hardware/beta/p4/fab/`: Gerbers, drill files, `gxb-beta-p4-r1-fab.zip` for upload |
+| Order form options, the note to paste, the stencil order | `hardware/beta/p4/fab/ORDER-NOTES.txt` |
+| Parts list with spares and the things bought separately | `hardware/beta/p4/fab/gxb-bom.csv` |
+| Assembly drawings and the build order | `fab/gxb-assembly-refs.png`, `fab/gxb-assembly-values.png`, `fab/ASSEMBLY-NOTES.txt` |
+| Position file | `fab/gxb-pos-front.csv` |
+| Routing and rule-check reports | `hardware/beta/p4/gxb.route-report.json`, `gxb.drc.json` |
+
+Rebuild everything from the circuit files with `python3 tools/build_p4_all.py --place --fab`. The board is never edited by hand. The router's searches are limited by the clock, so two builds can differ in detail; the fabrication files in the repository are the ones made from the board file beside them.
+
+## The board in one paragraph
+
+85.60 x 53.98 x 1.6 mm, four layers (parts and signals on the front, a solid ground plane, a 3.3 V pour with some signals, a ground pour on the back), matte black, gold finish. Every part is on the front. The back is the face the user sees: the owner's "GLOBAL X" lettering in gold at the lower left, and behind the cell a row of six gold contacts in a fine outline between two flush magnets, for a clip-on programming and charging adapter. A Waveshare ESP32-P4-Module is soldered by hand. The camera module sits in a slot and plugs into a 30-pin connector; a microSD socket is at the right edge; two dials, the shutter switch and an RGB LED are along the top; a printed 2.4 GHz antenna is on the bottom edge beside the cell.
+
+## What the circuit is now, block by block
+
+- **Power.** The cell feeds a P-FET latch started by the shutter switch and held by the module (HOLD, GPIO28). A TPS63802 buck-boost makes 3.3 V. The module's enable pin has Espressif's RC (10 k, 100 nF) and a 1 k bleed on 3.3 V; there is no reset supervisor (owner, December 2). The cell is read through 10 k over 4.7 k with no capacitor.
+- **Module.** Camera pairs on pads 41 to 46, camera control on the 1.8 V bank (pads 73 to 76, pull-ups to pad 66), card on GPIO7 to 13, dials and cell sense on GPIO20 to 22, LED on GPIO29 to 31, sensor bus on GPIO2 and GPIO3, console on GPIO37 and 38, BOOT on GPIO35. The full table is in the build README.
+- **Camera.** Three small regulators (2.8 V, 1.8 V, 1.2 V), a 12 MHz oscillator, the connector.
+- **Card.** The socket is on 3.3 V directly, with 10 k pull-ups. No power switch and no series resistors (owner, December 2).
+- **Controls.** Dial wipers go straight to the ADC pins. Each LED colour is sunk by a module pin through its resistor; the anode is on the latched cell voltage.
+- **Sensors.** RV-3032 clock and LIS2DW12 orientation sensor on one bus with a pull-up on SDA only. Neither interrupt pin of the orientation sensor is connected.
+- **Antenna.** A copy of TI's AN043 meandered inverted-F antenna with a three-position matching network (0 ohm fitted in series, two shunt positions empty). It is untuned.
+
+## Decisions taken without the owner
+
+Each of these is mine and can be reversed. The ones marked **(reverses a reply)** go against something the owner said and want a yes or no.
+
+| Decision | Why | To reverse |
+|---|---|---|
+| Contact order: top BAT+, RX, 3V3; bottom GND, TX, BOOT | Ground beside the cell contact, so a short there opens the fuse; ground and 3.3 V at opposite corners, so a misplaced adapter never has both supply pins on contacts | `PADS` in `tools/build_contacts_footprint.py` |
+| A resettable fuse (F201, 0.35 A hold) between the cell and its contact, where the owner asked for a direct connection | The cell's positive terminal is bare gold on a face that lives in a pocket, 0.8 mm from ground | Fit a 0 ohm part on the same pads |
+| 1 k back in the TX line and in the RX line, and 510 ohm in BOOT, on the board **(reverses a reply: the owner moved the UART resistors to the adapter)** | The review found that cell voltage on a bare TX contact (its diagonal neighbour, 1.7 mm away) feeds the whole 3.3 V rail through the pin's protection diode, and that a misplaced adapter can do the same through BOOT. A resistor on the adapter cannot protect a pin on the board | Fit 0 ohm parts |
+| The orientation sensor's interrupt is not connected | It had been moved to module pad 21, which the module joins to the radio chip inside. The camera cannot be woken by the sensor anyway; firmware reads the orientation when it takes a picture | Wire INT1 to pad 19 (GPIO4) in `sensors.json` and `module.json` |
+| The radio chip's three test pads are gone | Their tracks were 22 and 25 mm open-ended conductors along the antenna's ground edge; the radio chip can be updated through the main chip, and its pads on the module's edge can still be probed | Restore TP203 to TP205 in `module.json` |
+| Front-layer tracks may run under the module | Without them its top and cell-side rows cannot be routed | `MODULE_UNDERSIDE_TRACKS` in `tools/build_p4_board.py` |
+| Each contact's plated hole is open in the mask on both faces | Covered on one face it is a pocket that can hold plating chemistry and stain the gold dot | `tools/build_contacts_footprint.py` |
+| No impedance control is ordered | Two of the three camera pairs are 0.127 / 0.127 mm all the way from the connector, so the old request did not match the files; both drawn geometries calculate to about 100 ohm and the pairs are under 15 mm long | `order.impedance_control` in `fab-rules.json` |
+| Order options: PCBWay standard, 5/5 mil, ten boards, gold 2 micro-inch, product number removed, a 0.08 mm stencil with the module's 88 openings kept | See `fab-rules.json`; the gold is the lettering and is handled | Edit `fab-rules.json` |
+| Cell divider 10 k over 4.7 k | With its capacitor removed the ADC needs a low source resistance; it draws 0.3 mA only while the camera is on | `power.json` |
+| BOOT pull-up 4.7 k, not 10 k | BOOT is on the face the user holds; a firm pull-up keeps a damp finger from selecting download mode | `module.json` |
+| One camera data pair has P and N exchanged at the connector | It lets all three pairs reach the module on one layer with no vias; the sensor undoes it with one register | See "Firmware must" below |
+| Polarity marks (+ and -) printed at the cell and charge pads | The cell is wired by hand and nothing survives a reversed cell | `silkscreen()` in `tools/build_p4_board.py` |
+
+The slot's connector-side edge moved 0.5 mm (owner agreed, December 2). The contact row itself, its place and the magnets are the owner's choice (candidate B).
+
+## What was checked, and how
+
+- **Circuit files against their conventions** (`tools/check_p4_circuit.py`): every footprint exists, every pad is listed once, one source per supply net, and no net on module pad 21. 0 problems.
+- **Schematic against the circuit files** (`tools/check_p4_schematic.py`): the schematic's netlist equals the circuit files, and KiCad's electrical rule check passes.
+- **Board against the schematic and the fabricator's rules** (KiCad's design-rule check with zones filled, schematic parity on). See "Routing" for the result of the last build.
+- **Fabrication files** (`tools/build_p4_fab.py`): nothing on the back silkscreen; the back mask has exactly the lettering's and the contact row's openings; no via has a mask opening; the six contact holes are open on both faces; no paste on unfitted footprints; the numbers in the order note are taken from the drill files.
+- **Pin-outs.** Each block's pin numbers were read from a stored or fetched datasheet page, cited in the circuit file, and checked by a second reader when the block was written.
+- **Independent review, December 2.** Three reviewers (circuit, routing, fabrication) each followed by a challenger. It found one wiring error (the interrupt on pad 21), the unprotected TX and BOOT contacts, an order note that described an older board, and the routing weaknesses listed under "Routing". All are acted on. It confirmed on paper: the LED on the module's pins (under 3 mA a colour, never above 3.3 V plus a diode drop), the enable RC against Espressif's 50 microseconds, the bare ADC inputs, the fuse's part number, and that the Gerbers and drill files were sound.
+
+## Routing
+
+ROUTING_SECTION_PENDING
+
+## Known weak points that are accepted
+
+- **A bridge from the BAT+ contact to the 3V3 contact** puts the cell on the 3.3 V rail, above the chip's 3.6 V limit, and the fuse does not open. No order of the six contacts avoids it under the other rules. The bare ground outline round the pocket makes it likely that anything long enough to bridge also touches ground. The adapter must never join those two pins and must pull BOOT low only through a resistor.
+- **No reset supervisor.** After power-off the rail takes an estimated 0.1 to 0.15 s to fall far enough for a clean restart. A second press inside that time may not start the chip.
+- **The antenna is a copy on a different board, untuned,** 1.2 mm from the cell and about 5 mm from a magnet. It should give a close-range link; its resonance is unknown until measured.
+- **The camera pairs** run 0.127 / 0.127 mm near the connector, lane 1 is 5.9 mm longer than the clock, and lane 0 runs 6.3 mm beside the clock pair at a 0.15 mm gap. All are small against the bit period at 804 Mbit/s over these lengths; none was simulated.
+- **The card is powered in download mode** since its switch was removed. An idle card drives none of the lines the boot ROM could use, so this is probably harmless; flash the first board once with a card in to find out.
+- **Between the six contact dots** the back pour cannot fit, so that small clover-shaped area is mask over bare laminate and may read as a slightly different black.
+- **Stack height** is about 4.9 mm nominal against the 5 mm target, and the cell's protection-board end is thicker than its body.
+
+## Firmware must
+
+- Write the sensor's OIF_CTRL (0x030c) = 0x00C2 in software standby: two lanes, clock true, the DATA1 pair inverted. The prototype's value gives no image on this board. If lane errors appear, try 0x0282.
+- Set the camera bank (VO4) to 1.8 V from the bootloader hook before touching GPIO45 to 48.
+- Drive HOLD high early; never enable a pull-down on the LED pins; light a colour by driving its pin low.
+- Average the dial readings (no capacitors) and read the cell with the 0 to 1900 mV attenuation setting while the load is idle (the tap is at most 1.34 V).
+- Enable the pin pull-ups that replace removed parts: card detect (GPIO7) and UART RX (GPIO38). Drive SCL push-pull, or use its pin pull-up at 50 kHz or less.
+- Lower the card pins' drive strength if the clock rings (no series resistors).
+- Keep the radio's enable (GPIO54) low until the radio is wanted; leave GPIO6 alone (it is the radio chip's wire).
+- After power-on wait 20 ms and soft-reset the orientation sensor before use.
+
+## The adapter (not designed yet)
+
+Six spring pins with rounded or crown tips on a 2.2 mm grid and two 3 x 1 mm magnets 13 mm apart, opposite poles to the camera's. `python3 tools/build_contacts_footprint.py` prints the pin places as seen on the adapter's contact face. Rules it must keep: BOOT to ground only through about 470 ohm; series resistors in both UART lines; a 3.3 V supply limited to between 500 mA and 1 A; a charger set to 210 mA or less on BAT+; never a link between BAT+ and 3V3. To program: hold BOOT low, apply 3.3 V, release.
+
+## To check with parts in hand
+
+Before ordering, if a camera module is to hand:
+
+1. **J301's orientation.** It rests on one photograph read two ways. Lay a module on a 1:1 print and check that pin 01 on the flex lands on pad 1. A half turn would put every signal on the wrong pad.
+
+On the first bare board:
+
+2. The module's pad 1 corner against the silkscreen, and the module's fit on its lands.
+3. The LED's lands against the part (the footprint is the datasheet's pattern seen from the back, turned half a turn, not mirrored).
+4. Dial terminals' reach and the switch's joggled terminals.
+5. Card socket against its lands and its setback from the edge.
+6. Magnets in their holes; the adapter's hold with six spring pins (estimated 2 N for a pair of 3 mm discs).
+7. The camera's flex climbing from the connector through the slot with 0.9 mm to spare.
+
+On the first built board, before the module:
+
+8. Feed 3.3 V at the contacts with no cell and measure what the regulator's output does to the latched node.
+9. The three camera rails and the oscillator.
+
+With the module on:
+
+10. Time from power-off until a new press starts the chip (the bleed is 1 k; 330 ohm fits the same pads).
+11. Download mode through the adapter, with and without a card.
+12. A picture: lane mapping and polarity (OIF_CTRL).
+13. The antenna's resonance and the link at arm's length, in the case, with the cell fitted.
+14. Card clock ringing at 20 MHz and at full speed.
+
+## Still owed
+
+- The owner's yes or no on the table of decisions above, most of all the fuse, the three series resistors and the contact order.
+- Whether to keep the 25 test pads and the unfitted bench footprints (the alternate regulator U103 with its six parts, the card's protection array U402, the charge pads' protection diode D101, R307, LK301, C314, R413, C405, the antenna's two shunt positions). They cost nothing to buy and a little room.
+- The enable divider R109/R110, the oscillator's 33 ohm (R301) and the enable capacitor's value were offered for removal and not answered.
+- The adapter's design.
+- A choice of microSD card with a low idle current.
+- Datasheets not yet stored: Murata DFE201610E (the coil) and the ECS-2520MV oscillator. The fuse, the protection diode and TI's antenna note were stored on December 2.
+- Stock and price were not checked for any part.
