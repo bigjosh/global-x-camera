@@ -1635,9 +1635,7 @@ class Router:
 
     def group_terms(self, net, group, w, soft=False):
         F = self.F
-        out = []
-        for p in group.pads:
-            out += self.pad_terms(p, net, w, soft=soft)
+        out, ends = [], []
         own, need = self.own(net), self.need(net, w)
         for fls, x, y, mask in group.ends:
             ix, iy = F.ix(x), F.iy(y)
@@ -1645,7 +1643,13 @@ class Router:
                 continue
             for fl in fls:
                 if fl in self.rl_of and float(F.eff(fl, ix, iy, own, soft)) > need:
-                    out.append(Term(self.rl_of[fl], ix, iy, mask=mask, exact=(x, y)))
+                    ends.append(Term(self.rl_of[fl], ix, iy, mask=mask, exact=(x, y)))
+        # Where existing copper leads away from a pad to a free end, that end is the place to go on from, not the
+        # pad: whoever laid it meant it so, and the end would otherwise be left dangling.
+        for p in group.pads:
+            if not (ends and id(p) in self.kept_pads):
+                out += self.pad_terms(p, net, w, soft=soft)
+        out += ends
         for r in group.routes:
             out += r.terms
         return out
