@@ -93,6 +93,9 @@ PAD_VIA_GAP = 0.15        # a via stays this far from any pad's copper: the boar
 LATTICE_MARGIN = 0.010    # added to every lattice clearance test: the chord between lattice points, and the 5 um by
                           # which KiCad's DRC draws a rounded pad corner outside its true arc
 EXACT_MARGIN = 0.004      # the exact check asks for this much more than the rule, for the same reason
+TAP_WIDTH = 0.35          # existing tracks at least this wide are supply copper laid by rule (tools/route_p4_power.py): a new
+                          # track may join them anywhere along their length, and their pads stay places to start from.
+                          # Narrower existing tracks are fan-out: only their free ends are gone on from.
 EPS = 1e-6
 DIRS = ((1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1))      # x right, y down
 INF = 1e30
@@ -962,10 +965,10 @@ class Fields:
     whose net it is, and the same for the nearest copper of any other net. Plus the distance to the nearest
     drilled hole and to the nearest place a via must keep away from."""
 
-    def __init__(self, design, h):
+    def __init__(self, design, h, min_cap=0.0):
         d = self.design = design
         self.h = h
-        self.cap = 0.0
+        self.cap = min_cap            # min_cap: half the widest track anyone will ask for (tools/route_p4_power.py lays trunks)
         for n in d.nets.values():
             self.cap = max(self.cap, n.width / 2, n.via_d / 2, n.dp_width + n.dp_gap / 2)
         self.cap += (d.cmax - d.cmin) + 0.12
@@ -1384,12 +1387,12 @@ class Group:
 
 
 class Router:
-    def __init__(self, design, h, lib, time_limit):
+    def __init__(self, design, h, lib, time_limit, min_cap=0.0):
         self.d = design
         self.h = h
         self.lib = lib
         self.deadline = T0 + time_limit
-        self.F = Fields(design, h)
+        self.F = Fields(design, h, min_cap)
         self.rls = design.route_fls                       # routing layer -> field layer
         self.rl_of = {fl: i for i, fl in enumerate(self.rls)}
         self.routes = defaultdict(list)                  # net code -> routes
@@ -1507,13 +1510,16 @@ class Router:
                 if layers(kept[i]) & layers(kept[j]) and (inside(anchors(kept[i]), kp[j]) or inside(anchors(kept[j]), kp[i])):
                     kparent[find(i, kparent)] = find(j, kparent)
         touch = defaultdict(list)
+        fine_touch = set()                             # pads a fan-out track (narrower than TAP_WIDTH) reaches
         for i, k in enumerate(kept):
             for pi, p in enumerate(n.pads):
                 common = [fl for fl in layers(k) if fl in p.prims]
                 if common and (inside(anchors(k), [p.prims[fl] for fl in common]) or inside([(p.x, p.y)], kp[i])):
                     touch[find(i, kparent)].append(pi)
+                    if k['kind'] == 'track' and k['width'] < TAP_WIDTH:
+                        fine_touch.add((id(n), pi))
         for pis in touch.values():
-            self.kept_pads.update(id(n.pads[pi]) for pi in pis)
+            self.kept_pads.update(id(n.pads[pi]) for pi in pis if (id(n), pi) in fine_touch)
             for pi in pis[1:]:
                 parent[find(pi)] = find(pis[0])
         # Free ends of kept tracks and kept vias are places to go on from.
@@ -1521,6 +1527,21 @@ class Router:
         for i, k in enumerate(kept):
             if k['kind'] == 'via':
                 ends[find(i, kparent)].append((sorted(k['fls']), k['x'], k['y'], 0xFF))
+                continue
+            if k['width'] >= TAP_WIDTH and len(k['pts']) == 2 and k['fl'] in self.rl_of:
+                # supply copper: the lattice points along its centre line are all places to join it
+                (ax, ay), (bx, by) = k['pts']
+                L = math.hypot(bx - ax, by - ay)
+                o = octant(bx - ax, by - ay)
+                mask = 0xFF if o is None else sum(1 << ((o + q) % 8) for q in (1, 2, 3, 5, 6, 7))
+                seen = set()
+                for t in np.arange(0.0, L + 1e-9, self.h) if L > 1e-6 else [0.0]:
+                    ix, iy = self.F.ix(ax + (bx - ax) * t / max(L, 1e-9)), self.F.iy(ay + (by - ay) * t / max(L, 1e-9))
+                    x, y = self.F.xy(ix, iy)
+                    if (ix, iy) in seen or float(prim_dist(kp[i][0], x, y)) > -min(0.1, k['width'] / 4):
+                        continue
+                    seen.add((ix, iy))
+                    ends[find(i, kparent)].append(([k['fl']], x, y, mask))
                 continue
             for e, back in ((k['pts'][0], k['pts'][1]), (k['pts'][-1], k['pts'][-2])):
                 if any(k['fl'] in p.prims and float(prim_dist(p.prims[k['fl']], e[0], e[1])) <= 0 for p in n.pads):
