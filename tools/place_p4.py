@@ -71,8 +71,16 @@ GAP_IC = 1.0                             # between the courtyards of two parts w
 MODULE_IRON = 0.8                        # nothing within this of the module's pad row
 MODULE_LOW = 1.5                         # within this only parts no taller than an 0402
 ANT_AROUND, ANT_TIP = 1.0, 3.7           # parts stay this far from the antenna patch, and beyond its open tip (2 mm asked; up to the logo's box)
+ANT_PADS = 1.45                          # and their pads this far: within 1.5 mm of the antenna's keep-out the router lets nothing but ground
+                                         # stand (tools/route_p4_b.py, GROUND_EDGE), so a pad inside that band could not be reached. The
+                                         # matching parts, which antenna.json places, and the locked cell pads are not asked.
 ANT_LOW = 2.0                            # above the ground edge only 0402-height parts within this (antenna.json, keep_out)
 RF_SIDE = 2.0                            # beside the feed line: room for the ground vias antenna.json lists
+LANE_ROW = 1.9                           # see keepouts(), "lane beside the cell pads": an upright 0402's courtyard is 1.82 mm
+RF_SIDE_CELL = 1.45                      # the same on the cell's side of the feed: those vias stand 1.0 mm from the feed's centre line, so
+                                         # their lands end at 1.3 mm, and a pad keeps 0.15 mm from a via (tools/route_p4_b.py, PAD_VIA_GAP).
+                                         # Between the cell's keep-out and RF_SIDE (2.0) the pocket below the module's corner was 2.25 mm
+                                         # wide: one 0402 short of holding the module's 22 uF beside its 100 nF (December 2).
 KNOB_R = 7.3                             # no pad within this of a knob centre (controls.json, dial notes)
 HOLE_CLEAR = 0.3                         # copper from an unplated hole
 LOGO_LAND, LOGO_LAND_CLEAR = 0.8, 0.5    # the logo pads' plated holes come through as 0.8 mm lands; pads keep 0.5 mm away
@@ -84,7 +92,8 @@ POCKET_COPPER = 0.15                    # between lands of different nets in the
 IRON_SIDE = 1.5                          # free strip wanted on at least one side of every IC
 # Where the camera connector's fan-out runs (tools/route_p4_camera.py reports these; rerun it with --json after any
 # change to the connector, the module or the slot): no part may stand here. Front view, x0 y0 x1 y1.
-CAMERA_FANOUT = [(49.87, 14.63, 54.50, 16.30), (54.50, 14.63, 56.75, 22.84), (56.44, 17.54, 63.92, 18.64), (63.49, 20.81, 65.68, 24.57)]
+CAMERA_FANOUT = [(49.87, 14.63, 54.50, 16.30), (54.50, 14.63, 56.75, 22.84), (56.44, 17.54, 63.92, 18.64), (63.49, 20.81, 65.68, 24.57),
+                 (62.80, 17.55, 63.65, 18.64), (63.85, 20.10, 64.60, 21.00)]      # the ground spine's second and third via (December 2)
 NEAR_FLAG = 3.0                          # a part further than this from its "near" pad is flagged in the report
 WALLED_IN = 12.0                         # no legal place within this of the "near" pad: the part follows the rest of that net instead
 W_NET, NET_CAP = 0.2, 12.0               # pull toward the rest of a part's nets, per millimetre, up to this distance
@@ -100,6 +109,11 @@ NEAR_OVERRIDE = {
     'TP310': ('R302.1', 'module pad 66 is under the ASA dial: VO4 is probed at its pull-ups'),
     'R304': ('J301.6', 'module pad 75 faces the cell: the series resistor goes to the connector end of CAM_XSHUT'),
     'TP106': ('C103.1', 'no room for a probe pad by the switch: the trigger node is probed at its capacitor'),
+    # The three camera regulators all name the connector's pin 1. Each then took the nearest free ground in turn, and after the
+    # buck-boost was turned (December 2) the 1.8 V one stood south of the connector and the 1.2 V one north of it, each on the far
+    # side from its own pin: two supplies crossing round the connector's pin 1 end, where its control lines have to get out.
+    'U302': ('C311.1', 'CAM_1V8 reaches pin 5 through C311 and C312, north of the connector: its regulator goes to that side'),
+    'U303': ('C309.1', 'CAM_1V2 reaches pin 4 past C309, south-east of the connector: its regulator goes to that side'),
 }
 
 # Parts with no usable "near": the block of the placement draft they stand for (back view, converted here),
@@ -112,14 +126,37 @@ HINTS = {
     'J103': ('rel', 'Q101', -2.5, -5.2),             # charge pads: by the board's top edge, beside the latch FET's source
 }
 
+# Parts placed before all others that go by their "near" pad (after the hinted ones), with the reason.
+FIRST = {
+    'C201': 'the module\'s 22 uF: the only ground near pads 84 to 86 is the pocket below the module\'s corner, between the cell and the '
+            'antenna feed, and the 0402s that share it took it first (until December 2 this capacitor stood 16.7 mm from pad 85)',
+}
+
+# Where a part aims beside its "near" pad instead of at the pad's centre: (dx, dy) from that centre, with the reason.
+AIM = {
+    'C201': (-1.2, 1.0, 'the vias that end the 3.3 V spine stand on the outer side of pads 84 to 86, 1.25 mm left of the pads\' centres '
+                        '(tools/route_p4_power.py), and the front track from them to this capacitor runs straight down from there; hard '
+                        'against the cell\'s keep-out it also leaves the 100 nF C203 its place beside it. 1.2, not 1.25: the search '
+                        'lattice is 0.1 mm at this distance, and from 1.25 it lands 0.05 mm further right, which costs C203 its place'),
+}
+
+# Parts taller than an 0402 that are held to the 0402-only strips by their body, not their courtyard, with the reason.
+TALL_BY_BODY = {
+    'C201': 'in the pocket below the module\'s corner its courtyard reaches 0.7 mm into the strip along the module\'s pad row (where the '
+            'row has no pad: the nearest is 2.2 mm away) and 0.3 mm into the strip above the antenna\'s ground edge; its body is in neither',
+}
+
 # Rigid groups: an IC with the parts that must sit tight against it, in the IC's own frame at rotation 0.
 # "rot" turns the whole group. A group whose anchor has a hint is placed first; the others when their turn comes.
 TEMPLATES = [
     # The buck-boost regulator (pads 6 to 10 toward +x), after the layout example in
     # datasheets/power/TI_TPS63802_datasheet.pdf p.28: coil across L1/L2 on the power side, input capacitors at
     # the VIN end, output capacitors at the VOUT end, feedback and enable dividers on the control side away from
-    # L1 and L2. Rotation 0 puts the output branch toward +y, the module's side, and the input toward the latch.
-    dict(anchor='U101', rot=0, why='regulator template (TI layout example)', members={   # ref: (x, y, rotation)
+    # L1 and L2. Rotation 180 puts the output capacitors toward the board's top edge and the input toward the
+    # latch FET's side of the module: the 3.3 V spine (tools/route_p4_power.py) leaves along the edge, the cell
+    # trunk arrives from below it, and the two never have to cross on In2. (Rotation 0, output toward the module,
+    # was tried on December 2: the spine then had to cross the board's middle and the router lost nets.)
+    dict(anchor='U101', rot=180, why='regulator template (TI layout example)', members={   # ref: (x, y, rotation)
         'L101': (2.6, 0.0, 270),                      # pad 1 (L1) beside pad 9, pad 2 (L2) beside pad 7
         'C104': (0.45, -2.57, 180), 'C105': (0.45, -4.12, 180),      # VLATCH pad over pad 10
         'C106': (0.45, 2.57, 180), 'C202': (0.45, 4.12, 180),        # 3V3 pad over pad 6; C202 is the module's second 22 uF
@@ -133,6 +170,24 @@ TEMPLATES = [
         'C604': (1.8, 0.0, 270), 'C603': (2.81, 0.0, 270), 'C605': (4.09, 0.0, 270),
     }),
 ]
+
+# Room for the via groups that tools/route_p4_power.py puts beside a supply part's pads: boxes in the part's own
+# frame at rotation 0 (they turn with it) where no other part's courtyard may come. A group that does not fit stops
+# that script, so the room is kept here, where the parts are placed.
+VIA_ROOM = {
+    'U101': {                                         # the regulator, with its capacitors as the template above puts them
+        'VIN vias beside the input capacitors': (2.03, -4.9, 2.65, -2.0),
+        'VIN vias beyond the input capacitors': (0.3, -5.6, 2.15, -4.95),
+        'VOUT vias beside the output capacitors': (2.03, 2.0, 2.65, 4.9),
+        'VOUT vias beyond the output capacitors': (0.3, 4.95, 2.15, 5.6),
+        'ground vias at the input capacitors': (-1.43, -4.89, -1.13, -2.0),
+        'ground vias at the output capacitors': (-1.43, 2.0, -1.13, 4.89),
+    },
+    'Q101': {                                         # the latch FET (SOT-23: gate and source on -x, drain on +x)
+        'VCELL vias at the source': (-1.9, 1.8, 0.0, 2.3),
+        'VLATCH vias at the drain': (2.04, -0.5, 2.65, 0.5),
+    },
+}
 
 # Rows placed as one piece: equal pitch, one orientation, each member's connecting pad beside its own "near" pad.
 ROWS = []       # card bus series resistors at the module end
@@ -419,6 +474,7 @@ class Placer:
         self.net_pads = {}                                    # net -> [(x, y, ref)]
         self.pin_net = {ref: {str(pin.get('pad')): pin.get('net') for pin in p.get('pins', [])} for ref, p in self.parts.items()}
         self.zones = []                                       # (name, box) for the picture and the final check
+        self.roomed = set()                                   # parts whose VIA_ROOM boxes are painted
         self.rng = random.Random(SEED)
 
     # -- shapes ------------------------------------------------------------------------------------------
@@ -471,7 +527,16 @@ class Placer:
         tip_right = abs(feed[0] - a[0]) < abs(feed[0] - a[2])            # the open tip is at the end away from the feed
         ant_zone = (a[0] - (ANT_AROUND if tip_right else ANT_TIP), a[1] - ANT_AROUND, a[2] + (ANT_TIP if tip_right else ANT_AROUND), H)
         ant_low = (ant_zone[0] + ANT_AROUND, a[1] - ANT_LOW, ant_zone[2], a[1])
-        self.rf_zone = (min(feed[0], rf[0]) - RF_SIDE, pads[3], max(feed[0], rf[0]) + RF_SIDE - 0.45, a[1])
+        self.rf_zone = (min(feed[0], rf[0]) - RF_SIDE_CELL, pads[3], max(feed[0], rf[0]) + RF_SIDE - 0.45, a[1])
+        # Between the cell pads and the logo's box, the ground below the module is the way out of the module's south
+        # side for EN, the fuse's branch of VCELL and CONTACT_BAT, and the router's ground-edge band takes the lower
+        # 1.5 mm of it. One row of 0402s fits against the module's iron strip (LANE_ROW); the rest stays free of
+        # parts. Until December 2 the module's 22 uF stood there and kept it free by its size; when it left, R201 and
+        # R601 took its place in a second row and the router no longer converged.
+        cell_pads = [self.at[r].court_box for r in self.locked if r in self.at and r.startswith('J') and self.at[r].court_box[3] > a[1] - 2 * ANT_LOW
+                     and self.at[r].court_box[2] < M['logo_keepout'][0] and self.at[r].court_box[0] > a[0]]
+        lane_x0 = max((b[2] for b in cell_pads), default=ant_zone[2])
+        self.edge_lane = (lane_x0, pads[3] + MODULE_IRON + LANE_ROW, max(lane_x0, M['logo_keepout'][0]), ant_zone[1])
         s = M['slot']
         conn = self.at[self.roles['camconn']]
         flex = (min(s[0], conn.court_box[0]) , conn.court_box[3], max(s[2], conn.court_box[2]), s[1])
@@ -489,6 +554,7 @@ class Placer:
             ('antenna', ant_zone, 'zone'),
             ('antenna ground edge: 0402 only', ant_low, 'tall'),
             ('antenna feed', self.rf_zone, 'zone'),
+            ('lane beside the cell pads', self.edge_lane, 'zone'),
             ('camera slot', grow(s, FLEX_SIDE), 'zone'),
             ('camera flex', flex, 'zone'),
             ('CSI pairs', csi_leg, 'zone'),
@@ -497,6 +563,7 @@ class Placer:
         ] + [(f'camera fan-out {i + 1}', b, 'zone') for i, b in enumerate(CAMERA_FANOUT)]
         for name, b, layer in self.zones:
             mp.rect(layer, b)
+        mp.rect('padko', (a[0] - ANT_PADS, a[1] - ANT_PADS, a[2] + max(ANT_PADS, 2.0 + ANT_PADS if tip_right else ANT_PADS), H))
         for key in ('asa', 'exposure'):
             mp.disc('padko', M[key], KNOB_R)
         self.knobs = [M['asa'], M['exposure']]
@@ -542,7 +609,7 @@ class Placer:
             return False
         if mp.hit('box', court) and not self.in_box_allowed(ref):
             return False
-        if not sh.low and mp.hit('tall', court):
+        if not sh.low and mp.hit('tall', shift(t['body'], x, y) if ref in TALL_BY_BODY else court):
             return False
         if sh.tp and mp.hit('tall', grow((x, y, x, y), 0.5)):
             return False
@@ -746,6 +813,11 @@ class Placer:
         g = self.geom(ref, r3(x), r3(y), rot)
         self.paint(g)
         self.how[ref] = how
+        for name, b in VIA_ROOM.get(ref, {}).items() if ref not in self.roomed else ():
+            zone = shift(turn_box(b, rot), g.x, g.y)
+            self.zones.append((f'{ref}: {name}', zone, 'zone'))
+            self.maps.rect('zone', zone)
+        self.roomed.add(ref)
         return g
 
     def lift(self, ref):
@@ -912,6 +984,8 @@ class Placer:
         nets = [n for n in self.pin_net[ref].values() if n]
         if ref in HINTS:
             r = 0
+        elif ref in FIRST:
+            r = 0.5
         elif len(p.get('pins', [])) > 2:
             r = 4.5 if ref.startswith('Y') else 5             # an IC with a "near" follows the small parts that share its neighbourhood; the clock first
         elif ref.startswith('C') and '_0402_' in name and any(self.net_class.get(n) == 'power' for n in nets if n != 'GND'):
@@ -930,6 +1004,8 @@ class Placer:
         point, kind = self.hint_point(ref), 'hint'            # a hint is this script's own table: it goes before the file's "near"
         if point is None:
             point, kind = (self.pad_point(near) if near else None), 'near'
+            if point is not None and ref in AIM:
+                point = (point[0] + AIM[ref][0], point[1] + AIM[ref][1])
         if point is None:
             return False
         conn = self.conn_pads(ref, near) if kind == 'near' else []
@@ -1119,7 +1195,7 @@ class Placer:
             for name, b, layer in self.zones:
                 if layer == 'zone' and box_gap(g.court_box, b) < -1e-6 and self.how.get(r, '').split(',')[0] != 'antenna.json':
                     errors.append(f'{r}: in the keep-out "{name}"')
-                if layer == 'tall' and not g.shape.low and box_gap(g.court_box, b) < -1e-6:
+                if layer == 'tall' and not g.shape.low and box_gap(g.body if r in TALL_BY_BODY else g.court_box, b) < -1e-6:
                     errors.append(f'{r}: taller than an 0402 inside "{name}"')
                 if layer == 'box' and box_gap(g.court_box, b) < -1e-6 and not self.in_box_allowed(r):
                     errors.append(f'{r}: in the logo box without a logo pad to reach')

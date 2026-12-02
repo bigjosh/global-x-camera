@@ -23,7 +23,9 @@ KiCad 10.0.8 (`kicad-cli`, and the `pcbnew` Python module with the system `pytho
 | `tools/build_p4_board.py` | circuit files, placement and mechanical data to an unrouted board. |
 | `tools/place_p4.py` | Places the parts the mechanical design does not fix. |
 | `tools/route_p4_camera.py` | Routes the camera connector's fan-out and the CSI pairs by rule. |
+| `tools/route_p4_power.py` | Lays the supply copper by rule before the router, locked: the regulator corner, the cell trunk, the 3.3 V spine and its branches, the module's 22 uF, CAM_2V8. A second run (`--loads`) joins the supply loads of every other supply net at class width, also before the router. After the router (`--stitch`) it adds the ground stitching vias: a row along the antenna keep-out with no gap over 2.8 mm where a via fits, none nearer than 1.0 mm to the feed's centre line, and one wherever the board is far from any. |
 | `tools/route_p4_b.py` | Routes the rest of the board. This is the router the build uses. |
+| `tools/check_p4_routing.py` | Measures the supply copper on the filled board (resistances, pour widths, via counts, the antenna's ground edge, tracks on the back, supply loads behind a narrow branch or a stretch under class width, vias in the keep-outs of the back's artwork) and fails the build if a limit is missed. The figures go into `gxb.route-report.json`. |
 | `tools/route_p4.py`, `tools/route_p4_freerouting.py` | An earlier router and a wrapper round Freerouting. Neither completes the board; kept for comparison, not used. |
 | `tools/build_p4_fab.py` | Writes the fabrication files, the parts list, the assembly drawings and the order notes from the finished board and `fab-rules.json`. |
 | `tools/build_contacts_footprint.py`, `tools/build_logo_footprint.py` | The contact row and the lettering on the back. |
@@ -146,7 +148,7 @@ Four layers, 1.6 mm, matte black mask, ENIG.
 |---|---|
 | `F.Cu` | all parts, most signal tracks, ground fill in the gaps |
 | `In1.Cu` | solid ground plane, no tracks |
-| `In2.Cu` | 3.3 V pour, and signal tracks where the front cannot carry them |
+| `In2.Cu` | 3.3 V pour with a 2.2 mm spine track from the regulator to the module's supply pads, the cell trunk's VLATCH leg, and signal tracks where the front cannot carry them |
 | `B.Cu` | one ground pour; no tracks if possible; any that are needed run the same direction; the logo's keep-out has no via |
 
 Design rules (PCBWay standard service, with margin): track and gap 0.15 mm minimum (0.127 mm only where a part's pads force it); signal tracks 0.15 to 0.2 mm; supply tracks 0.4 mm or more; vias 0.3 mm drill, 0.6 mm pad; copper to board edge 0.3 mm; no copper on any layer in the antenna keep-out.

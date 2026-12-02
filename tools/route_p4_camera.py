@@ -84,6 +84,7 @@ TO_OTHERS = 0.36          # a pair to any track that is not ground, outside the 
 VIA_D, VIA_DRILL = 0.6, 0.3
 VIA_TO_PAD = 0.5          # nearest via edge to a J301 pad (fab-rules.json, fine_pitch)
 POWER_W = 0.4
+SPINE_VIA_PITCH, SPINE_VIA_LINK = 0.9, 0.3      # the ground spine's second and third via: this far from the first, joined by this track
 EDGE_MARGIN = 0.005       # kept on top of the board's copper-to-edge figure, so rounding cannot bite
 IN_PAD = 0.25             # how far a track runs into a module pad
 CHAMFER = 0.1
@@ -644,6 +645,17 @@ class Plan:
         # the spine's via: north of the pin 1 hold-down
         self.add(gnd, [f.mp_rt['c'], (f.mp_rt['c'][0], y_mv)], SIG_W, 'hold-down to the spine via')
         self.via(gnd, (f.mp_rt['c'][0], y_mv), 'ground via (spine: pads 2, 3, 8, 14, 20, hold-downs)')
+        # That piece of ground (the lower row's ground pins and the pin 1 end's hold-downs) had this one via, 4.4 mm
+        # from its farthest pin. Two more, so the piece has three: one further north, and one where the spine comes
+        # out of the channel between the two hold-downs. (Beside the first one, toward the board's edge, a via
+        # would close the only way CAM_2V8 has from its capacitors to pad 1.) tools/place_p4.py keeps both places
+        # free (CAMERA_FANOUT).
+        at = (f.mp_rt['c'][0], y_mv - SPINE_VIA_PITCH)
+        self.add(gnd, [(f.mp_rt['c'][0], y_mv), at], SPINE_VIA_LINK, 'spine via to the one north of it')
+        self.via(gnd, at, 'ground via (spine, north of the first)')
+        at = (max(f.mp_rt['box'][2], mr['box'][2]) + VIA_TO_PAD + VIA_D / 2 + 0.01, ysp)
+        self.add(gnd, [(f.mp_rt['c'][0], ysp), at], SIG_W, 'spine out of the channel to its third via')
+        self.via(gnd, at, 'ground via (spine, beyond the channel\'s pin 1 end)')
 
         # ---- the rule area: under the connector, and from it to the module pads ------------------------
         y_top = min(yv_g - VIA_D / 2 - 0.15, y_t - 0.05)
