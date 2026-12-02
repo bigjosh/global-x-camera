@@ -2004,17 +2004,6 @@
 		)
 		(uuid "00b6519c-9d3f-53c4-b8f4-d50835654dfa")
 	)
-	(text "  always starts the chip. 330 ohm is the next step if not."
-		(exclude_from_sim no)
-		(at 222.25 164.9 0)
-		(effects
-			(font
-				(size 1 1)
-			)
-			(justify left)
-		)
-		(uuid "056f5e61-2bce-50a2-8e6d-0c36a7a61855")
-	)
 	(text "near U201.31"
 		(exclude_from_sim no)
 		(at 24.13 187.325 0)
@@ -2058,17 +2047,6 @@
 			(justify left)
 		)
 		(uuid "094bbee9-7495-502f-b9fc-ad3f5a0325f2")
-	)
-	(text "  power check."
-		(exclude_from_sim no)
-		(at 222.25 161.3 0)
-		(effects
-			(font
-				(size 1 1)
-			)
-			(justify left)
-		)
-		(uuid "0b72ed89-758a-5b54-bd1f-13539414517f")
 	)
 	(text "not fitted"
 		(exclude_from_sim no)
@@ -2114,17 +2092,6 @@
 		)
 		(uuid "1c85839d-0553-5791-8b5b-48bb37ace0a0")
 	)
-	(text "- The regulator's power-good cannot be read while LK101 is open, because it has no pull-up; the supervisor's output on EN takes its place in the first"
-		(exclude_from_sim no)
-		(at 222.25 159.5 0)
-		(effects
-			(font
-				(size 1 1)
-			)
-			(justify left)
-		)
-		(uuid "1c86d913-6cad-527b-b727-737f388edcc4")
-	)
 	(text "not fitted"
 		(exclude_from_sim no)
 		(at 295.91 100.965 0)
@@ -2158,7 +2125,7 @@
 		)
 		(uuid "2f64faab-c81e-54d5-b975-4d31ab29d405")
 	)
-	(text "  0.75 A out and 2.7 V in), so this matters only in a limit event. The optional DFE201612E-R47M=P2 fits the same pads."
+	(text "- Murata's DFE201610E and DFE201612E datasheets were fetched and are not stored in the repository. The TPD1E10B06 sheet was stored on December"
 		(exclude_from_sim no)
 		(at 222.25 139.7 0)
 		(effects
@@ -2180,7 +2147,7 @@
 		)
 		(uuid "35a81b9f-cbca-5d83-9c9c-fa9dda0b96e8")
 	)
-	(text "  it on the bench."
+	(text "  quantities; the parts are the same."
 		(exclude_from_sim no)
 		(at 222.25 157.7 0)
 		(effects
@@ -2257,7 +2224,7 @@
 		)
 		(uuid "42cd9850-ec80-58a7-b8c2-6ba80b3e44de")
 	)
-	(text "- Placement near the module: U101 beside pads 85 and 86 (its \"near\" is U201.85), U102 with R112 and C108 beside pad 87, R113, R114 and C110"
+	(text "- Feeding 3.3 V into the rail with no cell (the programming fixture) is not covered by the regulator's datasheet. Measure the current and the voltage on"
 		(exclude_from_sim no)
 		(at 222.25 130.7 0)
 		(effects
@@ -2268,7 +2235,7 @@
 		)
 		(uuid "442d2e91-fe19-5a6b-b744-2bf338140eda")
 	)
-	(text "- The text \"x10 probe only\" at TP104 has to be drawn by the board script."
+	(text "  it on the bench."
 		(exclude_from_sim no)
 		(at 222.25 150.5 0)
 		(effects
@@ -2279,7 +2246,7 @@
 		)
 		(uuid "49c2b589-d666-514e-b5b2-18feb34a760d")
 	)
-	(text "- Four fetched datasheets are not stored in the repository: TI TPS3840 (SNVSB03E), TI TPD1E10B06 (SLLSEB1G), Murata DFE201610E and DFE201612E."
+	(text "- The two TI no-lead footprints leave a 0.15 mm solder-mask web between pads. Check it against the fabricator's minimum for matte black."
 		(exclude_from_sim no)
 		(at 222.25 143.3 0)
 		(effects
@@ -2356,7 +2323,7 @@
 		)
 		(uuid "65f996d8-11bd-5f41-987d-f5d57eb33c90")
 	)
-	(text "- Unfitted footprints (U103 and its parts, D101, R111, LK101, C109) keep their paste openings. Leave them out of the stencil, or expect solder on bare"
+	(text "- Measure on the first board: how long the 3.3 V rail takes to fall below 0.8 V after power-off with the 1 k bleed, and whether a fast second press"
 		(exclude_from_sim no)
 		(at 222.25 152.3 0)
 		(effects
@@ -2389,7 +2356,7 @@
 		)
 		(uuid "709c9349-a51e-5eef-bfa2-6bfbceeb727f")
 	)
-	(text "- The kit coil saturates at 4.8 A and the regulator's current limit can reach 5.75 A. In normal use the coil peak is about 1.3 A (datasheet equation 2 at"
+	(text "- MODE is fixed at power save. Whether its burst ripple on 3.3 V shows in the image is unmeasured; forced PWM would need pin 2 lifted to VLATCH."
 		(exclude_from_sim no)
 		(at 222.25 137.9 0)
 		(effects
@@ -2433,7 +2400,7 @@
 		)
 		(uuid "79d07401-ed8c-5a84-b25e-894263655b77")
 	)
-	(text "- Feeding 3.3 V into the rail with no cell (the programming fixture) is not covered by the regulator's datasheet. Measure the current and the voltage on"
+	(text "- The kit coil saturates at 4.8 A and the regulator's current limit can reach 5.75 A. In normal use the coil peak is about 1.3 A (datasheet equation 2 at"
 		(exclude_from_sim no)
 		(at 222.25 134.3 0)
 		(effects
@@ -2477,7 +2444,7 @@
 		)
 		(uuid "8482e504-4776-55a6-bb88-3709e58f01ea")
 	)
-	(text "  beside pad 31. If U101 ends up touching C201 and C202, C106 can be left off."
+	(text "  the latched node before the module is fitted, as question 6 asks."
 		(exclude_from_sim no)
 		(at 222.25 132.5 0)
 		(effects
@@ -2576,18 +2543,7 @@
 		)
 		(uuid "a44a0d56-cd9d-5dda-a3b6-0ca8cace7d6b")
 	)
-	(text "- Measure on the first board: how long the 3.3 V rail takes to fall below 0.8 V after power-off with the 1 k bleed, and whether a fast second press"
-		(exclude_from_sim no)
-		(at 222.25 163.1 0)
-		(effects
-			(font
-				(size 1 1)
-			)
-			(justify left)
-		)
-		(uuid "a86a02d9-9611-51bf-8735-349f8b4a588b")
-	)
-	(text "  Store them with the others."
+	(text "- The alternate regulator: R115 (453 k) is on no parts list; it was never built or simulated at 3.3 V; if it is fitted, U101 and L101 must be left off."
 		(exclude_from_sim no)
 		(at 222.25 145.1 0)
 		(effects
@@ -2620,7 +2576,7 @@
 		)
 		(uuid "b5aafbe1-b5a8-547a-87b0-16db9a4e5697")
 	)
-	(text "  pads; on U103's 0.5 mm pads check for bridges, because pad 6 is the latched node and pad 4 is ground."
+	(text "  always starts the chip. 330 ohm is the next step if not."
 		(exclude_from_sim no)
 		(at 222.25 154.1 0)
 		(effects
@@ -2631,7 +2587,7 @@
 		)
 		(uuid "b8da5480-2201-5680-b72e-7e606773bdc5")
 	)
-	(text "- The alternate regulator: R115 (453 k) is on no parts list; it was never built or simulated at 3.3 V; if it is fitted, U101 and L101 must be left off."
+	(text "- No link is provided from the shutter-state pad TP106 to a spare module pin: no shared net exists for it. A wire and a 4.7 megohm resistor would do"
 		(exclude_from_sim no)
 		(at 222.25 148.7 0)
 		(effects
@@ -2653,7 +2609,7 @@
 		)
 		(uuid "c0000518-c9d8-584c-a639-f89527be4da3")
 	)
-	(text "  the latched node before the module is fitted, as question 6 asks."
+	(text "  0.75 A out and 2.7 V in), so this matters only in a limit event. The optional DFE201612E-R47M=P2 fits the same pads."
 		(exclude_from_sim no)
 		(at 222.25 136.1 0)
 		(effects
@@ -2675,7 +2631,7 @@
 		)
 		(uuid "c5a8b6cf-28aa-5ea3-b779-891d6831e027")
 	)
-	(text "- MODE is fixed at power save. Whether its burst ripple on 3.3 V shows in the image is unmeasured; forced PWM would need pin 2 lifted to VLATCH."
+	(text "  2 (datasheets/discretes)."
 		(exclude_from_sim no)
 		(at 222.25 141.5 0)
 		(effects
@@ -2697,7 +2653,7 @@
 		)
 		(uuid "c8698829-bb74-535a-b1da-238d12a6db33")
 	)
-	(text "- No link is provided from the shutter-state pad TP106 to a spare module pin: no shared net exists for it. A wire and a 4.7 megohm resistor would do"
+	(text "- December 2: the Murata capacitor part numbers end in D (180 mm reel), not J (330 mm reel of 10000), so that they can be bought in small"
 		(exclude_from_sim no)
 		(at 222.25 155.9 0)
 		(effects
@@ -2763,7 +2719,7 @@
 		)
 		(uuid "dd32caa1-065c-5c47-bc0f-effab9baa7bd")
 	)
-	(text "- The two TI no-lead footprints leave a 0.15 mm solder-mask web between pads. Check it against the fabricator's minimum for matte black."
+	(text "- The text \"x10 probe only\" at TP104 has to be drawn by the board script."
 		(exclude_from_sim no)
 		(at 222.25 146.9 0)
 		(effects
@@ -6600,7 +6556,7 @@
 				)
 			)
 		)
-		(property "MPN" "GRM188R61A106KE69J"
+		(property "MPN" "GRM188R61A106KE69D"
 			(at 213.36 83.82 0)
 			(hide yes)
 			(show_name no)
@@ -7587,7 +7543,7 @@
 				)
 			)
 		)
-		(property "MPN" "GRM188R61A106KE69J"
+		(property "MPN" "GRM188R61A106KE69D"
 			(at 320.04 99.06 0)
 			(hide yes)
 			(show_name no)
@@ -8245,7 +8201,7 @@
 				)
 			)
 		)
-		(property "MPN" "GRM188R61A106KE69J"
+		(property "MPN" "GRM188R61A106KE69D"
 			(at 193.04 111.76 0)
 			(hide yes)
 			(show_name no)
@@ -8587,7 +8543,7 @@
 				)
 			)
 		)
-		(property "MPN" "GRM188R61A106KE69J"
+		(property "MPN" "GRM188R61A106KE69D"
 			(at 335.28 27.94 0)
 			(hide yes)
 			(show_name no)
@@ -9413,7 +9369,7 @@
 				)
 			)
 		)
-		(property "MPN" "GRM188R60J226MEA0J"
+		(property "MPN" "GRM188R60J226MEA0D"
 			(at 175.26 99.06 0)
 			(hide yes)
 			(show_name no)
@@ -10187,7 +10143,7 @@
 				)
 			)
 		)
-		(property "MPN" "GRM188R61A106KE69J"
+		(property "MPN" "GRM188R61A106KE69D"
 			(at 320.04 114.3 0)
 			(hide yes)
 			(show_name no)
@@ -10290,7 +10246,7 @@
 				)
 			)
 		)
-		(property "MPN" "GRM188R61A106KE69J"
+		(property "MPN" "GRM188R61A106KE69D"
 			(at 350.52 83.82 0)
 			(hide yes)
 			(show_name no)

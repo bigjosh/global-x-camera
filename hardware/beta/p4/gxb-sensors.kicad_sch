@@ -792,7 +792,7 @@
 	)
 	(rectangle
 		(start 96.52 15.24)
-		(end 205.74 68.58)
+		(end 208.28 68.58)
 		(stroke
 			(width 0)
 			(type dash)
@@ -827,7 +827,7 @@
 	)
 	(text "- EVI gets the frozen design's 10 k to ground rather than a direct tie, so the pad can be driven later."
 		(exclude_from_sim no)
-		(at 209.55 27.94 0)
+		(at 212.09 27.94 0)
 		(effects
 			(font
 				(size 1 1)
@@ -838,7 +838,7 @@
 	)
 	(text "  ignores its backup pin and loses the time at power-off (frozen power tree)."
 		(exclude_from_sim no)
-		(at 209.55 26.14 0)
+		(at 212.09 26.14 0)
 		(effects
 			(font
 				(size 1 1)
@@ -849,7 +849,7 @@
 	)
 	(text "- LIS2DW12 pin 5 (not connected inside) is tied to ground, which the datasheet allows, to give pins 5 to 8 one ground shape."
 		(exclude_from_sim no)
-		(at 209.55 35.14 0)
+		(at 212.09 35.14 0)
 		(effects
 			(font
 				(size 1 1)
@@ -860,7 +860,7 @@
 	)
 	(text "- LIS2DW12 supply range 1.62 to 3.6 V covers the 3.3 V rail (datasheet p.7). The document's recollection is confirmed."
 		(exclude_from_sim no)
-		(at 209.55 20.74 0)
+		(at 212.09 20.74 0)
 		(effects
 			(font
 				(size 1 1)
@@ -882,7 +882,7 @@
 	)
 	(text "- U601 pin 1 is typed passive, not power_in, because RTC_VBAT is fed through a resistor and has no source pin."
 		(exclude_from_sim no)
-		(at 209.55 36.94 0)
+		(at 212.09 36.94 0)
 		(effects
 			(font
 				(size 1 1)
@@ -893,7 +893,7 @@
 	)
 	(text "- The module block wires pads 17 and 18 to I2C_SCL and I2C_SDA; the power block provides 3V3 and VCELL."
 		(exclude_from_sim no)
-		(at 209.55 18.94 0)
+		(at 212.09 18.94 0)
 		(effects
 			(font
 				(size 1 1)
@@ -959,7 +959,7 @@
 	)
 	(text "- The module block wires pads 59, 60 and 54 to I2C_SCL, I2C_SDA and IMU_INT1; the power block provides 3V3 and VCELL."
 		(exclude_from_sim no)
-		(at 209.55 45.94 0)
+		(at 212.09 45.94 0)
 		(effects
 			(font
 				(size 1 1)
@@ -992,7 +992,7 @@
 	)
 	(text "- RTC_VBAT is classed signal although it is a supply feed: it carries well under 1 uA."
 		(exclude_from_sim no)
-		(at 209.55 38.74 0)
+		(at 212.09 38.74 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1014,7 +1014,7 @@
 	)
 	(text "  plus 0.05 mm all round, which is the rule recalled from ST's TN0018 but not read there."
 		(exclude_from_sim no)
-		(at 209.55 42.34 0)
+		(at 212.09 42.34 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1025,7 +1025,7 @@
 	)
 	(text "- The RTC's INT pin is left open and has no pull-up: the P4 pin table gives it no module pin, and the frozen design left it open too."
 		(exclude_from_sim no)
-		(at 209.55 22.54 0)
+		(at 212.09 22.54 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1058,7 +1058,7 @@
 	)
 	(text "- The pull-ups are placed at the orientation sensor (pads 1 and 4, on one side); anywhere on the bus is electrically the same."
 		(exclude_from_sim no)
-		(at 209.55 44.14 0)
+		(at 212.09 44.14 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1091,7 +1091,7 @@
 	)
 	(text "- December 2 (final review): INT1 is not connected. It had been moved to module pad 21 (GPIO6), which the module ties to the radio chip's GPIO2"
 		(exclude_from_sim no)
-		(at 209.55 56.74 0)
+		(at 212.09 56.74 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1102,7 +1102,7 @@
 	)
 	(text "- Both standard KiCad footprints are used as they are. The RTC's pads are larger than the maker's land (see U601); the sensor's are the package lands"
 		(exclude_from_sim no)
-		(at 209.55 40.54 0)
+		(at 212.09 40.54 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1113,7 +1113,7 @@
 	)
 	(text "- The backup capacitor is 1 uF as the documents say; the maker's circuit shows 100 nF."
 		(exclude_from_sim no)
-		(at 209.55 29.74 0)
+		(at 212.09 29.74 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1124,7 +1124,7 @@
 	)
 	(text "- Removed on December 2 (owner): the pull-up on I2C_SCL. The module is the only master and always drives the clock, so firmware drives SCL"
 		(exclude_from_sim no)
-		(at 209.55 51.34 0)
+		(at 212.09 51.34 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1135,7 +1135,7 @@
 	)
 	(text "- CLKOUT is left open. It toggles at 32.768 kHz into the bare pad until firmware writes EEPROM C0h = 60h on the first boot; until then the part also"
 		(exclude_from_sim no)
-		(at 209.55 24.34 0)
+		(at 212.09 24.34 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1146,7 +1146,7 @@
 	)
 	(text "  one net. The line is dropped, not moved: firmware reads the orientation registers when it takes a picture."
 		(exclude_from_sim no)
-		(at 209.55 60.34 0)
+		(at 212.09 60.34 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1157,7 +1157,7 @@
 	)
 	(text "  10 are neighbours on one rail, so the 10 uF, or one 100 nF, could be left off if the build needs fewer parts."
 		(exclude_from_sim no)
-		(at 209.55 33.34 0)
+		(at 212.09 33.34 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1179,7 +1179,7 @@
 	)
 	(text "  push-pull (or uses the pin's own pull-up at a low bus speed). This is safe only because neither part stretches the clock: if a part ever held SCL low"
 		(exclude_from_sim no)
-		(at 209.55 53.14 0)
+		(at 212.09 53.14 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1190,7 +1190,7 @@
 	)
 	(text "Assumptions (sensors.json)"
 		(exclude_from_sim no)
-		(at 209.55 17.14 0)
+		(at 212.09 17.14 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1201,7 +1201,7 @@
 	)
 	(text "  to ground."
 		(exclude_from_sim no)
-		(at 209.55 49.54 0)
+		(at 212.09 49.54 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1223,7 +1223,7 @@
 	)
 	(text "  against a push-pull high the two would fight. The SDA pull-up stays."
 		(exclude_from_sim no)
-		(at 209.55 54.94 0)
+		(at 212.09 54.94 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1245,7 +1245,7 @@
 	)
 	(text "- The orientation sensor keeps the frozen design's three capacitors (100 nF at pin 10, 100 nF and 10 uF at pin 9), which is ST's own set. Pins 9 and"
 		(exclude_from_sim no)
-		(at 209.55 31.54 0)
+		(at 212.09 31.54 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1256,7 +1256,7 @@
 	)
 	(text "- Removed on December 2 (owner, December 2: hardware is expensive, software is free): the pull-down on the RTC's event input; the pin goes straight"
 		(exclude_from_sim no)
-		(at 209.55 47.74 0)
+		(at 212.09 47.74 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1311,7 +1311,7 @@
 	)
 	(text "  (Waveshare schematic p.1, net GPIO6 joined to C6_IO2); Espressif's hosted-radio firmware drives that wire. Two push-pull outputs would have shared"
 		(exclude_from_sim no)
-		(at 209.55 58.54 0)
+		(at 212.09 58.54 0)
 		(effects
 			(font
 				(size 1 1)
@@ -2348,7 +2348,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "1u"
+		(property "Value" "1uF"
 			(at 82.55 30.48 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2462,7 +2462,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100n"
+		(property "Value" "100nF"
 			(at 82.55 60.96 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2834,7 +2834,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100n"
+		(property "Value" "100nF"
 			(at 179.07 43.18 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2948,7 +2948,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "4k7"
+		(property "Value" "4.7k"
 			(at 179.07 27.94 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3194,7 +3194,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100n"
+		(property "Value" "100nF"
 			(at 196.85 27.94 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3297,7 +3297,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10u"
+		(property "Value" "10uF"
 			(at 179.07 58.42 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3341,7 +3341,7 @@
 				)
 			)
 		)
-		(property "MPN" "GRM188R61A106KE69J"
+		(property "MPN" "GRM188R61A106KE69D"
 			(at 175.26 58.42 0)
 			(hide yes)
 			(show_name no)

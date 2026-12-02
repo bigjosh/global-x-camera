@@ -1029,7 +1029,7 @@
 		)
 		(uuid "0a7f18a6-a0b1-59a3-97d2-fbd4309bab59")
 	)
-	(text "  note of November 26 puts the socket front 2.8 mm inside the housing face for a flush card."
+	(text "- Stock was not checked for any part in this block."
 		(exclude_from_sim no)
 		(at 146.05 89.22 0)
 		(effects
@@ -1172,7 +1172,7 @@
 		)
 		(uuid "42854712-2172-55df-a8a2-328396ffaba5")
 	)
-	(text "  wish for these lines; the ground plane on In1 is still unbroken above them."
+	(text "  note of November 26 puts the socket front 2.8 mm inside the housing face for a flush card."
 		(exclude_from_sim no)
 		(at 146.05 83.82 0)
 		(effects
@@ -1293,17 +1293,6 @@
 		)
 		(uuid "62a5e5cc-cf4f-55b6-b5da-6aeb498db3fa")
 	)
-	(text "- The card rail's fall with LK401 fitted is about 230 us with 10 uF by TI's table; not measured. The document listed the fall as unread."
-		(exclude_from_sim no)
-		(at 146.05 92.82 0)
-		(effects
-			(font
-				(size 1 1)
-			)
-			(justify left)
-		)
-		(uuid "65e1aba3-6e0d-5bef-bc95-bd6cf7f53b8a")
-	)
 	(text "not fitted"
 		(exclude_from_sim no)
 		(at 128.27 29.845 0)
@@ -1326,7 +1315,7 @@
 		)
 		(uuid "6f15ecc4-608c-5c76-85b4-7020c28dd076")
 	)
-	(text "- Store the Molex drawing in datasheets/connectors with a source file. The copy read is outside the repository:"
+	(text "- The socket's terminal lands are at the card-entry end, so they sit at the board edge and the six lines must turn back under the socket. The front"
 		(exclude_from_sim no)
 		(at 146.05 74.82 0)
 		(effects
@@ -1370,17 +1359,6 @@
 		)
 		(uuid "8474a5cd-3586-5377-84d2-baf67473e02f")
 	)
-	(text "- The fitted values of the series resistors and the CLK capacitor wait for the bench (20 MHz first), as the document says."
-		(exclude_from_sim no)
-		(at 146.05 91.02 0)
-		(effects
-			(font
-				(size 1 1)
-			)
-			(justify left)
-		)
-		(uuid "8ca05b5b-db9e-5ebd-bb19-2bd7caa838f8")
-	)
 	(text "not fitted"
 		(exclude_from_sim no)
 		(at 217.17 42.37 0)
@@ -1392,7 +1370,7 @@
 		)
 		(uuid "94c64917-46da-5d8a-b976-dd69a5e53a2e")
 	)
-	(text "  /tmp/claude-0/-home-user-global-x-camera/07e75a8d-8d10-5de2-9000-72491e4a97cc/scratchpad/dl/5033981892_Molex.pdf. The hardware"
+	(text "  copper under the body is forbidden, so they go down to In2 by vias in the 1.35 mm strip behind the lands. That breaks the document's \"one layer\""
 		(exclude_from_sim no)
 		(at 146.05 76.62 0)
 		(effects
@@ -1458,7 +1436,7 @@
 		)
 		(uuid "aba26bf2-309d-5b55-83cc-21115a93fd82")
 	)
-	(text "  copper under the body is forbidden, so they go down to In2 by vias in the 1.35 mm strip behind the lands. That breaks the document's \"one layer\""
+	(text "- Setback of the socket from the board edge is for the placement step: a locked card ends 10.215 mm from the footprint origin toward -y. The project"
 		(exclude_from_sim no)
 		(at 146.05 82.02 0)
 		(effects
@@ -1491,7 +1469,7 @@
 		)
 		(uuid "bbb04b93-e756-5294-8866-47ce9abd3246")
 	)
-	(text "- The socket's terminal lands are at the card-entry end, so they sit at the board edge and the six lines must turn back under the socket. The front"
+	(text "- If the owner reads the prohibition area as allowing covered copper, the four rule areas can be taken out of the footprint generator."
 		(exclude_from_sim no)
 		(at 146.05 80.22 0)
 		(effects
@@ -1513,7 +1491,7 @@
 		)
 		(uuid "bf6cb49b-00d6-5590-ab7d-65eab9241ffe")
 	)
-	(text "- If the owner reads the prohibition area as allowing covered copper, the four rule areas can be taken out of the footprint generator."
+	(text "- The CLK capacitor position (C405) is unfitted; whether the clock needs it, or a lower drive strength, waits for the bench (20 MHz first). There are no"
 		(exclude_from_sim no)
 		(at 146.05 85.62 0)
 		(effects
@@ -1524,7 +1502,7 @@
 		)
 		(uuid "c2e96bdf-5b04-53e9-9427-57c9e96e6f2f")
 	)
-	(text "- Setback of the socket from the board edge is for the placement step: a locked card ends 10.215 mm from the footprint origin toward -y. The project"
+	(text "  series resistors (owner, December 2)."
 		(exclude_from_sim no)
 		(at 146.05 87.42 0)
 		(effects
@@ -1546,17 +1524,6 @@
 		)
 		(uuid "c6cc98a4-711e-5799-a88c-9c3a74753d3d")
 	)
-	(text "- Stock was not checked for any part in this block."
-		(exclude_from_sim no)
-		(at 146.05 94.62 0)
-		(effects
-			(font
-				(size 1 1)
-			)
-			(justify left)
-		)
-		(uuid "c9ab99e2-5813-5619-a276-9db9f636c251")
-	)
 	(text "- With the socket on the right edge of the front view, card entry toward the edge (footprint turned so -y points to +x), pad 1 (D2) is at the top and"
 		(exclude_from_sim no)
 		(at 16.51 92.82 0)
@@ -1568,7 +1535,7 @@
 		)
 		(uuid "cafe0c5f-5f23-58bf-85cb-d47ef31e3c17")
 	)
-	(text "  document and the parts list still say the drawing is unread."
+	(text "  wish for these lines; the ground plane on In1 is still unbroken above them."
 		(exclude_from_sim no)
 		(at 146.05 78.42 0)
 		(effects
@@ -3552,7 +3519,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100n"
+		(property "Value" "100nF"
 			(at 107.95 55.88 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4452,7 +4419,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10u"
+		(property "Value" "10uF"
 			(at 107.95 40.64 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4496,7 +4463,7 @@
 				)
 			)
 		)
-		(property "MPN" "GRM188R61A106KE69J"
+		(property "MPN" "GRM188R61A106KE69D"
 			(at 104.14 40.64 0)
 			(hide yes)
 			(show_name no)
@@ -4677,7 +4644,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10p"
+		(property "Value" "10pF"
 			(at 242.57 27.94 0)
 			(show_name no)
 			(do_not_autoplace no)
