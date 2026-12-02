@@ -403,8 +403,9 @@ def py_route(p, F, src, dst, limit):
     tgt = {}
     for l, x, y, m in dst:
         tgt[(l, x, y)] = tgt.get((l, x, y), 0) | m
-    tx0, tx1 = min(t[1] for t in dst), max(t[1] for t in dst)
-    ty0, ty1 = min(t[2] for t in dst), max(t[2] for t in dst)
+    tx0, tx1 = (min(t[1] for t in dst), max(t[1] for t in dst)) if dst else (0, 0)
+    ty0, ty1 = (min(t[2] for t in dst), max(t[2] for t in dst)) if dst else (0, 0)
+    pen_arr = getattr(p, 'pen_arr', None)
     mincost = min(p.rl_cost[k] for k in range(p.nrl))
     diag = p.step * math.sqrt(2)
 
@@ -425,7 +426,7 @@ def py_route(p, F, src, dst, limit):
             g[s] = g0 * 1e-3
             par[s] = None
             heapq.heappush(heap, (g[s] + h(x, y), g[s], s))
-    fin, expanded, GOAL = None, 0, ('goal',)
+    fin, expanded, GOAL = None, 0, (-1, -1, -1, -1)
     while heap:
         f, gs, s = heapq.heappop(heap)
         if s == GOAL:
@@ -442,7 +443,7 @@ def py_route(p, F, src, dst, limit):
         expanded += 1
         if expanded > limit:
             return -2, None, 0.0
-        pen = (lambda xx, yy: int(F.pen[fl, yy, xx])) if p.pen else (lambda xx, yy: 0)
+        pen = (lambda xx, yy: int(pen_arr[fl, yy, xx])) if pen_arr is not None else (lambda xx, yy: 0)
         v = via_ok(x, y) if (p.goal_via and par[s] is not None) else 0
         if v:
             gg = gs + p.via_cost + (12 * p.soft_cost if v == 2 else 0) + pen(x, y) * p.pen_via
@@ -1646,8 +1647,9 @@ class Router:
                     ends.append(Term(self.rl_of[fl], ix, iy, mask=mask, exact=(x, y)))
         # Where existing copper leads away from a pad to a free end, that end is the place to go on from, not the
         # pad: whoever laid it meant it so, and the end would otherwise be left dangling.
+        handed_over = bool(group.ends)
         for p in group.pads:
-            if not (ends and id(p) in self.kept_pads):
+            if not (handed_over and id(p) in self.kept_pads):
                 out += self.pad_terms(p, net, w, soft=soft)
         out += ends
         for r in group.routes:
@@ -1662,7 +1664,8 @@ class Router:
         p.nx, p.ny, p.nfl, p.nrl = F.nx, F.ny, d.nfl, len(self.rls)
         for name in ('d1', 'd2', 'n1', 's1', 's2', 'sn1', 'hole', 'shole', 'padd'):
             setattr(p, name, getattr(F, name).ctypes.data)
-        p.pen = {'route': F.pen, 'stub': F.pen_stub}[pen].ctypes.data if pen else None
+        p.pen_arr = {'route': F.pen, 'stub': F.pen_stub}[pen] if pen else None       # kept for the Python core
+        p.pen = p.pen_arr.ctypes.data if pen else None
         for rl, fl in enumerate(self.rls):
             p.rl_field[rl] = fl
             on = fl in layers
@@ -2663,11 +2666,12 @@ class Router:
         zc, minw = (max(z['clr'], net.clr), z['minw']) if z else (0.2, 0.2)
         own = self.own(net)
         e = np.where((F.n1[fl] == own[0]) | (F.n1[fl] == own[1]), F.d2[fl], F.d1[fl])
-        lab, _ = ndimage.label((e > (zc - d.cmin) + minw / 2) & F.inside, structure=np.ones((3, 3)))
+        # judged a little on the safe side: a piece counted as cut off when it is not only costs one more bridge
+        lab, _ = ndimage.label((e > (zc - d.cmin) + minw / 2 + 0.03) & F.inside, structure=np.ones((3, 3)))
 
         def labels_at(x, y, radius):
             """The pieces of pour that touch a round land of this net: all of them, the land joins them."""
-            reach = radius + minw / 2
+            reach = radius + minw / 2 - 0.05
             k = int(reach / self.h) + 1
             ix, iy = F.ix(x), F.iy(y)
             x0, y0 = max(0, ix - k), max(0, iy - k)
@@ -2954,9 +2958,9 @@ class Output:
                     sides.append((g, pad.name))
                 elif rt is not None:
                     net = d.nets[rt.net]
-                    g = Group(rt.pads)
+                    g = Group(rt.pads if rt.kind == 'stub' else [])        # a bridge's pads are not its own
                     g.routes = [rt]
-                    sides.append((g, '/'.join(p.name for p in rt.pads) or 'a track'))
+                    sides.append((g, ('/'.join(p.name for p in g.pads) or 'a track') + ' at (%.2f, %.2f)' % tuple(r.bxy(it['pos']['x'], it['pos']['y']))))
             if net is None or net.kind != 'plane' or len(sides) != 2:
                 continue
             for g, _ in sides:
@@ -2965,13 +2969,13 @@ class Output:
                         r.plane_fail.remove((net, p))
                         changed += 1
             key = tuple(sorted(name for _, name in sides))
-            if key in done or sides[0][1] == sides[1][1]:
+            if sides[0][1] == sides[1][1]:
                 continue
             for lv in (0, 1, 2):
                 rt = r.connect(net, sides[0][0], sides[1][0], lv, kind='bridge', widths=[r.neck(net), max(d.min_track, min(net.width, 0.2))])
                 if rt is not None:
                     done.add(key)
-                    rt.pads = sides[0][0].pads + sides[1][0].pads
+                    rt.pads = []
                     r.commit(rt)
                     self.repairs.append(f'{net.name}: {key[0]} and {key[1]} were not joined through the pour; bridged with a track')
                     changed += 1
