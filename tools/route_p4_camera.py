@@ -80,6 +80,8 @@ IN_PAD = 0.25             # how far a track runs into a module pad
 CHAMFER = 0.1
 SKEW_MAX = 0.25           # within a pair (gxb.kicad_dru); the brief allows 0.3
 EPS = 1e-6
+DETOURS = 2               # length detours on the shorter track of the D1 pair
+DETOUR_MAX = 0.55         # each at most this far off its line
 
 # Which module pad each J301 pad's track ends on. The nets follow from the module (README, pads 41 to 46).
 CSI_ROUTE = {'22': '46', '24': '45', '18': '44', '16': '43', '12': '42', '10': '41'}
@@ -372,7 +374,7 @@ class Plan:
         need(f.mp_lb['box'][1] - 0.02 <= lane_y[4] + NECK_W / 2 and lane_y[4] < f.mp_lb['c'][1] + 0.01, 'lane E does not run along the inner end of the hold-down pad')
 
         # ---- lanes in the strip, toward the module: under the hold-down pad -----------------------
-        y1 = f.mp_lb['box'][3] + NECK_GAP + NECK_W / 2
+        y1 = f.mp_lb['box'][3] + NECK_GAP + 0.003 + NECK_W / 2
         need(y1 - NECK_W / 2 - f.even_out >= NECK_GAP - EPS, 'strip lane 1 too close to the even pads')
         limit = f.slot_y - f.edge_clear - EDGE_MARGIN                # copper may reach this y
         slack = limit - (y1 + 3 * p + NECK_W / 2)                    # with the two pairs only NECK_GAP apart
@@ -457,7 +459,10 @@ class Plan:
         xb_w = lanes[1][3][0] + (PAIR_W - NECK_W) / 2               # B keeps its edge toward the ground track
         xa_w = xb_w + pw
         jog_a, jog_b = xa_w - xa, xb_w - lanes[1][3][0]
-        y_t = min(yn - 0.4, xa_w - pw * math.sqrt(2) - (xv - yv_g) - (VIA_D / 2 + CLR + PAIR_W / 2 + 0.01) * math.sqrt(2))
+        xc_turn = lanes[2][3][0] - CHAMFER                           # where the ground track C turns in to its via
+        y_t = min(yn - 0.4,
+                  xa_w - pw * math.sqrt(2) - (xv - yv_g) - (VIA_D / 2 + CLR + PAIR_W / 2 + 0.01) * math.sqrt(2),     # B clear of the ground via
+                  xa_w - pw * math.sqrt(2) - (xc_turn - yv_g) - (NECK_W / 2 + CLR + PAIR_W / 2 + 0.01) * math.sqrt(2))   # and of C's turn
         t46, t45 = f.m['46'], f.m['45']
         y_h = f.my - CLR - PAIR_W / 2 - 0.05                        # B's last run, above pad 46's end
         y_wb = y_h - 0.35
@@ -470,12 +475,12 @@ class Plan:
         # C: ground of pad 26, to the ground via from the east
         c = lanes[2]
         xc = c[3][0]
-        self.add(gnd, [(x(26), f.y_even), (x(26), c[0][1] - CHAMFER), (x(26) - CHAMFER, c[0][1]), c[1], c[2],
+        self.add(gnd, [(x(26), f.y_even), (x(26), c[0][1] + CHAMFER), (x(26) - CHAMFER, c[0][1]), c[1], c[2],
                        (xc, yv_g + CHAMFER), (xc - CHAMFER, yv_g), (xv, yv_g)], NECK_W, f'{CONNECTOR}.26 to the ground via')
         # D: CLKIN to its via
         d = lanes[3]
         xd = d[3][0]
-        self.add(net(28), [(x(28), f.y_even), (x(28), d[0][1] - CHAMFER), (x(28) - CHAMFER, d[0][1]), d[1], d[2],
+        self.add(net(28), [(x(28), f.y_even), (x(28), d[0][1] + CHAMFER), (x(28) - CHAMFER, d[0][1]), d[1], d[2],
                            (xd, yv_d + (xd - xv)), (xv, yv_d)], NECK_W, f'{CONNECTOR}.28 to the CLKIN via')
         self.via(net(28), self.v_clk, 'CLKIN via')
         # pad 30 to the hold-down beside it
@@ -549,7 +554,8 @@ class Plan:
         xl = f.mx - IN_PAD - 0.1
         xm = f.mp_lt['box'][0] - 0.02
         xr = xd0 + step + 0.05
-        self.area = [(xl, y_top), (xm, y_top), (xm, f.odd_in - 0.05), (xr, f.odd_in - 0.05), (xr, y_bot), (xl, y_bot)]
+        y_row = f.y_odd - 0.05                                      # the odd pads' escapes start inside the area
+        self.area = [(xl, y_top), (xm, y_top), (xm, y_row), (xr, y_row), (xr, y_bot), (xl, y_bot)]
 
     # ---- the D1 pair (DATA2), with its length made equal -------------------------------------------------
     def _d1(self, delta, eps_, bump, commit):
@@ -562,9 +568,14 @@ class Plan:
         t46, t45 = f.m['46'], f.m['45']
         xda = t46['c'][0] + delta
         k = CHAMFER
-        neck_a = [(x(22), f.y_even), (x(22), la[0][1] - CHAMFER), (x(22) - CHAMFER, la[0][1]), la[1], la[2], la[3]]
-        neck_b = [(x(24), f.y_even), (x(24), lb[0][1] - CHAMFER), (x(24) - CHAMFER, lb[0][1]), lb[1], lb[2], lb[3]]
-        wa = [(xa_w, yn - abs(q['jog_a'])), (xa_w, y_t), (xa_w - (y_t - y_wa), y_wa), (xda + k, y_wa), (xda, y_wa + k), (xda, f.my + IN_PAD)]
+        neck_a = [(x(22), f.y_even), (x(22), la[0][1] + CHAMFER), (x(22) - CHAMFER, la[0][1]), la[1], la[2], la[3]]
+        neck_b = [(x(24), f.y_even), (x(24), lb[0][1] + CHAMFER), (x(24) - CHAMFER, lb[0][1]), lb[1], lb[2], lb[3]]
+        # A steps out first, then both widen at y_wide: B must not widen while A is still beside it at the neck pitch
+        y_wide = yn - abs(q['jog_a']) - 0.05
+        step_a = [la[3], (xa_w, yn - abs(q['jog_a'])), (xa_w, y_wide)]
+        step_b = [lb[3], (lb[3][0], y_wide + abs(q['jog_b'])), (xa_w - pw, y_wide)]
+        need(y_t < y_wide - 0.3, 'CSI_D1: no straight run left after the pair widens')
+        wa = [(xa_w, y_wide), (xa_w, y_t), (xa_w - (y_t - y_wa), y_wa), (xda + k, y_wa), (xda, y_wa + k), (xda, f.my + IN_PAD)]
         ref = [wa[0], wa[1], wa[2], (xda + k + 1.0, y_wa)]
         wb_ref = offset_path(ref, pw)
         y_wb = wb_ref[2][1]
@@ -572,31 +583,32 @@ class Plan:
         xeb = t45['c'][0] + eps_
         diag_a, diag_b = wb_ref[1], wb_ref[2]
         mid = []
-        if bump > 1e-6:                                              # one detour to the left (south-west) of travel
+        if bump > 1e-6:                                              # DETOURS detours to the left (south-west) of travel
             ux, uy = -1 / math.sqrt(2), -1 / math.sqrt(2)            # along the diagonal
             total = math.hypot(diag_b[0] - diag_a[0], diag_b[1] - diag_a[1])
-            flat = 0.25
-            start = (total - 2 * bump - flat) / 2
-            need(start > 0.2, 'the diagonal is too short for the length detour on CSI_D1_N')
+            flat = 0.2
+            each = 2 * bump + flat
+            space = (total - 0.5 - DETOURS * each) / (DETOURS + 1)   # they start 0.5 mm up the diagonal, past the vias
+            need(space > 0.15, 'the diagonal is too short for the length detours on CSI_D1_N')
             at = lambda s: (diag_a[0] + ux * s, diag_a[1] + uy * s)
-            s0, s1 = start, start + bump                              # out: turn 45 degrees left = heading west
-            p0 = at(s0)
-            p1 = (p0[0] - bump * math.sqrt(2), p0[1])                 # west by bump*sqrt2: bump off the line
-            p2 = (p1[0] + ux * flat, p1[1] + uy * flat)
-            p3 = (p2[0], p2[1] - bump * math.sqrt(2))                 # back: heading north
-            mid = [p0, p1, p2, p3]
-        wb = [(xa_w - pw, yn - abs(q['jog_b'])), wb_ref[1]] + mid + [wb_ref[2], (xdb + k, y_wb), (xdb, y_wb + k),
+            for i in range(DETOURS):
+                p0 = at(0.5 + space * (i + 1) + each * i)
+                p1 = (p0[0] - bump * math.sqrt(2), p0[1])             # 45 degrees left: west, until bump off the line
+                p2 = (p1[0] + ux * flat, p1[1] + uy * flat)
+                p3 = (p2[0], p2[1] - bump * math.sqrt(2))             # back: north
+                mid += [p0, p1, p2, p3]
+        wb = [(xa_w - pw, y_wide), wb_ref[1]] + mid + [wb_ref[2], (xdb + k, y_wb), (xdb, y_wb + k),
               (xdb, y_h - k), (xdb + k, y_h), (xeb - k, y_h), (xeb, y_h + k), (xeb, f.my + IN_PAD)]
         need(y_h - k > y_wb + k + 0.02, 'CSI_D1_N: no room for its last turn above the module pads')
         need(xeb - k > xdb + k + 0.05, 'CSI_D1_N: its last run is too short')
-        la_len = length(clean(neck_a + [wa[0]])) + length(clean(wa))
-        lb_len = length(clean(neck_b + [wb[0]])) + length(clean(wb))
+        la_len = length(clean(neck_a)) + length(clean(step_a)) + length(clean(wa))
+        lb_len = length(clean(neck_b)) + length(clean(step_b)) + length(clean(wb))
         if commit:
             na, nb = self.wanted['22'], self.wanted['24']
             self.add(na, neck_a, NECK_W, f'{CONNECTOR}.22 to {MODULE}.46 (neck)')
             self.add(nb, neck_b, NECK_W, f'{CONNECTOR}.24 to {MODULE}.45 (neck)')
-            self.add(na, [la[3], wa[0]], NECK_W, f'{CONNECTOR}.22 to {MODULE}.46 (step)')
-            self.add(nb, [lb[3], wb[0]], NECK_W, f'{CONNECTOR}.24 to {MODULE}.45 (step)')
+            self.add(na, step_a, NECK_W, f'{CONNECTOR}.22 to {MODULE}.46 (step)')
+            self.add(nb, step_b, NECK_W, f'{CONNECTOR}.24 to {MODULE}.45 (step)')
             self.add(na, wa, PAIR_W, f'{CONNECTOR}.22 to {MODULE}.46')
             self.add(nb, wb, PAIR_W, f'{CONNECTOR}.24 to {MODULE}.45')
         return la_len, lb_len
@@ -613,7 +625,7 @@ class Plan:
                 if miss <= 0:
                     cand = (abs(miss), delta, eps_, 0.0)
                 else:
-                    lo, hi = 0.0, 0.7
+                    lo, hi = 0.0, DETOUR_MAX
                     for _ in range(40):
                         m = (lo + hi) / 2
                         a2, b2 = self._d1(delta, eps_, m, False)
@@ -622,7 +634,7 @@ class Plan:
                         else:
                             hi = m
                     a2, b2 = self._d1(delta, eps_, hi, False)
-                    cand = (abs(a2 - b2) + hi * 0.2, delta, eps_, hi)         # prefer the smaller detour
+                    cand = (abs(a2 - b2) + hi * 0.05, delta, eps_, hi)        # prefer the smaller detour
                 if best is None or cand[0] < best[0]:
                     best = cand
         return best[1:]
@@ -963,7 +975,7 @@ def report(f, plan, chk, out=print):
         mean = {name: (lengths[plan.wanted[a]] + lengths[plan.wanted[b]]) / 2 for name, (a, b) in PAIRS.items()}
         out(f'  between pairs: CK {mean["CK"]:.2f}, D0 {mean["D0"]:.2f}, D1 {mean["D1"]:.2f} mm; D0 - CK {mean["D0"] - mean["CK"]:+.2f} mm, D1 - CK {mean["D1"] - mean["CK"]:+.2f} mm '
             f'(about 6 ps per mm)')
-    out(f'  D1 length trim: entry moved {plan.d1_tune[0]:.3f} mm along pad 46 and {plan.d1_tune[1]:.3f} mm along pad 45, one detour of {plan.d1_tune[2]:.3f} mm on {plan.wanted["24"]}')
+    out(f'  D1 length trim: entry moved {plan.d1_tune[0]:.3f} mm along pad 46 and {plan.d1_tune[1]:.3f} mm along pad 45, {DETOURS} detours of {plan.d1_tune[2]:.3f} mm on {plan.wanted["24"]}')
     out('')
     out('PICK-UP POINTS for the rest of the routing (track ends in open board, and the vias)')
     for netname, at in sorted(plan.escapes.items()):

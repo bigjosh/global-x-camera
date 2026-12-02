@@ -1109,9 +1109,94 @@ class Router:
                     y = ['clearance', '%.1f' % (max(float(y[1]) + extra / 1000, spacing / 1000) + MARGIN / 1000)]
                 new_rule.append(y)
             network.append(['class', q(name)] + nets + [new_circuit, new_rule])
+        welded = self.dsn_wiring(tree, q, unq)
         path.write_text(self.dsn_text(tree) + '\n')
         return {'planes_kept': planes, 'keepouts': len(keep), 'classes': len(groups),
-                'track_widths_um': sorted(set(widths))}
+                'track_widths_um': sorted(set(widths)), 'wiring': welded}
+
+    def dsn_wiring(self, tree, q, unq):
+        """Write the placement and the wiring again, exactly.
+
+        Freerouting joins a track to a pad, a via or another track only where an END of the track lies
+        exactly on the pad's or via's centre or on an end of the other track. KiCad's exporter prints
+        six significant digits, so right of x = 100 mm on the page a coordinate loses its tenths of a
+        micrometre and a track end misses a pad centre by up to 0.5 um; and it strings segments into
+        long paths, whose inner corners are not ends. Either way Freerouting sees an open connection
+        where KiCad sees none. So: positions are written to 0.1 um, every segment is its own wire, an
+        end within 2 um of a pad or via centre of its net is put on it, and a segment is cut where
+        another one of its net ends on it."""
+        unit = lambda v: int(round(v / 100))                     # the DSN's resolution: 0.1 um
+        text = lambda p: ['%.1f' % (p[0] / 10), '%.1f' % (-p[1] / 10)]
+        fps = {fp.GetReference(): fp for fp in self.board.GetFootprints()}
+        for comp in next(x for x in tree if isinstance(x, list) and x[0] == 'placement'):
+            for place in comp if isinstance(comp, list) else []:
+                if isinstance(place, list) and place[0] == 'place' and unq(place[1]) in fps:
+                    at = fps[unq(place[1])].GetPosition()
+                    place[2:4] = text((unit(at.x), unit(at.y)))
+        wiring = next(x for x in tree if isinstance(x, list) and x[0] == 'wiring')
+        stacks = {}                                              # (net, about where) -> KiCad's padstack name
+        for x in wiring[1:]:
+            if isinstance(x, list) and x[0] == 'via':
+                net = next(unq(y[1]) for y in x if isinstance(y, list) and y[0] == 'net')
+                stacks[(net, round(float(x[2]) / 5), round(float(x[3]) / 5))] = x[1]
+        anchors = collections.defaultdict(list)
+        for name, pads in self.pads.items():
+            anchors[name] += [(unit(pad.GetPosition().x), unit(pad.GetPosition().y)) for pad in pads]
+        vias, segs = [], []
+        for t in self.board.GetTracks():
+            kind = 'fix' if t.IsLocked() else 'route'
+            if t.GetClass() == 'PCB_VIA':
+                at = (unit(t.GetPosition().x), unit(t.GetPosition().y))
+                anchors[t.GetNetname()].append(at)
+                vias.append((t.GetNetname(), at, kind))
+                continue
+            pts = [t.GetStart(), t.GetMid(), t.GetEnd()] if t.GetClass() == 'PCB_ARC' else [t.GetStart(), t.GetEnd()]
+            for a, b in zip(pts, pts[1:]):                       # an arc goes as its two chords
+                segs.append([t.GetNetname(), self.board.GetLayerName(t.GetLayer()), t.GetWidth(),
+                             (unit(a.x), unit(a.y)), (unit(b.x), unit(b.y)), kind])
+        moved = cut = 0
+        for seg in segs:
+            for i in (3, 4):
+                near = min(anchors[seg[0]], key=lambda c: math.dist(c, seg[i]), default=None)
+                if near is not None and near != seg[i] and math.dist(near, seg[i]) <= 20:
+                    seg[i] = near
+                    moved += 1
+        nets = collections.defaultdict(list)
+        for seg in segs:
+            nets[(seg[0], seg[1])].append(seg)
+        for group in nets.values():
+            ends = {seg[i] for seg in group for i in (3, 4)}
+            for e in ends:
+                for seg in list(group):
+                    a, b = seg[3], seg[4]
+                    if e in (a, b):
+                        continue
+                    length = math.dist(a, b)
+                    if length == 0:
+                        continue
+                    along = ((e[0] - a[0]) * (b[0] - a[0]) + (e[1] - a[1]) * (b[1] - a[1])) / length
+                    off = abs((e[0] - a[0]) * (b[1] - a[1]) - (e[1] - a[1]) * (b[0] - a[0])) / length
+                    if 0 < along < length and off <= 10:         # e lies on this segment: cut it there
+                        rest = list(seg)
+                        seg[4], rest[3] = e, e
+                        group.append(rest)
+                        segs.append(rest)
+                        cut += 1
+        new = ['wiring']
+        for net, layer, width, a, b, kind in segs:
+            if a != b:
+                new.append(['wire', ['path', q(layer), '%g' % (width / 1000)] + text(a) + text(b),
+                            ['net', q(net)], ['type', kind]])
+        for net, at, kind in vias:
+            x, y = at[0] / 10, -at[1] / 10
+            stack = next((stacks[k] for dx in (0, -1, 1) for dy in (0, -1, 1)
+                          for k in [(net, round(x / 5) + dx, round(y / 5) + dy)] if k in stacks), None)
+            if stack is None and stacks:
+                stack = next(iter(stacks.values()))
+            new.append(['via', stack] + text(at) + [['net', q(net)], ['type', kind]])
+        wiring[:] = new
+        return {'segments': len(new) - 1 - len(vias), 'vias': len(vias), 'ends_put_on_a_centre': moved,
+                'segments_cut_at_a_junction': cut}
 
     # ----------------------------------------------------------- Freerouting
     def isolation(self):

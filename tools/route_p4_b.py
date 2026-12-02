@@ -901,7 +901,8 @@ class Design:
     # -- what kind of net each one is -------------------------------------------------------------------------------
     def _classify(self):
         byname = {n.name: n for n in self.nets.values()}
-        for n in self.nets.values():
+        self.alias = {}
+        for n in list(self.nets.values()):
             if not n.code or not n.pads:
                 continue
             low = n.cls.lower()
@@ -917,6 +918,9 @@ class Design:
                 if m.pads and m.cls == n.cls and (n.cls != self.default_cls or 'diff' in low) and n.plane is None:
                     n.kind = m.kind = 'diff'
                     n.partner, m.partner = m.code, n.code
+                    # In the distance fields the fixed copper of both nets carries one made-up code, so that the pair's
+                    # centre line can pass between its own pads. Their tracks keep their own codes.
+                    self.alias[n.code] = self.alias[m.code] = max(self.nets) + 1 + len(self.alias)
         # routing layers: the front, inner layers that are not the ground plane, and the back last
         forbid = {self.lname.index(l) for l in self.dru['forbid'] if l in self.lname}
         self.avoid_fls = {self.lname.index(l) for l in self.dru['avoid'] if l in self.lname}
@@ -1047,6 +1051,7 @@ class Fields:
             self._merge(fl, full, e, 0)
         self.inside = inside
         for fl, prim, net, clr in d.statics:
+            net = d.alias.get(net, net)
             if prim[0] == 'cap' and math.hypot(prim[3] - prim[1], prim[4] - prim[2]) > 3.0:
                 for q in split_cap(prim, 2.0):
                     self.stamp(fl, q, net, clr)
@@ -1380,12 +1385,12 @@ class Router:
                 # as far as RESERVE beyond the pad's end, while that stays clear of everything fixed
                 while L < p.long / 2 + RESERVE:
                     ix, iy = F.ix(p.x + ux * (L + self.h)), F.iy(p.y + uy * (L + self.h))
-                    if not (0 <= ix < F.nx and 0 <= iy < F.ny) or float(F.eff(p.fls[0], ix, iy, (p.net, -1))) <= d.min_track / 2 + 0.12:
+                    if not (0 <= ix < F.nx and 0 <= iy < F.ny) or float(F.eff(p.fls[0], ix, iy, self.own(d.nets[p.net]))) <= d.min_track / 2 + 0.12:
                         break
                     L += self.h
                 reserve.append((p, ('cap', p.x, p.y, p.x + ux * L, p.y + uy * L, d.min_track / 2)))
         for p, prim in reserve:
-            F.stamp(p.fls[0], prim, p.net, d.clr(p.net))
+            F.stamp(p.fls[0], prim, d.alias.get(p.net, p.net), d.clr(p.net))
         F.freeze()
         # The strip in front of a fine pad is where it has to leave. Copper of other nets is unwelcome there, the more
         # so the nearer the pad: a track running along a row of pads, or a via in front of one, walls the row in.
@@ -1463,7 +1468,7 @@ class Router:
         return net.via_d / 2 + (net.clr - self.d.cmin) + LATTICE_MARGIN + self.extra[net.code]
 
     def own(self, net):
-        return (net.code, -1)
+        return (net.code, self.d.alias.get(net.code, -1))
 
     # -- terminals ------------------------------------------------------------------------------------------------
     def pad_terms(self, pad, net, w, own=None, soft=False):
@@ -2111,7 +2116,7 @@ class Router:
             return out
         half = (w + gap) / 2
         clr = max(np_.clr, nn.clr)
-        own = (np_.code, nn.code)
+        own = (self.d.alias[np_.code], -1)
         for d_idx, g0 in ((pp.out, 0.0), ((pp.out + 4) % 8, 0.8)):
             if d_idx & 1:
                 continue
@@ -2175,7 +2180,7 @@ class Router:
         B = self.pair_end(*ends[1], np_, nn, w, gap, need_c, ob)
         if not A or not B:
             return None, 'the pads of one end cannot be brought together (not side by side, or boxed in)', None
-        own = (np_.code, nn.code)
+        own = (d.alias[np_.code], -1)
         best = None
         for ea in A:
             dst = [Term(0, eb['ix'], eb['iy'], head=eb['d']) for eb in B if eb['s'] == -ea['s']]
@@ -2264,6 +2269,18 @@ class Router:
                 s2 = poly_len(l2[np_.code]) - poly_len(l2[nn.code])
                 if abs(s2) < abs(skew):
                     lines, skew = l2, s2
+        # What is left: small bumps in the shorter track, away from its partner, on its straight stretches.
+        bumps = 0
+        side = {np_.code: ee[0]['s'], nn.code: -ee[0]['s']}
+        while abs(skew) > 0.6 * np_.skew_max and bumps < 8:
+            short = nn if skew > 0 else np_
+            got = self.bump(lines[short.code], side[short.code], w, (short.code, -1), max(np_.clr, nn.clr))
+            if got is None:
+                break
+            lines[short.code] = got
+            bumps += 1
+            skew = poly_len(lines[np_.code]) - poly_len(lines[nn.code])
+        entry['skew_bumps'] = bumps
         for net in (np_, nn):
             r = Route(net.code, 'diff')
             r.segs = [(0, lines[net.code], w)]
@@ -2277,6 +2294,30 @@ class Router:
         entry.update(coupled=True, why='', length_p=round(lp, 3), length_n=round(ln, 3), skew=round(abs(lp - ln), 3),
                      width=w, gap=gap, skew_allowed=np_.skew_max, matched=abs(lp - ln) <= np_.skew_max)
         return entry
+
+    def bump(self, pts, side, w, own, clr, c=0.15, flat=0.2):
+        """The polyline with one trapezoid step of height c to the given side (1 left of travel, -1 right) in the middle
+        of its longest straight stretch that has room for it, or None. Each adds 2c(sqrt 2 - 1) of length."""
+        F = self.F
+        order = sorted(range(2, len(pts) - 3), key=lambda i: -math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]))
+        for i in order:
+            p, q = pts[i], pts[i + 1]
+            L = math.hypot(q[0] - p[0], q[1] - p[1])
+            if L < 2 * c + flat + 0.5:
+                break
+            u = ((q[0] - p[0]) / L, (q[1] - p[1]) / L)
+            if octant(*u) is None or octant(*u) & 1:
+                continue                                  # on axis-parallel stretches only: the step then runs at 45 degrees
+            n = (u[1] * side, -u[0] * side)
+            for t0 in np.arange(0.25, L - (2 * c + flat) - 0.25 + 1e-9, 0.2):
+                a = (p[0] + u[0] * t0, p[1] + u[1] * t0)
+                b = (a[0] + (u[0] + n[0]) * c, a[1] + (u[1] + n[1]) * c)
+                e = (b[0] + u[0] * flat, b[1] + u[1] * flat)
+                g = (e[0] + (u[0] - n[0]) * c, e[1] + (u[1] - n[1]) * c)
+                new = pts[:i + 1] + [a, b, e, g] + pts[i + 1:]
+                if turns_ok(new) and F.exact_ok(0, sample([a, b, e, g]), w / 2, own, clr):
+                    return new
+        return None
 
     def unpair(self, np_, nn):
         for net in (np_, nn):
@@ -2532,37 +2573,46 @@ class Output:
                 ok = any(r.route_net(n, lv, r.kind_of(n)) for lv in ((0,) if n.code in r.front_only else (1, 2)))
             self.repairs.append(f'{n.name}: {why}, re-routed with 0.025 mm more room' + ('' if ok else ' (incomplete)'))
             changed += 1
-        # copper islands and pads the pour did not reach: bridge them with a track
+        # Copper islands: a pour cut in pieces by tracks on its layer, or a pad the pour did not reach. KiCad names two
+        # items, one on each side of the gap; a track between them joins the pieces.
+        done = getattr(self, 'bridged', set())
         for u in rep.get('unconnected_items', []):
             its = u.get('items', [])
             if len(its) != 2:
                 continue
-            pa, pb = pad_by_uuid.get(its[0].get('uuid')), pad_by_uuid.get(its[1].get('uuid'))
-            net = None
-            for p in (pa, pb):
-                if p is not None and p.net:
-                    net = d.nets[p.net]
-            if net is None or net.kind != 'plane' or pa is None or pb is None:
+            sides, net = [], None
+            for it in its:
+                pad, rt = pad_by_uuid.get(it.get('uuid')), self.by_uuid.get(it.get('uuid'))
+                if pad is not None and pad.net:
+                    net = d.nets[pad.net]
+                    g = Group([pad])
+                    g.routes = [x for x in r.routes[pad.net] if pad in x.pads]
+                    sides.append((g, pad.name))
+                elif rt is not None:
+                    net = d.nets[rt.net]
+                    g = Group(rt.pads)
+                    g.routes = [rt]
+                    sides.append((g, '/'.join(p.name for p in rt.pads) or 'a track'))
+            if net is None or net.kind != 'plane' or len(sides) != 2:
                 continue
-            for p in (pa, pb):
-                if (net, p) in r.plane_fail and r.stub_pad(net, p, reach=6.0):
-                    r.plane_fail.remove((net, p))
-                    changed += 1
-            ga, gb = Group([pa]), Group([pb])
-            for g, p in ((ga, pa), (gb, pb)):
-                g.routes = [x for x in r.routes[net.code] if p in x.pads]
-            key = tuple(sorted((pa.name, pb.name)))
-            if key in getattr(self, 'bridged', set()):
+            for g, _ in sides:
+                for p in g.pads:
+                    if (net, p) in r.plane_fail and r.stub_pad(net, p, reach=6.0):
+                        r.plane_fail.remove((net, p))
+                        changed += 1
+            key = tuple(sorted(name for _, name in sides))
+            if key in done or sides[0][1] == sides[1][1]:
                 continue
-            self.bridged = getattr(self, 'bridged', set()) | {key}
+            done.add(key)
             for lv in (0, 1):
-                rt = r.connect(net, ga, gb, lv, kind='bridge', widths=[max(d.min_track, min(net.width, 0.2))])
+                rt = r.connect(net, sides[0][0], sides[1][0], lv, kind='bridge', widths=[r.neck(net), max(d.min_track, min(net.width, 0.2))])
                 if rt is not None:
-                    rt.pads = [pa, pb]
+                    rt.pads = sides[0][0].pads + sides[1][0].pads
                     r.commit(rt)
-                    self.repairs.append(f'{net.name}: {pa.name} and {pb.name} were not joined through the pour; bridged with a track')
+                    self.repairs.append(f'{net.name}: {key[0]} and {key[1]} were not joined through the pour; bridged with a track')
                     changed += 1
                     break
+        self.bridged = done
         return changed
 
     def report(self, rep, run_time):

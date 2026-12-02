@@ -1532,9 +1532,11 @@ class Router:
     def plane_parts(self, net, k, Kp):
         """Into how many separate pieces of pour the net's vias and through pads fall on routing layer k."""
         G, M = self.G, self.M
-        M.open(net, [Kp])
+        for o in net.obs:                                    # the pour's own net is no obstacle to it
+            M.stamp(Kp, o, -1)
         free = (M.code(Kp, k, self.full) == 0) & M.plane_mask(net)
-        M.close()
+        for o in net.obs:
+            M.stamp(Kp, o, 1)
         lab, _ = ndimage.label(free)
         seen = set()
         for (code, i, j) in self.via_users:
@@ -1555,8 +1557,6 @@ class Router:
                 continue
             if (net.code, k) not in self._parts:
                 self._parts[(net.code, k)] = self.plane_parts(net, k, Kp)
-            opened = self.M.opened
-            self.M.opened = None                             # the route's own net is open; count it as copper for this test
             for o in r.obs:
                 if self.B.lindex.get(o.layer) == k:
                     self.M.stamp(Kp, o, 1)
@@ -1564,7 +1564,6 @@ class Router:
             for o in r.obs:
                 if self.B.lindex.get(o.layer) == k:
                     self.M.stamp(Kp, o, -1)
-            self.M.opened = opened
             if parts > self._parts[(net.code, k)]:
                 bad = True
         return bad
