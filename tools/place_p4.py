@@ -82,6 +82,9 @@ FLEX_SIDE = 0.4                          # beside the camera slot and the flex
 BUS_CHANNEL = (2.3, 3.4)                 # the card bus's way from its series resistors to the socket: starts this far past the row, this wide
 POCKET_COPPER = 0.15                    # between lands of different nets in the pocket round the LED (the board's own clearance)
 IRON_SIDE = 1.5                          # free strip wanted on at least one side of every IC
+# Where the camera connector's fan-out runs (tools/route_p4_camera.py reports these; rerun it with --json after any
+# change to the connector, the module or the slot): no part may stand here. Front view, x0 y0 x1 y1.
+CAMERA_FANOUT = [(49.87, 14.63, 54.50, 16.30), (54.50, 14.63, 56.75, 22.84), (56.44, 17.54, 63.92, 18.64), (63.49, 20.81, 65.68, 24.57)]
 NEAR_FLAG = 3.0                          # a part further than this from its "near" pad is flagged in the report
 WALLED_IN = 12.0                         # no legal place within this of the "near" pad: the part follows the rest of that net instead
 W_NET, NET_CAP = 0.2, 12.0               # pull toward the rest of a part's nets, per millimetre, up to this distance
@@ -495,7 +498,7 @@ class Placer:
             ('CSI pairs', csi_leg, 'zone'),
             ('top row exits (LED bus, CSI D1)', top_exit, 'zone'),
             ('logo box (no vias)', M['logo_keepout'], 'box'),
-        ]
+        ] + [(f'camera fan-out {i + 1}', b, 'zone') for i, b in enumerate(CAMERA_FANOUT)]
         for name, b, layer in self.zones:
             mp.rect(layer, b)
         for key in ('asa', 'exposure'):

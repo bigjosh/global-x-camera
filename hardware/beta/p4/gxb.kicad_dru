@@ -32,6 +32,20 @@
 	(layer "?.Silkscreen")
 	(constraint text_height (min 0.8mm))
 	(constraint text_thickness (min 0.15mm)))
+# Added for tools/route_p4_camera.py: under and beside the camera connector (rule area "camera_neck", drawn by that
+# script) tracks and gaps go down to 0.127 mm and the pairs run closer to each other than 0.36 mm. Order "5/5mil".
+# The pair-gap rule is for the whole pair, not for the area: KiCad 10.0.8 takes ONE gap range per pair (tried: with an
+# area-only rule the necked half of CSI_D1 was counted as uncoupled). 0.127 mm is the neck; up to 0.36 mm where a pair
+# leaves two pads at 0.35 mm pitch. Outside the area the 0.15 mm clearance and track-width rules still hold.
+(rule "camera_neck_clearance"
+	(condition "A.intersectsArea('camera_neck') && B.intersectsArea('camera_neck')")
+	(constraint clearance (min 0.127mm)))
+(rule "camera_neck_width"
+	(condition "A.Type == 'Track' && A.intersectsArea('camera_neck')")
+	(constraint track_width (min 0.127mm)))
+(rule "camera_pair_gap"
+	(condition "A.NetClass == 'CSI'")
+	(constraint diff_pair_gap (min 0.127mm) (opt 0.18mm) (max 0.36mm)))
 
 # README, Layers: In1.Cu is a solid ground plane with no tracks.
 (rule "ground plane carries no tracks"

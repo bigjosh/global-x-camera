@@ -38,7 +38,11 @@ CONNECTOR = (7.6, 2.0)                    # Hirose BM28 30-position receptacle, 
 # take up the slack before it is fixed (user, November 29). The receptacle sits nearer the lens than the flat 7.45.
 FLEX_RISE = 1.6 + 0.6
 CONNECTOR_ON_BOARD = 6.45                 # receptacle centre from the lens centre, with the head mid-slot (estimate)
-SLOT_TOWARD_CONNECTOR, SLOT_AWAY = 1.4, 1.3   # slot beyond the head's edges; 0.75 mm of board is left to the receptacle
+# The slot's connector-side edge stands 0.9 mm from the head, not the first 1.4 mm: the connector's lens-side row
+# carries the clock pair and a data pair out through the strip between its pads and this edge, and four tracks need
+# that half millimetre (tools/route_p4_camera.py; the hard limit is 0.92). The half millimetre is given back on the
+# far side, so the head has the same total travel to take up slack.
+SLOT_TOWARD_CONNECTOR, SLOT_AWAY = 0.9, 1.8   # slot beyond the head's edges; 1.25 mm of board is left to the receptacle
 LENS_SHIFT = -3.0                         # lens moved this far from one third of the width, toward the card slot
 LENS = (W / 3 + LENS_SHIFT, MID_Y)
 

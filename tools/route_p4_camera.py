@@ -3,9 +3,12 @@
 
 Run:  python3 tools/route_p4_camera.py [--board path] [--out path] [--in-place]
 
-Without --in-place the result is written beside the board as <name>.camera.kicad_pcb (with a copy of the
-rule file, plus the three rules printed under "RULES" so that a DRC of that copy means something).
-With --in-place the board itself is rewritten. Nothing is written if a check fails.
+Without --in-place the result is written beside the board as <name>.camera.kicad_pcb, with a copy of the rule
+file to which the three rules in RULES below are added; copy <board>.kicad_pro to <name>.camera.kicad_pro as well
+before a DRC of that copy, or it runs without the net classes. With --in-place the board itself is rewritten and
+gxb.kicad_dru is NOT touched: the three rules have to be put there by the tool that writes it.
+Nothing is written if a check fails. Exit 0 done, 2 a condition does not hold, 3 the result would not clear its
+surroundings, 4 written with --partial (CSI_D0 missing).
 
 The solution, in words (front view, x right, y down; J301 at rotation 0: even row toward the camera slot)
 ----------------------------------------------------------------------------------------------------
@@ -22,8 +25,13 @@ Two ways lead out of the even row: the strip of board between the pads and the s
   The three (ground, CLKIN, ground) run north beside the module between the clock pair and the DATA2 pair,
   CLKIN ends in a via, the two grounds close round it into one ground via.
   channel, away from the module: one ground spine joining pads 20, 14, 8, 2 to odd pad 3 and both hold-downs.
-  strip, away from the module: pad 4 VCORE (CAM_1V2) and pad 6 XSHUTDOWN (CAM_XSHUT), to open board.
-  odd row: straight north to the edge of the flex; grounds 23 and 29 and the hold-downs to vias there.
+  strip, away from the module: pad 4 VCORE (CAM_1V2) and pad 6 XSHUTDOWN (CAM_XSHUT); each runs on into a pad of
+  its own net if one stands where the track comes out (a capacitor in line, the pull-down beyond the slot corner),
+  else it ends in open board.
+  odd row: straight north, into a pad of the same net if one stands there, else to the edge of the flex or as far
+  as the parts allow; grounds 23 and 29 and the hold-downs to vias there.
+  Two rule areas with one outline are drawn: "camera_neck" (forbids nothing; the rules name it) and
+  "camera_no_fill" (no ground fill under and beside the connector).
 
 Why it has this shape (every other arrangement was tried on paper and fails):
 - On one layer the tracks reach the module in the order they leave the connector. Round the module's corner
@@ -63,10 +71,11 @@ FAB_RULES = P4 / 'fab-rules.json'
 
 CONNECTOR, MODULE = 'J301', 'U201'
 AREA_NAME = 'camera_neck'                 # the rule area this script draws; the three rules below name it
+FILL_AREA_NAME = 'camera_no_fill'         # the same outline again, keeping the ground fill out
 
 # ---- figures chosen here -------------------------------------------------------------------------------
 NECK_W = 0.127            # track under and beside the connector: PCBWay's 5 mil tier (fab-rules.json: limit 0.10)
-NECK_GAP = 0.127          # gap there
+NECK_GAP = 0.128          # gap there: 0.127 mm (5 mil) and a micrometre, so that rounding never reads 0.126999
 SIG_W = 0.15              # ordinary fine-pitch track at J301 (fab-rules.json, fine_pitch)
 CLR = 0.15                # ordinary clearance
 PAIR_W, PAIR_GAP = 0.17, 0.18     # the 100 ohm pair in open board; read from fab-rules.json when it is there
@@ -80,8 +89,6 @@ IN_PAD = 0.25             # how far a track runs into a module pad
 CHAMFER = 0.1
 SKEW_MAX = 0.25           # within a pair (gxb.kicad_dru); the brief allows 0.3
 EPS = 1e-6
-DETOURS = 2               # length detours on the shorter track of the D1 pair
-DETOUR_MAX = 0.55         # each at most this far off its line
 
 # Which module pad each J301 pad's track ends on. The nets follow from the module (README, pads 41 to 46).
 CSI_ROUTE = {'22': '46', '24': '45', '18': '44', '16': '43', '12': '42', '10': '41'}
@@ -90,15 +97,18 @@ PAIRS = {'CK': ('18', '16'), 'D0': ('12', '10'), 'D1': ('22', '24')}
 RULES = '''
 # Added for tools/route_p4_camera.py: under and beside the camera connector (rule area "camera_neck", drawn by that
 # script) tracks and gaps go down to 0.127 mm and the pairs run closer to each other than 0.36 mm. Order "5/5mil".
+# The pair-gap rule is for the whole pair, not for the area: KiCad 10.0.8 takes ONE gap range per pair (tried: with an
+# area-only rule the necked half of CSI_D1 was counted as uncoupled). 0.127 mm is the neck; up to 0.36 mm where a pair
+# leaves two pads at 0.35 mm pitch. Outside the area the 0.15 mm clearance and track-width rules still hold.
 (rule "camera_neck_clearance"
 	(condition "A.intersectsArea('camera_neck') && B.intersectsArea('camera_neck')")
 	(constraint clearance (min 0.127mm)))
 (rule "camera_neck_width"
 	(condition "A.Type == 'Track' && A.intersectsArea('camera_neck')")
 	(constraint track_width (min 0.127mm)))
-(rule "camera_neck_pair_gap"
-	(condition "A.NetClass == 'CSI' && A.intersectsArea('camera_neck')")
-	(constraint diff_pair_gap (min 0.127mm) (opt 0.127mm) (max 0.21mm)))
+(rule "camera_pair_gap"
+	(condition "A.NetClass == 'CSI'")
+	(constraint diff_pair_gap (min 0.127mm) (opt 0.18mm) (max 0.36mm)))
 '''
 
 
@@ -199,6 +209,15 @@ class Found:
         self._connector()
         self._module()
         self._slot()
+        self.others = []          # pads of every other part: what the escapes must avoid or may end on
+        for fp in board.GetFootprints():
+            if fp.GetReference() in (CONNECTOR, MODULE):
+                continue
+            for pad in fp.Pads():
+                if pad.IsOnLayer(pcbnew.F_Cu) or pad.GetDrillSize().x > 0:
+                    net = pad.GetNetname()
+                    self.others.append(dict(ref=f'{fp.GetReference()}.{pad.GetNumber()}', box=self.pad_box(pad),
+                                            net=None if net.startswith('unconnected-') else net))
 
     def xy(self, v):
         return v.x / 1e6 - self.ox, v.y / 1e6 - self.oy
@@ -302,6 +321,7 @@ class Found:
         need(abs(pads['45']['c'][1] - pads['46']['c'][1]) < 1e-3 and pads['46']['c'][0] < pads['45']['c'][0] < col[0]['c'][0],
              f'{MODULE}: pads 45 and 46 are not on the edge round the corner from pad 44')
         self.my = pads['45']['box'][1]           # pads 45 and 46: their outer ends, toward -y
+        self.u_edge = pads['45']['c'][1]         # the module's edge crosses these pads at about their centres (castellations)
         need(self.my < pads['44']['box'][1] - 1.0, f'{MODULE}: pads 45 and 46 do not end above pad 44')
         need(pads['41']['c'][1] > self.y_even and pads['44']['c'][1] < self.y_odd,
              f'{MODULE}: pads 41 to 44 no longer straddle {CONNECTOR} in y; the turn was drawn for that')
@@ -342,7 +362,9 @@ class Plan:
         self.tracks = []          # dict(net, pts, w, tag)
         self.vias = []            # dict(net, at, tag)
         self.notes = []
+        self.joined = {}          # net -> the pad of another part an escape already ends on
         self.partial = False
+        self.beside = None
         self.wanted = nets_wanted
         self.allow_partial = allow_partial
         self.build()
@@ -356,6 +378,34 @@ class Plan:
 
     def via(self, net, at, tag):
         self.vias.append(dict(net=net, at=(float(at[0]), float(at[1])), tag=tag))
+
+    def free(self, pts, w, net):
+        """True if a track along pts keeps the ordinary clearance from every other part's pads and from the board edge."""
+        g = copper(pts, w)
+        if g.distance(self.f.edge_geom) < self.f.edge_clear + EDGE_MARGIN:
+            return False
+        return all(o['net'] == net or g.distance(box(*o['box'])) >= CLR + 0.01 for o in self.f.others)
+
+    def north(self, n, net, y_esc):
+        """An odd-row pad's escape: straight up, into a pad of its own net if one stands there, else as far as is free."""
+        f = self.f
+        x, y0 = f.sig[str(n)]['c']
+        reach = SIG_W / 2 + CLR + 0.02
+        ahead = [o for o in f.others if o['box'][0] - reach < x < o['box'][2] + reach and o['box'][3] < y0 and o['box'][3] > y_esc - 1.5]
+        ahead.sort(key=lambda o: -o['box'][3])                      # nearest first
+        y_end, joined = y_esc, None
+        for o in ahead:
+            if o['net'] == net and o['box'][0] + SIG_W / 2 <= x <= o['box'][2] - SIG_W / 2 and o['box'][3] > y_esc - 0.8:
+                y_end, joined = max(o['box'][3] - 0.2, (o['box'][1] + o['box'][3]) / 2), o['ref']
+            elif o['net'] != net:
+                y_end = max(y_end, o['box'][3] + reach)
+            break
+        need(y0 - y_end >= 0.45, f'{CONNECTOR} pad {n}: no room to leave the pad northward')
+        self.add(net, [(x, y0), (x, y_end)], SIG_W, f'{CONNECTOR}.{n} escape' + (f' into {joined}' if joined else ''))
+        if not joined:
+            self.escapes[net] = (x, y_end)
+        else:
+            self.joined[net] = joined
 
     def build(self):
         f = self.f
@@ -403,6 +453,11 @@ class Plan:
         gke = NECK_GAP
         xe_min = xk1 + NECK_W / 2 + gke + NECK_W / 2
         spare = (f.mp_lt['box'][0] - CLR - NECK_W / 2) - (xe_min + 4 * p)
+        widen = (PAIR_W + PAIR_GAP) - p + (PAIR_W - NECK_W) / 2 + PAIR_W / 2      # the widened pair's outer edge beyond the necked centre line
+        for o in f.others:                                          # a part standing beside the pair north of the connector
+            if o['box'][0] > xe_min + 4 * p and o['box'][0] < f.mp_lt['box'][2] and f.my < o['box'][3] and o['box'][1] < f.mp_lt['box'][1]:
+                spare = min(spare, o['box'][0] - CLR - 0.02 - widen - (xe_min + 4 * p))
+                self.beside = o
         need(spare >= -EPS, f'no room between the module pads and {CONNECTOR} for the seven tracks that pass there ({spare:.3f} mm short)')
         gke += min(0.123, spare)                                    # ground beside the clock pair: up to 0.25 mm away
         xe = xk1 + NECK_W / 2 + gke + NECK_W / 2
@@ -414,6 +469,7 @@ class Plan:
         ref = [(x(18), y1), (xk1 + d1, y1), (xk1, y1 - d1), (xk1, y1 - d1 - 1.0)]
         ends = {'18': '44', '16': '43', '12': '42', '10': '41'}
         order = ['18', '16'] if self.partial else ['18', '16', '12', '10']
+        made = {}
         for i, n in enumerate(order):
             o = offs[i]
             lane = offset_path(ref, o)
@@ -423,7 +479,19 @@ class Plan:
             pts = [(xn, f.y_even), (xn, yl - CHAMFER), (xn - CHAMFER, yl), lane[1]]
             tgt = f.m[ends[n]]
             ty = tgt['c'][1]
-            if i < 3:
+            run = IN_PAD / math.sqrt(2)
+            if i == 0:                                              # CK_N: vertical, then one diagonal into the pad
+                yv_end = ty + (xk1 - f.mx)
+                need(lane[2][1] > yv_end + 0.05, f'pad {n}: no vertical run left in front of the module')
+                pts += [lane[2], (xk1, yv_end), (f.mx, ty), (f.mx - run, ty - run)]
+            elif i == 1:                                            # CK_P: vertical, then square into the pad; the height trims the pair
+                xv = xk1 - o
+                room = (tgt['box'][3] - tgt['box'][1]) / 2 - NECK_W / 2 - 0.1
+                e = max(-room, min(room, length(made['18']) - length(pts + [lane[2], (xv, ty), (f.mx - IN_PAD, ty)])))
+                # e > 0: CK_P is the shorter, so its vertical runs e further (toward -y) before it turns into the pad
+                pts += [lane[2], (xv, ty - e), (f.mx - IN_PAD, ty - e)]
+                need(lane[2][1] > ty - e + 0.05, f'pad {n}: no vertical run left in front of the module')
+            elif i == 2:
                 xv = xk1 - o
                 yv_end = ty + (xv - f.mx)
                 need(lane[2][1] > yv_end + 0.05, f'pad {n}: no vertical run left in front of the module')
@@ -431,9 +499,8 @@ class Plan:
             else:
                 ye = lane[1][1] - (lane[1][0] - f.mx)              # where the diagonal meets the pad's end
                 need(tgt['box'][1] + 0.1 < ye < tgt['box'][3] - 0.1, f'pad {n}: the diagonal meets pad {ends[n]} at y {ye:.3f}, outside it')
-                run = IN_PAD / math.sqrt(2)
                 pts += [(f.mx, ye), (f.mx - run, ye - run)]
-            self.add(net(n), pts, NECK_W, f'{CONNECTOR}.{n} to {MODULE}.{ends[n]}')
+            made[n] = self.add(net(n), pts, NECK_W, f'{CONNECTOR}.{n} to {MODULE}.{ends[n]}')
         self.strip_y = [y1 + o for o in offs]
 
         # ---- channel bundle: DATA2 pair, ground of pad 26, CLKIN, ground of the hold-down ---------------
@@ -468,9 +535,8 @@ class Plan:
         y_wb = y_h - 0.35
         y_wa = y_wb - pw
         self.d1_param = dict(xa_w=xa_w, y_t=y_t, y_wa=y_wa, y_h=y_h, yn=yn, jog_a=jog_a, jog_b=jog_b, lanes=lanes, pw=pw)
-        self._d1(0.0, 0.0, 0.0, commit=False)
         self.d1_tune = self._tune_d1()
-        self._d1(*self.d1_tune, commit=True)
+        self._d1(self.d1_tune[0], True, self.d1_tune[1])
 
         # C: ground of pad 26, to the ground via from the east
         c = lanes[2]
@@ -520,18 +586,49 @@ class Plan:
         need(x_out > xd0 + drop + 0.2, 'pin 1 end: the escapes do not reach open board')
         self.add(net(4), [(x(4), f.y_even), (x(4), r1 - CHAMFER), (x(4) + CHAMFER, r1), (xd0 + step, r1)], w, f'{CONNECTOR}.4 escape (under the connector)')
         self.add(net(4), [(xd0 + step, r1), (xd0 + drop, r1)], SIG_W, f'{CONNECTOR}.4 escape')
-        self.add(net(4), [(xd0 + drop, r1), (x_out, r1)], POWER_W, f'{CONNECTOR}.4 escape (supply width)')
         self.add(net(6), [(x(6), f.y_even), (x(6), r2 - CHAMFER), (x(6) + CHAMFER, r2), (xd0, r2), (xd0 + step, r2 + step)], w,
                  f'{CONNECTOR}.6 escape (under the connector)')
-        self.add(net(6), [(xd0 + step, r2 + step), (xd0 + drop, r2 + drop), (x_out, r2 + drop)], SIG_W, f'{CONNECTOR}.6 escape')
-        self.escapes = {net(4): (x_out, r1), net(6): (x_out, r2 + drop)}
+        self.escapes = {}
+        # VCORE: straight on into a capacitor of its own net if one stands in line, else to open board
+        tgt = [o for o in f.others if o['net'] == net(4) and o['box'][1] + 0.1 <= r1 <= o['box'][3] - 0.1 and xd0 + drop < o['box'][0] < xd0 + 4]
+        tgt.sort(key=lambda o: o['box'][0])
+        run = [(xd0 + drop, r1), (tgt[0]['box'][0] + 0.2, r1)] if tgt else None
+        if run and self.free(run, POWER_W, net(4)):
+            self.add(net(4), run, POWER_W, f'{CONNECTOR}.4 escape (supply width) into {tgt[0]["ref"]}')
+            self.joined[net(4)] = tgt[0]['ref']
+        else:
+            run = [(xd0 + drop, r1), (x_out, r1)]
+            if self.free(run, POWER_W, net(4)):
+                self.add(net(4), run, POWER_W, f'{CONNECTOR}.4 escape (supply width)')
+                self.escapes[net(4)] = run[-1]
+            else:
+                self.escapes[net(4)] = run[0]
+        # XSHUTDOWN: down the board beside the slot to its pull-down if that stands beyond the slot corner, else to open board
+        xs = f.slot_x1 + f.edge_clear + EDGE_MARGIN + SIG_W / 2 + 0.005
+        tgt = [o for o in f.others if o['net'] == net(6) and o['box'][0] > xs + 0.15 and o['box'][0] < xs + 2.5 and f.slot_y < o['box'][1] < f.slot_y + 4]
+        tgt.sort(key=lambda o: o['box'][1])
+        run = None
+        if tgt and xs > xd0 + step:
+            tx, ty = tgt[0]['box'][0] + 0.15, (tgt[0]['box'][1] + tgt[0]['box'][3]) / 2
+            run = [(xd0 + step, r2 + step), (xs, r2 + (xs - xd0)), (xs, ty - (tx - xs)), (tx, ty), (tx + 0.1, ty)]
+            if ty - (tx - xs) < r2 + (xs - xd0) + 0.1 or not self.free(run, SIG_W, net(6)):
+                run = None
+        if run:
+            self.add(net(6), run, SIG_W, f'{CONNECTOR}.6 escape into {tgt[0]["ref"]}')
+            self.joined[net(6)] = tgt[0]['ref']
+        else:
+            run = [(xd0 + step, r2 + step), (xd0 + drop, r2 + drop), (x_out, r2 + drop)]
+            if self.free(run, SIG_W, net(6)):
+                self.add(net(6), run, SIG_W, f'{CONNECTOR}.6 escape')
+                self.escapes[net(6)] = run[-1]
+            else:
+                self.escapes[net(6)] = (xd0 + step, r2 + step)
 
         # ---- odd row: straight north to the edge of the flex; grounds to vias ---------------------------
         y_esc = f.court[1] - 0.3
         for n in (1, 5, 7, 9, 25, 27):
-            if S[str(n)]['net'] and not S[str(n)]['net'].startswith('unconnected-'):
-                self.add(S[str(n)]['net'], [(x(n), f.y_odd), (x(n), y_esc)], SIG_W, f'{CONNECTOR}.{n} escape')
-                self.escapes[S[str(n)]['net']] = (x(n), y_esc)
+            if self.wanted[str(n)]:
+                self.north(n, self.wanted[str(n)], y_esc)
         y_gv = f.odd_out - VIA_TO_PAD - VIA_D / 2 - 0.01
         y_mv = f.mp_lt['box'][1] - VIA_TO_PAD - VIA_D / 2 - 0.01
         # pad 23: a via up and toward pin 1 (pads 21 to 11 beside it carry nothing)
@@ -558,15 +655,17 @@ class Plan:
         self.area = [(xl, y_top), (xm, y_top), (xm, y_row), (xr, y_row), (xr, y_bot), (xl, y_bot)]
 
     # ---- the D1 pair (DATA2), with its length made equal -------------------------------------------------
-    def _d1(self, delta, eps_, bump, commit):
-        """A (pad 22 to module pad 46) and B (pad 24 to 45). delta: A's entry moved along pad 46; eps_: B's along
-        pad 45; bump: height of one detour on B on the diagonal. Returns (length A, length B)."""
+    def _d1(self, reach, commit, rise=0.0):
+        """A (pad 22 to module pad 46) and B (pad 24 to 45). A is the outer track on the way round the module's corner
+        and ends on the farther pad, so B is the shorter: B runs on past its pad and comes back into the pad's side.
+        reach: how far past the pad (None: B drops straight into the pad's end); rise: B comes back that much nearer
+        the pad's end. Returns (length A, length B)."""
         f, q = self.f, self.d1_param
         x = lambda n: f.sig[str(n)]['c'][0]
         la, lb = q['lanes'][0], q['lanes'][1]
         pw, xa_w, y_t, y_wa, y_h, yn = q['pw'], q['xa_w'], q['y_t'], q['y_wa'], q['y_h'], q['yn']
         t46, t45 = f.m['46'], f.m['45']
-        xda = t46['c'][0] + delta
+        xda = t46['c'][0]
         k = CHAMFER
         neck_a = [(x(22), f.y_even), (x(22), la[0][1] + CHAMFER), (x(22) - CHAMFER, la[0][1]), la[1], la[2], la[3]]
         neck_b = [(x(24), f.y_even), (x(24), lb[0][1] + CHAMFER), (x(24) - CHAMFER, lb[0][1]), lb[1], lb[2], lb[3]]
@@ -575,32 +674,21 @@ class Plan:
         step_a = [la[3], (xa_w, yn - abs(q['jog_a'])), (xa_w, y_wide)]
         step_b = [lb[3], (lb[3][0], y_wide + abs(q['jog_b'])), (xa_w - pw, y_wide)]
         need(y_t < y_wide - 0.3, 'CSI_D1: no straight run left after the pair widens')
-        wa = [(xa_w, y_wide), (xa_w, y_t), (xa_w - (y_t - y_wa), y_wa), (xda + k, y_wa), (xda, y_wa + k), (xda, f.my + IN_PAD)]
-        ref = [wa[0], wa[1], wa[2], (xda + k + 1.0, y_wa)]
-        wb_ref = offset_path(ref, pw)
-        y_wb = wb_ref[2][1]
-        xdb = xda + pw
-        xeb = t45['c'][0] + eps_
-        diag_a, diag_b = wb_ref[1], wb_ref[2]
-        mid = []
-        if bump > 1e-6:                                              # DETOURS detours to the left (south-west) of travel
-            ux, uy = -1 / math.sqrt(2), -1 / math.sqrt(2)            # along the diagonal
-            total = math.hypot(diag_b[0] - diag_a[0], diag_b[1] - diag_a[1])
-            flat = 0.2
-            each = 2 * bump + flat
-            space = (total - 0.5 - DETOURS * each) / (DETOURS + 1)   # they start 0.5 mm up the diagonal, past the vias
-            need(space > 0.15, 'the diagonal is too short for the length detours on CSI_D1_N')
-            at = lambda s: (diag_a[0] + ux * s, diag_a[1] + uy * s)
-            for i in range(DETOURS):
-                p0 = at(0.5 + space * (i + 1) + each * i)
-                p1 = (p0[0] - bump * math.sqrt(2), p0[1])             # 45 degrees left: west, until bump off the line
-                p2 = (p1[0] + ux * flat, p1[1] + uy * flat)
-                p3 = (p2[0], p2[1] - bump * math.sqrt(2))             # back: north
-                mid += [p0, p1, p2, p3]
-        wb = [(xa_w - pw, y_wide), wb_ref[1]] + mid + [wb_ref[2], (xdb + k, y_wb), (xdb, y_wb + k),
-              (xdb, y_h - k), (xdb + k, y_h), (xeb - k, y_h), (xeb, y_h + k), (xeb, f.my + IN_PAD)]
-        need(y_h - k > y_wb + k + 0.02, 'CSI_D1_N: no room for its last turn above the module pads')
-        need(xeb - k > xdb + k + 0.05, 'CSI_D1_N: its last run is too short')
+        ka = 0.3                                                      # A's last turn: wide enough for B to turn inside it
+        wa = [(xa_w, y_wide), (xa_w, y_t), (xa_w - (y_t - y_wa), y_wa), (xda + ka, y_wa), (xda, y_wa + ka), (xda, f.my + IN_PAD)]
+        wb_ref = offset_path(wa, pw)                                  # B beside A, round A's last turn as well
+        xdb, y_wb = wb_ref[4][0], wb_ref[3][1]
+        wb = wb_ref[:5]
+        need(y_h - k > wb_ref[4][1] + 0.02, 'CSI_D1_N: no room for its last turn above the module pads')
+        if reach is None:                                             # along above pad 46, then down into pad 45's end
+            xeb = t45['c'][0]
+            wb += [(xdb, y_h - k), (xdb + k, y_h), (xeb - k, y_h), (xeb, y_h + k), (xeb, f.my + IN_PAD)]
+        else:                                                         # on past pad 45, down, and back into its side
+            ys = (f.my + f.u_edge) / 2 - rise                         # the part of the pad that shows beyond the module
+            kc = (ys - y_h) / 2                                       # the turn-back is two diagonals, no run parallel to A's last one
+            need(kc > 0.12, 'CSI_D1_N: no room to come back into the side of pad 45')
+            xh = t45['box'][2] + 0.1 + kc + reach
+            wb += [(xdb, y_h - k), (xdb + k, y_h), (xh - kc, y_h), (xh, y_h + kc), (xh - kc, ys), (t45['box'][2] - IN_PAD, ys)]
         la_len = length(clean(neck_a)) + length(clean(step_a)) + length(clean(wa))
         lb_len = length(clean(neck_b)) + length(clean(step_b)) + length(clean(wb))
         if commit:
@@ -614,30 +702,26 @@ class Plan:
         return la_len, lb_len
 
     def _tune_d1(self):
-        """Make the two D1 tracks the same length: first by where each enters its pad, then by one detour on B."""
+        """(reach, rise) for B so that the two tracks are equal; (None, 0) if B is not the shorter."""
         f = self.f
-        half = (f.m['46']['box'][2] - f.m['46']['box'][0]) / 2 - PAIR_W / 2 - 0.08       # entry may move this far along the pad's end
-        best = None
-        for delta in (0.0, half / 2, half):
-            for eps_ in (0.0, half / 2, half):
-                la, lb = self._d1(delta, eps_, 0.0, False)
-                miss = la - lb
-                if miss <= 0:
-                    cand = (abs(miss), delta, eps_, 0.0)
-                else:
-                    lo, hi = 0.0, DETOUR_MAX
-                    for _ in range(40):
-                        m = (lo + hi) / 2
-                        a2, b2 = self._d1(delta, eps_, m, False)
-                        if a2 - b2 > 0:
-                            lo = m
-                        else:
-                            hi = m
-                    a2, b2 = self._d1(delta, eps_, hi, False)
-                    cand = (abs(a2 - b2) + hi * 0.05, delta, eps_, hi)        # prefer the smaller detour
-                if best is None or cand[0] < best[0]:
-                    best = cand
-        return best[1:]
+        la, lb = self._d1(None, False)
+        if la - lb <= 0.02:
+            return None, 0.0
+        la, lb = self._d1(0.0, False)
+        if la - lb > 0:                                               # run further past the pad
+            lo, hi = 0.0, 1.6
+            for _ in range(40):
+                m = (lo + hi) / 2
+                a2, b2 = self._d1(m, False)
+                lo, hi = (m, hi) if a2 - b2 > 0 else (lo, m)
+            return hi, 0.0
+        top = (f.u_edge - f.my) / 2 - PAIR_W / 2 - 0.05               # come back nearer the pad's end instead
+        lo, hi = 0.0, top
+        for _ in range(40):
+            m = (lo + hi) / 2
+            a2, b2 = self._d1(0.0, False, m)
+            lo, hi = (lo, m) if a2 - b2 > 0 else (m, hi)
+        return 0.0, lo
 
 
 # ---- checking the plan against the board ---------------------------------------------------------------
@@ -816,7 +900,7 @@ def write(f, plan, removed):
     for t in removed:
         board.Remove(t)
     for z in list(board.Zones()):
-        if z.GetIsRuleArea() and z.GetZoneName() == AREA_NAME:
+        if z.GetIsRuleArea() and z.GetZoneName() in (AREA_NAME, FILL_AREA_NAME):
             board.Remove(z)
     area = Polygon(plan.area)
     count = 0
@@ -846,24 +930,24 @@ def write(f, plan, removed):
         s.SetNet(code)
         s.SetLocked(True)
         board.Add(s)
-    z = pcbnew.ZONE(board)
-    ls = pcbnew.LSET()
-    ls.AddLayer(pcbnew.F_Cu)
-    z.SetLayerSet(ls)
-    z.SetIsRuleArea(True)
-    z.SetZoneName(AREA_NAME)
-    z.SetDoNotAllowZoneFills(True)           # no ground fill between the necked tracks (fab-rules.json, fine_pitch)
-    z.SetDoNotAllowTracks(False)
-    z.SetDoNotAllowVias(False)
-    z.SetDoNotAllowPads(False)
-    z.SetDoNotAllowFootprints(False)
-    z.SetLocked(True)
-    o = z.Outline()
-    o.NewOutline()
-    for p in plan.area:
-        v = P(p)
-        o.Append(v.x, v.y)
-    board.Add(z)
+    # Two rule areas with one outline: "camera_neck" forbids nothing and only gives the three rules a place to apply;
+    # "camera_no_fill" keeps the ground fill out from under and beside the connector (fab-rules.json, fine_pitch).
+    # One area doing both drew a false "items not allowed" for the whole front fill from KiCad 10.0.8's DRC (tried).
+    for name, no_fill in ((AREA_NAME, False), (FILL_AREA_NAME, True)):
+        z = pcbnew.ZONE(board)
+        ls = pcbnew.LSET()
+        ls.AddLayer(pcbnew.F_Cu)
+        z.SetLayerSet(ls)
+        z.SetIsRuleArea(True)
+        z.SetZoneName(name)
+        z.SetDoNotAllowZoneFills(no_fill)
+        z.SetDoNotAllowTracks(False)
+        z.SetDoNotAllowVias(False)
+        z.SetDoNotAllowPads(False)
+        z.SetDoNotAllowFootprints(False)
+        for p in plan.area:
+            z.AppendCorner(P(p), -1)
+        board.Add(z)
     return count
 
 
@@ -975,11 +1059,17 @@ def report(f, plan, chk, out=print):
         mean = {name: (lengths[plan.wanted[a]] + lengths[plan.wanted[b]]) / 2 for name, (a, b) in PAIRS.items()}
         out(f'  between pairs: CK {mean["CK"]:.2f}, D0 {mean["D0"]:.2f}, D1 {mean["D1"]:.2f} mm; D0 - CK {mean["D0"] - mean["CK"]:+.2f} mm, D1 - CK {mean["D1"] - mean["CK"]:+.2f} mm '
             f'(about 6 ps per mm)')
-    out(f'  D1 length trim: entry moved {plan.d1_tune[0]:.3f} mm along pad 46 and {plan.d1_tune[1]:.3f} mm along pad 45, {DETOURS} detours of {plan.d1_tune[2]:.3f} mm on {plan.wanted["24"]}')
+    out(f'  D1 length trim: {plan.wanted["24"]} ' + ('drops straight into pad 45' if plan.d1_tune[0] is None else
+        f'runs {0.31 + plan.d1_tune[0]:.2f} mm past pad 45 and comes back into its side, {plan.d1_tune[1]:.3f} mm above the middle of the showing part') + '; CK trim: where CSI_CK_P turns into pad 43')
     out('')
     out('PICK-UP POINTS for the rest of the routing (track ends in open board, and the vias)')
     for netname, at in sorted(plan.escapes.items()):
         out(f'  {netname}: track end at ({at[0]:.3f}, {at[1]:.3f})')
+    for netname, ref in sorted(plan.joined.items()):
+        out(f'  {netname}: already on {ref}')
+    if plan.beside:
+        o = plan.beside
+        out(f'  NOTE: {o["ref"]} ({o["net"]}) stands beside the D1 pair at x {o["box"][0]:.3f}; the group was drawn {CLR + 0.02:.2f} mm clear of it')
     for v in plan.vias:
         out(f'  {v["net"]}: via at ({v["at"][0]:.3f}, {v["at"][1]:.3f}) ({v["tag"]})')
     out('')
@@ -1091,7 +1181,7 @@ def main():
     need_out.parent.mkdir(parents=True, exist_ok=True)
     pcbnew.SaveBoard(str(need_out), board)
     print('')
-    print(f'{len(removed)} earlier tracks and vias removed; {n} track segments and {len(plan.vias)} vias added, all locked; rule area "{AREA_NAME}" drawn')
+    print(f'{len(removed)} earlier tracks and vias removed; {n} track segments and {len(plan.vias)} vias added, all locked; rule areas "{AREA_NAME}" and "{FILL_AREA_NAME}" drawn')
     print(f'written: {need_out}')
     dru = board_path.with_suffix('.kicad_dru')
     if need_out != board_path and not a.no_rule_file:

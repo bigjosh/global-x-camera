@@ -21,7 +21,7 @@ What it does, in order:
    only; B.Cu closed). A spacing that gxb.kicad_dru asks of a class's tracks (the pairs' 0.36 mm) is
    given as that class's clearance once its nets are laid.
 5. Runs Freerouting headless and offline, with a pass limit and a wall-clock limit, and keeps its log.
-6. Imports the session file, removes dangling ends, refills the zones and runs "kicad-cli pcb drc".
+6. Imports the session file, removes dangling ends, and has kicad-cli refill the zones and run the DRC.
    Nets that break a rule are ripped up and routed again with more clearance; nets that could not be
    completed are tried again with B.Cu open to them (and reported, since the back should stay one
    unbroken ground pour). A JSON report is written next to the output board.
@@ -50,7 +50,8 @@ Other things learned that the code depends on:
 - Freerouting joins a track to a pad or via only when the track ends exactly on its centre.
 - Locked tracks are exported as "(type fix)", are left out of the session file by Freerouting and are
   kept by KiCad's import; unlocked ones are replaced by the session's.
-- pcbnew's zone filler honours the board's clearances only on a board read with LoadBoard.
+- The zones are filled by "kicad-cli pcb drc --refill-zones --save-board", not from Python: pcbnew's
+  filler does not honour the edge and hole clearances on this board (found by the board tool's author).
 
 Privacy: Freerouting has usage analytics and a version check. Analytics are switched off by its
 documented option (-da) and by its settings file, and the Java process is started with a minimal
@@ -212,7 +213,6 @@ class Router:
         self.work = Path(a.work) if a.work else (
             a.out.with_suffix('.fr-work') if a.keep else Path(tempfile.mkdtemp(prefix='route_p4_fr_')))
         self.work.mkdir(parents=True, exist_ok=True)
-        self.sidecars = [s for s in ('.kicad_pro', '.kicad_dru') if a.board.with_suffix(s).exists()]
         self.path = self.work / 'work.kicad_pcb'
         self.copy_board_files(a.board, self.path)
         self.board = pcbnew.LoadBoard(str(self.path))
@@ -304,20 +304,41 @@ class Router:
                                       'front view, x right, y down')
         self.index()
 
-    def copy_board_files(self, src, dst):
-        shutil.copyfile(src, dst)
+    def copy_board_files(self, src, dst, board=True):
+        """Copy a board with what kicad-cli needs beside it: the project (net classes, severities), the
+        custom rules, and a footprint library table that still finds the board's own library."""
+        src, dst = Path(src), Path(dst)
+        if board:
+            shutil.copyfile(src, dst)
         for suffix in ('.kicad_pro', '.kicad_dru'):
-            if Path(src).with_suffix(suffix).exists():
-                shutil.copyfile(Path(src).with_suffix(suffix), Path(dst).with_suffix(suffix))
+            if src.with_suffix(suffix).exists() and src.with_suffix(suffix) != dst.with_suffix(suffix):
+                shutil.copyfile(src.with_suffix(suffix), dst.with_suffix(suffix))
+        table = self.args.board.parent / 'fp-lib-table'
+        if table.exists() and not (dst.parent / 'fp-lib-table').exists():
+            (dst.parent / 'fp-lib-table').write_text(
+                table.read_text().replace('${KIPRJMOD}', str(self.args.board.parent)))
 
-    def save(self, path, fill=True):
-        if fill:
-            self.board.BuildConnectivity()
-            pcbnew.ZONE_FILLER(self.board).Fill(self.board.Zones())
-        pcbnew.SaveBoard(str(path), self.board, True)
-        for suffix in self.sidecars:
-            if Path(path).with_suffix(suffix) != self.path.with_suffix(suffix):
-                shutil.copyfile(self.path.with_suffix(suffix), Path(path).with_suffix(suffix))
+    def save(self, path):
+        """Write the board as it stands. The zones are NOT filled here: pcbnew's filler ignores the edge
+        and hole clearances on this board, so kicad-cli fills them (see drc)."""
+        pcbnew.SaveBoard(str(path), self.board, True)    # True: leave the project file alone
+        self.copy_board_files(self.path, path, board=False)
+
+    @staticmethod
+    def kicad_env():
+        """Environment for kicad-cli: where KiCad has never been opened there is no global footprint
+        library table, so point it at a scratch copy of the stock ones (as tools/build_p4_board.py does)."""
+        env = dict(os.environ)
+        home = Path(os.environ.get('KICAD_CONFIG_HOME') or Path.home() / '.config/kicad')
+        if not list(home.glob('*/fp-lib-table')):
+            scratch = Path(tempfile.gettempdir()) / 'gxb-kicad-config'
+            (scratch / '10.0').mkdir(parents=True, exist_ok=True)
+            for table in ('fp-lib-table', 'sym-lib-table'):
+                template = Path('/usr/share/kicad/template') / table
+                if template.exists() and not (scratch / '10.0' / table).exists():
+                    shutil.copy(template, scratch / '10.0' / table)
+            env['KICAD_CONFIG_HOME'] = str(scratch)
+        return env
 
     def netclass(self, name):
         """The effective net class of a net (NETINFO_ITEM.GetNetClass is not usable from Python)."""
@@ -1304,9 +1325,11 @@ class Router:
 
     # ------------------------------------------------------------ check, repair
     def drc(self, path, tag):
+        """Let kicad-cli refill the zones of the saved board, save it, and check it."""
         out = self.work / f'{tag}.drc.json'
-        run = subprocess.run(['kicad-cli', 'pcb', 'drc', '--format', 'json', '--severity-all', '-o', str(out),
-                              str(path)], capture_output=True, text=True)
+        run = subprocess.run(['kicad-cli', 'pcb', 'drc', '--format', 'json', '--severity-all', '--units', 'mm',
+                              '--refill-zones', '--save-board', '-o', str(out), str(path)],
+                             capture_output=True, text=True, env=self.kicad_env())
         if not out.exists():
             raise SystemExit(f'kicad-cli pcb drc failed: {run.stdout}{run.stderr}')
         data = json.loads(out.read_text())
@@ -1576,8 +1599,9 @@ def main():
                     help='B.Cu: closed, open to all, or opened only for nets that fail (default)')
     ap.add_argument('--via-cost', type=int, default=80, help="Freerouting's cost of a via (its default is 50)")
     ap.add_argument('--optimize', action='store_true', help="run Freerouting's optimizer after routing (slow)")
-    ap.add_argument('--pad-lead', type=float, default=0.3, help='mm a track runs straight out of a pad before '
-                    'it may bend (fab-rules.json asks 0.3 at the camera connector); 0 leaves it to Freerouting')
+    ap.add_argument('--pad-lead', type=float, default=0.0, help='mm a track must run straight out of a pad '
+                    'before it may bend (fab-rules.json asks 0.3 at the camera connector). Off by default: on '
+                    'this board it left a third more connections unrouted')
     ap.add_argument('--keep-front-plane', action='store_true', help='leave the F.Cu zone in the DSN '
                     '(for experiments; see the module text)')
     ap.add_argument('--keep', action='store_true', help='keep the DSN, SES, logs and DRC files in a work directory')
