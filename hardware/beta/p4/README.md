@@ -40,7 +40,7 @@ Each block owns a range of reference numbers, so files written separately cannot
 | `sensors.json` | RTC and its backup network, orientation sensor, their bus pull-ups | 600 to 699 |
 | `antenna.json` | matching network, printed antenna | 700 to 799 |
 
-Prefixes: `R`, `C`, `L`, `U` (ICs and the module), `Q`, `D`, `J` (connectors, cell pads, pogo pads), `SW`, `RV` (dials), `Y` (oscillator), `TP` (test pads), `AE` (antenna), `LK` (links), `FID`, `G` (logo). A test pad in block 300 is `TP301`, and so on.
+Prefixes: `R`, `C`, `L`, `F` (fuse), `U` (ICs and the module), `Q`, `D`, `J` (connectors, cell pads, pogo pads), `SW`, `RV` (dials), `Y` (oscillator), `TP` (test pads), `AE` (antenna), `LK` (links), `FID`, `G` (logo). A test pad in block 300 is `TP301`, and so on.
 
 ## Circuit file format
 
@@ -113,7 +113,7 @@ Module pads (the module block wires the pad; the block that uses the signal wire
 | 17, 18 | `I2C_SCL`, `I2C_SDA` | sensors |
 | 21 | `IMU_INT1` | sensors |
 | 82 | `RADIO_EN` | module |
-| 64, 65 | `UART_TX`, `UART_RX` | module (straight to the contact pads; the 1 k series resistors are on the programming adapter) |
+| 64, 65 | `UART_TX`, `UART_RX_M` | module (TX straight to its contact; RX through 1 k to its contact `UART_RX`) |
 | 62 | `BOOT` | module |
 | 87 | `EN` | module pad; the supervisor and its pull-up are in power |
 | 2 | `RF_OUT` | antenna |

@@ -397,7 +397,7 @@
     {
      "pad": "65",
      "name": "GPIO38",
-     "net": "UART_RX",
+     "net": "UART_RX_M",
      "type": "bidirectional"
     },
     {
@@ -675,59 +675,53 @@
   },
   {
    "ref": "J201",
-   "value": "LOGO_PADS",
+   "value": "CONTACTS",
    "mpn": "",
    "manufacturer": "",
-   "description": "programming and charging contacts: seven gold pads on the back, one under each letter of the logo, reached with spring pins",
-   "footprint": "GXB:GLOBAL_X_Logo_30mm",
+   "description": "programming and charging contacts on the back: six gold dots in a pocket outline between two magnets, reached by a clip-on adapter with spring pins",
+   "footprint": "GXB:Contacts_Baseplate_Row_2x3_P2.2mm_Magnets_D3mm",
    "fit": false,
    "pins": [
     {
      "pad": "1",
-     "name": "G_GND",
+     "name": "GND",
      "net": "GND",
      "type": "passive"
     },
     {
      "pad": "2",
-     "name": "L_3V3",
+     "name": "3V3",
      "net": "3V3",
      "type": "passive"
     },
     {
      "pad": "3",
-     "name": "O_TX",
+     "name": "TX",
      "net": "UART_TX",
      "type": "passive"
     },
     {
      "pad": "4",
-     "name": "B_BOOT",
-     "net": "BOOT",
-     "type": "passive"
-    },
-    {
-     "pad": "5",
-     "name": "A_RX",
+     "name": "RX",
      "net": "UART_RX",
      "type": "passive"
     },
     {
-     "pad": "6",
-     "name": "L_SPARE",
-     "net": "LOGO_SPARE",
+     "pad": "5",
+     "name": "BOOT",
+     "net": "BOOT",
      "type": "passive"
     },
     {
-     "pad": "7",
-     "name": "X_BAT",
-     "net": "LOGO_BAT",
+     "pad": "6",
+     "name": "BAT",
+     "net": "CONTACT_BAT",
      "type": "passive"
     }
    ],
    "near": null,
-   "source": "owner's request of November 30 (docs/decisions/NOTES.md); pad order and places from tools/build_logo_footprint.py",
-   "notes": "Bare copper, no part: \"fit\" is false. This footprint is the logo itself and goes on the BACK of the board, flipped; its place is fixed (tools/build_p4_placement_preview.py, LOGO_CENTRE). Each pad is a 2.0 mm gold square with a plated 0.4 mm hole at its centre that brings the net through the board. Left to right as the logo reads from the back: G ground, L 3.3 V in (the fixture feeds the board here; allow 500 mA), O UART TX (the chip's output), B BOOT, A UART RX, second L spare, X the cell's positive terminal for charging. BOOT sits between TX and RX, not beside ground, so a damp finger cannot pull it low. It replaces the five-pad cluster on the parts side."
+   "source": "owner's choice of December 2 (hardware/beta/contacts/candidates, B); pad order and places from tools/build_contacts_footprint.py",
+   "notes": "Bare copper, no part: \"fit\" is false. It goes on the BACK, flipped, behind the lower end of the cell; its place is fixed (tools/build_contacts_footprint.py, CENTRE_BACK). As the back is read: top row BAT+, RX, 3V3; bottom row GND, TX, BOOT; a bare magnet to the left and a magnet in a gold collar to the right. Each dot has a plated 0.3 mm hole that brings its net through the board. The two magnets (3 x 1 mm discs, opposite poles out) are glued into the footprint's two unplated 3.2 mm holes after soldering and before the cell is fitted; they are bought parts with no pins and are not in this file. The adapter feeds 3.3 V into pad 2 (allow 500 mA) and carries the 1 k series resistor for TX."
   },
   {
    "ref": "TP201",
@@ -890,12 +884,12 @@
    "notes": "Bare copper pad, no part: \"fit\" is false so that nothing is ordered or placed."
   },
   {
-   "ref": "LK201",
-   "value": "0R",
-   "mpn": "PMR03EZPJ000",
-   "manufacturer": "ROHM",
-   "description": "0 ohm link 0603: the cell's positive terminal to the charging pad under the logo's X",
-   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "ref": "F201",
+   "value": "0.35A PTC",
+   "mpn": "MF-FSMF035X-2",
+   "manufacturer": "Bourns",
+   "description": "resettable fuse 0603, 0.35 A hold: between the cell's positive terminal and the charging contact",
+   "footprint": "Fuse:Fuse_0603_1608Metric",
    "fit": true,
    "pins": [
     {
@@ -907,39 +901,39 @@
     {
      "pad": "2",
      "name": "2",
-     "net": "LOGO_BAT",
+     "net": "CONTACT_BAT",
      "type": "passive"
     }
    ],
-   "near": "J201.7",
-   "source": "owner's request of November 30 (docs/decisions/NOTES.md); pad order and places from tools/build_logo_footprint.py",
-   "notes": "Fitted: the owner asked for a direct connection. It is a link position so that a Schottky diode or a small fuse can take its place if the exposed cell terminal proves a nuisance: a coin across the X pad and the G pad shorts the cell, and only the pack's protection board stands in the way. Part number from the frozen parts list (the bypass link)."
+   "near": "J101.1",
+   "source": "owner's choice of December 2 (hardware/beta/contacts/candidates, B); pad order and places from tools/build_contacts_footprint.py",
+   "notes": "The charging contact is the live cell and sits 0.8 mm from the ground contact, beside magnets that collect steel; a staple across the two shorts the cell, and this fuse opens. It passes the cell's maximum charge current (210 mA) and adds about 1 ohm while charging, nothing at the end of charge. A 0 ohm link fits the same pads if the owner wants the direct connection first asked for. Part number from memory, not looked up: check it before ordering."
   },
   {
-   "ref": "LK202",
-   "value": "0R",
-   "mpn": "RC0402JR-070RL",
+   "ref": "R203",
+   "value": "1k",
+   "mpn": "RC0402FR-071KL",
    "manufacturer": "Yageo",
-   "description": "0 ohm link 0402, not fitted: joins the spare pad under the logo's second L to the module's enable pin",
+   "description": "1.0 k 1% 0402: in series with UART RX, between the contact and module pad 65",
    "footprint": "Resistor_SMD:R_0402_1005Metric",
-   "fit": false,
+   "fit": true,
    "pins": [
     {
      "pad": "1",
      "name": "1",
-     "net": "LOGO_SPARE",
+     "net": "UART_RX",
      "type": "passive"
     },
     {
      "pad": "2",
      "name": "2",
-     "net": "EN",
+     "net": "UART_RX_M",
      "type": "passive"
     }
    ],
-   "near": "J201.6",
-   "source": "owner's request of November 30 (docs/decisions/NOTES.md); pad order and places from tools/build_logo_footprint.py",
-   "notes": "Not fitted. Fit it to bring reset out to the spare pad for hands-free flashing. Left open so that nothing on the user's side of the board can reset the camera."
+   "near": "U201.65",
+   "source": "owner's choice of December 2 (hardware/beta/contacts/candidates, B); pad order and places from tools/build_contacts_footprint.py",
+   "notes": "Back on the board (it had moved to the adapter): the RX contact is the charging contact's neighbour, and with 1 k in the line cell voltage on that dot cannot harm the module's pin. TX has no resistor on the board; the adapter carries it."
   }
  ],
  "nets": [
@@ -976,12 +970,12 @@
   {
    "name": "UART_TX",
    "class": "signal",
-   "description": "UART0 TX: module pad 64 (GPIO37) straight to the contact pad under the logo's O"
+   "description": "UART0 TX: module pad 64 (GPIO37) straight to its contact on the back"
   },
   {
    "name": "UART_RX",
    "class": "signal",
-   "description": "UART0 RX: module pad 65 (GPIO38) straight to the contact pad under the logo's A"
+   "description": "UART0 RX at its contact on the back, before R203"
   },
   {
    "name": "RF_OUT",
@@ -1156,17 +1150,17 @@
   {
    "name": "VCELL",
    "class": "power",
-   "description": "the raw cell, ahead of the latch: here only at the charging link"
+   "description": "the raw cell, ahead of the latch: here only at the charging fuse"
   },
   {
-   "name": "LOGO_BAT",
+   "name": "CONTACT_BAT",
    "class": "power",
-   "description": "the charging pad under the logo's X, behind the link LK201"
+   "description": "the charging contact on the back, behind the fuse F201"
   },
   {
-   "name": "LOGO_SPARE",
+   "name": "UART_RX_M",
    "class": "signal",
-   "description": "the spare pad under the logo's second L"
+   "description": "UART0 RX at module pad 65 (GPIO38), behind R203"
   }
  ],
  "assumptions": [
@@ -1185,9 +1179,9 @@
   "The pad 87 test pad asked for in the latch's list and in the general list is the one here (TP201). The pad 66 test pad belongs to the camera block.",
   "RC0402FR-071K5L (R201) was formed from Yageo's numbering and not looked up. Stock was not checked for any part.",
   "No keep-out is drawn under the module. The board script is expected to keep parts out by the courtyard and to allow only mask-covered tracks and tented vias there.",
-  "The programming pads are the seven contact pads under the logo on the back (owner, November 30). The cell's positive terminal is on one of them, directly, at the owner's request.",
   "Removed on December 2 (owner): the 1 k series resistors on UART TX and RX. They move to the programming adapter, which must carry 1 k in series on both lines. On the board the two contact pads now connect straight to the module's pins: firmware should leave TX as an input when no adapter is expected, and turn on RX's own pull-up, since the pads are on the face the user holds.",
-  "December 2 (owner: the sensor bus may use any pins): the sensor bus moved from pads 59 and 60 (GPIO32, GPIO33), which lie under the ASA dial on the far side of the module, to pads 17 and 18 (GPIO2, GPIO3) on the edge nearest the RTC and the orientation sensor; INT1 moved from pad 54 (GPIO27) to pad 21 (GPIO6). GPIO2 to GPIO5 are the pad-JTAG pins, which the chip ignores with the eFuses as shipped. The chip's I2C controller reaches any pin through its pin matrix, so the bus need not be bit-banged."
+  "December 2 (owner: the sensor bus may use any pins): the sensor bus moved from pads 59 and 60 (GPIO32, GPIO33), which lie under the ASA dial on the far side of the module, to pads 17 and 18 (GPIO2, GPIO3) on the edge nearest the RTC and the orientation sensor; INT1 moved from pad 54 (GPIO27) to pad 21 (GPIO6). GPIO2 to GPIO5 are the pad-JTAG pins, which the chip ignores with the eFuses as shipped. The chip's I2C controller reaches any pin through its pin matrix, so the bus need not be bit-banged.",
+  "December 2 (owner): the contacts are a row behind the cell with two magnets (candidate B, 'baseplate row'), not pads under the logo. The spare contact and its link to reset are gone: a camera hung with HOLD on cannot be put in download mode from the back. The adapter's 3.3 V supply must be current-limited, because its pins cross the magnets' faces as it slides on."
  ],
  "open": [
   "Nothing was checked against a module in hand. The module's bottom face is undocumented: whether mask-covered tracks may run under it on the front layer is not known.",
@@ -1199,6 +1193,8 @@
   "Whether the stencil should have openings for the module pads at all is the owner's choice.",
   "Reflashing the radio chip through TP203 to TP205 also needs its GPIO8 high: download mode is GPIO9 low with GPIO8 high, GPIO8 floats by default, and both low is an invalid combination (Espressif ESP32-C6 datasheet v1.6 p.34, fetched November 30, not stored). GPIO8 is module pad 10 (C6_IO8), with no part on the module (schematic p.1). The documents leave pad 10 unconnected, so it has no test pad; its land reaches 0.75 mm beyond the module beside pad 9 and can be held to 3.3 V with a probe or a tack wire. Found by the verifier.",
   "The 1.5 k value on RADIO_EN, the fitted BOOT pull-up and the UART series values are paper values; the document lists the pull-down value as a bench choice.",
-  "The contact pads are on the face the user holds. Ground and the cell's positive pad are 26 mm apart; a metal object across them shorts the cell through its protection board. LK201 can take a diode or fuse."
+  "The charging contact is fused (F201), not a direct link as first asked; say if the direct link is wanted.",
+  "Magnets: 3 x 1 mm discs hold less than the 4 mm ones first calculated (about 2 N a pair by area, estimated); with six spring pins the margin is thin. Use light spring pins, and try one adapter on a bare board before fitting cells.",
+  "The left-hand magnet is about 5 mm from the shorted end of the printed antenna. The cell is nearer still, so the effect is probably small; it is untested."
  ]
 }

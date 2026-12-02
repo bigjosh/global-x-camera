@@ -21,6 +21,7 @@ from pathlib import Path
 
 import build_control_cluster_preview as cluster
 import build_dial_footprint as dial
+import build_contacts_footprint as contacts
 import build_logo_footprint as logo
 import build_shutter_fit_preview as shutter
 
@@ -75,18 +76,19 @@ PARTS = [
     ('ldo12', 11.8, 11.0, 3.6, 3.4, 'pwr', ''),
     ('osc', 16.6, 11.6, 2.5, 2.0, 'ic', ''),
     ('latch', 33.0, 3.0, 6.0, 5.0, 'pwr', 'latch'),
-    ('pogo', 2.5, 3.0, 9.0, 5.0, 'pads', 'pogo pads'),
     ('sdsw', 3.0, 36.6, 3.0, 2.6, 'pwr', ''),
     ('rtc', 3.0, 40.7, 3.2, 1.5, 'ic', ''),
     ('imu', 8.0, 40.4, 2.0, 2.0, 'ic', ''),
     ('bat+', 44.0, 43.6, 3.0, 3.6, 'pad', '+'),
     ('bat-', 48.0, 43.6, 3.0, 3.6, 'pad', '−'),
 ]
-# Logo on the back: the owner's lettering opened in the mask over the ground pour, with seven contact pads under
-# its letters (user, November 30: gold letters on black, lower left; pads for programming and charging). No block
-# is drawn behind it, and no via comes up inside its box except the seven at the pads' centres. It needs copper
-# under it, so it stays off the antenna patch, and it stops short of the room the antenna's open tip wants.
-LOGO_CENTRE = (23.03, 46.6)                # centre of the lettering; the pads hang below it
+# Logo on the back: the owner's lettering opened in the mask over the ground pour (user, November 30: gold letters
+# on black, lower left). No block is drawn behind it and no via comes up inside its box. It needs copper under it,
+# so it stays off the antenna patch, and it stops short of the room the antenna's open tip wants.
+# The contact row (user, December 2: candidate B) is behind the lower end of the cell, on the logo's centre line:
+# six gold contacts between two magnets, the left magnet under the LED window and the right under the dial window.
+LOGO_CENTRE = (23.03, 46.6)                # centre of the lettering
+CONTACTS_CENTRE = contacts.CENTRE_BACK     # midpoint between the two magnets
 
 ANT_X = MOD_CENTRE[0] + MOD_PADS / 2 - ANT_PRINTED[0]      # under the module's RF corner, on the bottom edge
 ANTENNA = (ANT_X, H - ANT_PRINTED[1] - 0.3, *ANT_PRINTED)
@@ -145,6 +147,12 @@ def logo_pads():
     return [(LOGO_CENTRE[0] + x, LOGO_CENTRE[1] + y, function) for (x, y), (_, _, function) in zip(logo.pad_centres(), logo.PADS)]
 
 
+def contacts_box(margin=0.0):
+    """The contact row's gold and holes in the back view, grown by `margin`, as (x, y, w, h)."""
+    x0, y0, x1, y1 = contacts.box(margin)
+    return CONTACTS_CENTRE[0] + x0, CONTACTS_CENTRE[1] + y0, x1 - x0, y1 - y0
+
+
 def solid_rects():
     """Everything that occupies the parts side, as (name, x, y, w, h) in the back view."""
     out = [(p[0], p[1], p[2], p[3], p[4]) for p in PARTS]
@@ -179,6 +187,11 @@ def checks():
             gap = max(dx, dy) if min(dx, dy) < 0 else (dx * dx + dy * dy) ** 0.5
             if gap < 1.5:
                 tight.append((gap, na, nb))
+    # The contact row lies wholly behind the cell, where nothing else stands, and clear of the antenna patch.
+    cx, cy, cw, ch = contacts_box(contacts.KEEPOUT)
+    assert CELL_X <= cx and cx + cw <= CELL_X + CELL_W and CELL_Y <= cy and cy + ch <= CELL_Y + CELL_H + UNFOLD_ALLOWANCE, 'the contact row is not wholly behind the cell'
+    assert abs(CONTACTS_CENTRE[0] - contacts.MAGNET_X - shutter.SW_X) < 0.01 and abs(CONTACTS_CENTRE[0] + contacts.MAGNET_X - cluster.EXPOSURE_X) < 0.01, 'the magnets are not under the LED and dial windows'
+    assert abs(CONTACTS_CENTRE[1] - LOGO_CENTRE[1]) < 0.01, 'the contact row is not on the logo\'s centre line'
     # The logo's keep-out lies on copper: clear of the openings and the antenna patch, and behind no part's pads.
     kx, ky, kw, kh = logo_box(logo.KEEPOUT)
     assert kx >= 1.0 and ky >= 1.0 and kx + kw <= W - RIGHT_KEEPOUT and ky + kh <= H - 1.0, 'the logo keep-out is off the copper'
@@ -242,7 +255,7 @@ def view(front, ox, oy, title):
     kx, ky, kw, kh = logo_box(logo.KEEPOUT)
     rect(kx, ky, kw, kh, 'fill="none" stroke="#f3deb0" stroke-width="0.1" stroke-dasharray="0.5 0.4"')
     if front:
-        text(kx + kw / 2, ky + 1.6, 'logo and contact pads on the back: no other vias', 1.0, '#f3deb0')
+        text(kx + kw / 2, ky + kh / 2 + 0.4, 'logo on the back: no vias', 1.0, '#f3deb0')
     else:
         d, rule, lw, _ = logo.outline(logo.LOGO_FILE)
         w, h = logo.size()
@@ -252,6 +265,22 @@ def view(front, ox, oy, title):
             rect(px - logo.PAD_SIZE / 2, py - logo.PAD_SIZE / 2, logo.PAD_SIZE, logo.PAD_SIZE, 'fill="#e0b84e"')
             text(px, py + logo.PAD_SIZE / 2 + 1.0, function, 0.8, '#f3deb0')
         add(f'<circle cx="{n(X(px))}" cy="{n(oy + py)}" r="{n(logo.HOLE_DRILL / 2)}" fill="#17382a" stroke="#f3deb0" stroke-width="0.08"/>')
+
+    # Contact row: dots, pocket outline and collar on the back; the magnets' holes and the dots' plated holes on both faces.
+    bx, by = CONTACTS_CENTRE
+    for pole, (mx, my) in contacts.magnet_centres():
+        add(f'<circle cx="{n(X(bx + mx))}" cy="{n(oy + by + my)}" r="{n(contacts.MAGNET_D / 2)}" fill="#b9bcc2" stroke="#0f2a1e" stroke-width="0.12"/>')
+    if not front:
+        art, (fx0, fy0, fx1, fy1) = contacts.artwork()
+        rect(bx + fx0, by + fy0, fx1 - fx0, fy1 - fy0, f'fill="none" stroke="#e0b84e" stroke-width="{contacts.FRAME_LINE}"', f'rx="{contacts.FRAME_R}"')
+        ring = (contacts.COLLAR_IN + contacts.COLLAR_OUT) / 2
+        add(f'<circle cx="{n(ox + bx + contacts.MAGNET_X)}" cy="{n(oy + by)}" r="{n(ring)}" fill="none" stroke="#e0b84e" stroke-width="{n(contacts.COLLAR_OUT - contacts.COLLAR_IN)}"/>')
+    for num_, (px, py) in contacts.pad_centres().items():
+        if not front:
+            add(f'<circle cx="{n(ox + bx + px)}" cy="{n(oy + by + py)}" r="{n(contacts.PAD_GOLD / 2)}" fill="#e0b84e"/>')
+        add(f'<circle cx="{n(X(bx + px))}" cy="{n(oy + by + py)}" r="{n(contacts.HOLE_DRILL / 2)}" fill="#17382a" stroke="#f3deb0" stroke-width="0.06"/>')
+    if front:
+        text(bx, by + 4.2, 'contacts and magnets (under the cell)', 0.9, '#22262b')
 
     # Parts.
     for name, x, y, w, h, kind, label in PARTS:
@@ -320,8 +349,8 @@ def build():
              f'The cell\'s protection board stays on its tabs at the lower end of the pack. Laid flat it may lengthen the pack: {n(UNFOLD_ALLOWANCE)} mm is left below it (dotted). Its wires go to the two pads beside it.',
              f'The camera opening is a slot {n(SLOT_TOWARD_CONNECTOR + SLOT_AWAY)} mm taller than the head: the flex climbs through it to the connector, and the head slides in it to take up slack before it is fixed.',
              'Cell, module, lens and card slot share the horizontal centre line. The printed-antenna patch has no copper on any layer, so it shows on the back. Everything not locked is proposed.',
-             f'The logo is the owner\'s lettering opened in the mask over the back copper, {n(logo.size()[0])} x {n(logo.size()[1])} mm, with a {n(logo.PAD_SIZE)} mm contact pad and a plated hole under each letter: programming and charging.',
-             f'No other via comes up inside the dashed box {n(logo.KEEPOUT)} mm beyond the logo and its pads. The mask is matte black; these colours are only a diagram.']
+             f'The logo is the owner\'s lettering opened in the mask over the back copper, {n(logo.size()[0])} x {n(logo.size()[1])} mm; no via comes up inside the dashed box {n(logo.KEEPOUT)} mm beyond it.',
+             'The contact row behind the cell: six gold contacts (top BAT+ RX 3V3, bottom GND TX BOOT) between two 3 mm magnets set flush in the board. The mask is matte black; these colours are only a diagram.']
     for i, s in enumerate(notes):
         out.append(f'<text x="{n(width / 2)}" y="{n(y + i * 2.6)}" font-size="1.45" text-anchor="middle" fill="#333">{s}</text>')
     out.append('</svg>')
@@ -339,9 +368,10 @@ def main():
         print(f'  {group:18} pads {PADS[group][0]}-{PADS[group][-1]}: back view x {min(p[0] for p in pts):.2f}-{max(p[0] for p in pts):.2f}, '
               f'y {min(p[1] for p in pts):.2f}-{max(p[1] for p in pts):.2f}')
     lx, ly, lw, lh = logo_box()
-    print(f'logo and pads {lw:.2f} x {lh:.2f} mm at x {lx:.2f}-{lx + lw:.2f}, y {ly:.2f}-{ly + lh:.2f} (back view); keep-out {logo.KEEPOUT} mm beyond it')
-    for px, py, function in logo_pads():
-        print(f'  pad {function:5} back view ({px:.2f}, {py:.2f}), front view ({W - px:.2f}, {py:.2f})')
+    print(f'logo {lw:.2f} x {lh:.2f} mm at x {lx:.2f}-{lx + lw:.2f}, y {ly:.2f}-{ly + lh:.2f} (back view); keep-out {logo.KEEPOUT} mm beyond it')
+    cx, cy, cw, ch = contacts_box()
+    print(f'contact row {cw:.2f} x {ch:.2f} mm at x {cx:.2f}-{cx + cw:.2f}, y {cy:.2f}-{cy + ch:.2f} (back view); '
+          f'left magnet {cx - (ANTENNA[0] + ANTENNA[2]):.2f} mm from the antenna patch')
     print('gaps under 1.5 mm:')
     for gap, a, b in tight:
         print(f'  {gap:5.2f} mm  {a} / {b}')

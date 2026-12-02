@@ -1,0 +1,168 @@
+{
+    "$schema": "https://schemas.kicad.org/drc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-12-02T09:48:19",
+    "ignored_checks": [
+        {
+            "description": "Footprint has no courtyard defined",
+            "key": "missing_courtyard"
+        },
+        {
+            "description": "Track endpoint not centered on via",
+            "key": "track_not_centered_on_via"
+        },
+        {
+            "description": "Tuning profile track geometries",
+            "key": "tuning_profile_track_geometries"
+        },
+        {
+            "description": "Footprint doesn't match symbol's footprint filters",
+            "key": "footprint_filters_mismatch"
+        },
+        {
+            "description": "Footprint component type doesn't match footprint pads",
+            "key": "footprint_type_mismatch"
+        }
+    ],
+    "included_severities": [
+        "error",
+        "warning",
+        "exclusion"
+    ],
+    "kicad_version": "10.0.8",
+    "schematic_parity": [],
+    "source": "gxb.kicad_pcb",
+    "unconnected_items": [],
+    "violations": [
+        {
+            "description": "Courtyards overlap",
+            "items": [
+                {
+                    "description": "Footprint R503",
+                    "pos": {
+                        "x": 86.9,
+                        "y": 61.9
+                    },
+                    "uuid": "31036eb4-af9d-48fa-baaf-7819f1b63846"
+                },
+                {
+                    "description": "Footprint RV501",
+                    "pos": {
+                        "x": 95.4,
+                        "y": 55.0
+                    },
+                    "uuid": "73fcae1f-9e16-470d-a2f3-daef37b14ca2"
+                }
+            ],
+            "severity": "error",
+            "type": "courtyards_overlap"
+        },
+        {
+            "description": "Courtyards overlap",
+            "items": [
+                {
+                    "description": "Footprint RV502",
+                    "pos": {
+                        "x": 69.4,
+                        "y": 55.0
+                    },
+                    "uuid": "33acea5e-bde2-4e44-a1c3-8aaafe6e180f"
+                },
+                {
+                    "description": "Footprint SW101",
+                    "pos": {
+                        "x": 82.4,
+                        "y": 50.0
+                    },
+                    "uuid": "516827b2-e117-46e1-9ec0-b3f240716920"
+                }
+            ],
+            "severity": "error",
+            "type": "courtyards_overlap"
+        },
+        {
+            "description": "Courtyards overlap",
+            "items": [
+                {
+                    "description": "Footprint RV502",
+                    "pos": {
+                        "x": 69.4,
+                        "y": 55.0
+                    },
+                    "uuid": "33acea5e-bde2-4e44-a1c3-8aaafe6e180f"
+                },
+                {
+                    "description": "Footprint R502",
+                    "pos": {
+                        "x": 77.9,
+                        "y": 61.9
+                    },
+                    "uuid": "9bf1ac30-63c3-422a-b72d-772e164dc915"
+                }
+            ],
+            "severity": "error",
+            "type": "courtyards_overlap"
+        },
+        {
+            "description": "Courtyards overlap",
+            "items": [
+                {
+                    "description": "Footprint SW101",
+                    "pos": {
+                        "x": 82.4,
+                        "y": 50.0
+                    },
+                    "uuid": "516827b2-e117-46e1-9ec0-b3f240716920"
+                },
+                {
+                    "description": "Footprint RV501",
+                    "pos": {
+                        "x": 95.4,
+                        "y": 55.0
+                    },
+                    "uuid": "73fcae1f-9e16-470d-a2f3-daef37b14ca2"
+                }
+            ],
+            "severity": "error",
+            "type": "courtyards_overlap"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of U201 on F.Silkscreen",
+                    "pos": {
+                        "x": 90.45,
+                        "y": 93.27
+                    },
+                    "uuid": "18b589d7-49cc-4919-ac50-be83b067e48b"
+                },
+                {
+                    "description": "Pad 1 [RF_OUT] of C701 on F.Cu",
+                    "pos": {
+                        "x": 90.75,
+                        "y": 93.979999
+                    },
+                    "uuid": "25e71c51-3a78-40d8-999c-b5d271a8f8d9"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Items not allowed (rule 'track on the back')",
+            "items": [
+                {
+                    "description": "Track [3V3] on B.Cu, length 3.7000 mm",
+                    "pos": {
+                        "x": 123.65,
+                        "y": 57.05
+                    },
+                    "uuid": "728b7aa1-3f2d-46bb-8349-17b0beb9f3b2"
+                }
+            ],
+            "severity": "warning",
+            "type": "items_not_allowed"
+        }
+    ]
+}

@@ -47,6 +47,7 @@ from pathlib import Path
 import pcbnew
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import build_contacts_footprint as contacts          # the contact row on the back: name, pads, centre
 import build_control_cluster_preview as cluster      # board size, corner radius, dial positions, LED hole
 import build_dial_footprint as dial                  # the dial's lands and label hole
 import build_logo_footprint as logo                  # the logo's name, size and keep-out
@@ -415,7 +416,7 @@ def find_roles(parts, lib):
     roles['module'] = by(lambda p: len(p.get('pins', [])) >= 80 or 'ESP32-P4' in fp_name(p), 'U201', 'module')
     roles['camconn'] = by(lambda p: p.get('block') == 'camera' and p['ref'].startswith('J') and len(p.get('pins', [])) >= 20, 'J301', 'camera connector')
     roles['sd'] = by(lambda p: p.get('block') == 'sd' and p['ref'].startswith('J'), 'J401', 'card socket')
-    roles['pogo'] = by(lambda p: 'pogo' in fp_name(p).lower(), None, 'programming pads')     # gone since the contacts moved under the logo
+    roles['pogo'] = by(lambda p: fp_name(p) == contacts.NAME, None, 'contact row')            # the programming and charging contacts, on the back
     roles['antenna'] = by(lambda p: p['ref'].startswith('AE') or re.search(r'(?i)antenna|_IFA_', fp_name(p)) is not None, None, 'antenna')
     roles['logo'] = by(lambda p: fp_name(p) == logo.NAME, None, 'logo')
 
@@ -514,7 +515,7 @@ def seed_placement(parts, lib, texts=None):
         problems.append('RGB LED: not in the circuit files yet or footprint not found; not seeded')
 
     # Cell pads, programming pads: centred on the draft's blocks.
-    for role, label, key in (('cell_plus', 'cell + pad', 'cell_plus'), ('cell_minus', 'cell - pad', 'cell_minus'), ('pogo', 'programming pads', 'pogo')):
+    for role, label, key in (('cell_plus', 'cell + pad', 'cell_plus'), ('cell_minus', 'cell - pad', 'cell_minus')):
         ref, shape = roles.get(role), shape_of(roles.get(role))
         if not shape or M[key] is None or ref == roles.get('logo'):
             problems.append(f'{label}: ' + ('the placement draft has no block for it' if M[key] is None else
@@ -538,6 +539,14 @@ def seed_placement(parts, lib, texts=None):
         f'centre at back-view {tuple(round(v, 3) for v in draft.LOGO_CENTRE)} (placement draft); flipped left-to-right onto the back, '
         'not turned, so it reads from the back.', side='back')
     roles['logo'] = logo_ref
+
+    # Contact row: on the back, behind the cell, where its own script puts it.
+    if roles.get('pogo'):
+        cx, cy = contacts.CENTRE_BACK
+        put(roles['pogo'], fx(cx), cy, 0, f'centre at back-view {contacts.CENTRE_BACK} (tools/build_contacts_footprint.py); flipped left-to-right onto the back, '
+            'not turned.', side='back')
+    else:
+        problems.append('contact row: not in the circuit files or footprint not found; not seeded')
 
     seed_fets(parts, lib, roles, M, seeds, put, problems, said)
     problems += seed_conflicts(parts, lib, seeds)
@@ -1415,9 +1424,31 @@ def build_board(parts, nets, placement, rules, lib, roles, tmp_pcb, date, sch_ne
         report['notes'].append(f'unfitted footprints: {len(report["no_paste_refs"])} footprints ({report["no_paste"]} pads) carry a paste margin that leaves no '
                                'opening, so the stencil has none for a part that is not fitted')
     check_logo(placed.get(logo_ref), lib, placement.get(logo_ref), report)
+    check_contacts(placed.get(roles.get('pogo')), report)
     silkscreen(board, B, placed, parked, M, report, date)
     dimensions(B, M, placed, roles)
     return board, report
+
+
+def check_contacts(fp, report):
+    """Each contact and each magnet hole of the contact row is where its script says, seen from the back."""
+    if fp is None:
+        report['notes'].append('the contact row has no placement')
+        return
+    assert fp.IsFlipped(), 'the contact row is not on the back'
+    said = []
+    for number, centre in contacts.pad_centres().items():
+        (bx, by), (wx, wy) = contacts.on_board(centre)
+        pads = [p for p in fp.Pads() if p.GetNumber() == number]
+        assert len(pads) == 2, f'contact {number}: expected its dot and its through pad'
+        for p in pads:
+            px, py = to_mm(p.GetPosition().x) - ORIGIN[0], to_mm(p.GetPosition().y) - ORIGIN[1]
+            assert abs(px - wx) < 0.01 and abs(py - wy) < 0.01, f'contact {number} is at front ({px:.3f}, {py:.3f}); its script has it at ({wx:.3f}, {wy:.3f})'
+        said.append(f'{number} {"/".join(sorted({p.GetNetname() or "no net" for p in pads}))} at back ({r3(bx)}, {r3(by)})')
+    holes = sorted(to_mm(p.GetPosition().x) - ORIGIN[0] for p in fp.Pads() if p.GetNumber() == '')
+    want = sorted(contacts.on_board(m)[1][0] for _, m in contacts.magnet_centres())
+    assert len(holes) == len(want) and all(abs(a - b) < 0.01 for a, b in zip(holes, want)), 'the magnet holes are not where the contact row\'s script has them'
+    report['notes'].append(f'contact row ({fp.GetReference()}, on {fp.GetLayerName()}): ' + '; '.join(said) + f'; magnet holes at front x {", ".join(str(r3(h)) for h in holes)}')
 
 
 def check_logo(fp, lib, entry, report):

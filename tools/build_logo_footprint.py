@@ -1,20 +1,14 @@
-"""KiCad footprint for the "Global X" logo on the back of the board, with the contact pads under its letters.
+"""KiCad footprint for the "Global X" logo on the back of the board.
 
 The logo is gold lettering on matte black: openings in the back solder mask over the plated ground pour. The
 lettering is the owner's own design (hardware/beta/logo/global-x-owner.svg, an outline traced from the bitmap
-the owner supplied on November 30), drawn LOGO_WIDTH wide. The lettering is mask openings only, with no copper
-of its own, because copper of its own would make the pour stand off round each letter.
+the owner supplied on November 30), drawn LOGO_WIDTH wide. It is mask openings only, with no copper of its own,
+because copper of its own would make the pour stand off round each letter. The pour under the logo must therefore
+be unbroken, and no via may come up inside the box drawn KEEPOUT beyond it; the box is drawn on a drawing layer
+as a reminder, and the rule area is drawn in the board file.
 
-Under each of the seven letters sits a square gold pad with a plated hole in its centre (the owner's request of
-November 30). The seven pads are the board's programming and charging contacts, reached with spring pins from
-the back: G ground, L 3.3 V in, O UART TX (the chip's output), B BOOT, A UART RX, the second L a spare, and X
-the cell's positive terminal for charging. Each pad is a copper square on the logo's side with the mask opened
-over it, plus a small plated through pad at its centre that carries the net to the other layers; the two share
-a pad number. The ground pad merges into the pour and shows only as its mask opening.
-
-No other via may come up inside the box drawn KEEPOUT beyond the logo and its pads, and the pour there is
-unbroken apart from the clearance round six of the pads. The box is drawn on a drawing layer as a reminder;
-the rule area is drawn in the board file.
+For two days the board's contact pads sat under the letters (PADS below); on December 2 the owner moved them to
+their own arrangement behind the cell (tools/build_contacts_footprint.py), and PADS is empty.
 
 The footprint is drawn as it reads, on the front layers. Flip it to the back when placing it (add it to the
 board first, then flip left to right); KiCad mirrors it, so it then reads correctly from the back.
@@ -36,7 +30,7 @@ LOGO_FILE = 'global-x-owner.svg'                   # the owner's lettering (Nove
 LOGO_WIDTH = 30.0                                  # overall width as made
 KEEPOUT = 1.0                                      # beyond the logo and its pads: no other via, no break in the back copper
 # Contact pads, one under each letter, left to right as the logo reads: (pad number, letter, function).
-PADS = [('1', 'G', 'GND'), ('2', 'L', '3V3'), ('3', 'O', 'TX'), ('4', 'B', 'BOOT'), ('5', 'A', 'RX'), ('6', 'L', 'spare'), ('7', 'X', 'BAT+')]
+PADS = []                                          # none: the contacts moved to their own footprint on December 2
 PAD_SIZE = 2.0                                     # side of each square pad
 PAD_GAP = 0.9                                      # from the letters' feet to the top of the pads
 HOLE_DRILL, HOLE_PAD = 0.4, 0.9                    # the plated hole at each pad's centre and its land on the other layers
@@ -250,6 +244,8 @@ def polygons(name=LOGO_FILE, width=LOGO_WIDTH):
 
 def pad_centres(name=LOGO_FILE, width=LOGO_WIDTH):
     """Centre of the pad under each letter, left to right, with the logo's centre as origin."""
+    if not PADS:
+        return []
     spans = sorted(([min(p[0] for p in outer), max(p[0] for p in outer)] for outer, _ in letters(name, width)))
     assert len(spans) == len(PADS), f'{len(spans)} letters for {len(PADS)} pads'
     y = size(name, width)[1] / 2 + PAD_GAP + PAD_SIZE / 2
@@ -262,7 +258,7 @@ def pad_centres(name=LOGO_FILE, width=LOGO_WIDTH):
 def box(margin=0.0, name=LOGO_FILE, width=LOGO_WIDTH):
     """Extent of the lettering and its pads about the origin, grown by `margin`: (x0, y0, x1, y1)."""
     w, h = size(name, width)
-    return -w / 2 - margin, -h / 2 - margin, w / 2 + margin, h / 2 + PAD_GAP + PAD_SIZE + margin
+    return -w / 2 - margin, -h / 2 - margin, w / 2 + margin, h / 2 + (PAD_GAP + PAD_SIZE if PADS else 0) + margin
 
 
 def num(v):
@@ -274,22 +270,20 @@ def footprint():
     x0, y0, x1, y1 = box(KEEPOUT)
     text = '(effects (font (size 0.6 0.6) (thickness 0.09)))'
     o = [f'(footprint "{NAME}"', '\t(version 20260206)', '\t(generator "global-x-camera-tools")', '\t(layer "F.Cu")',
-         f'\t(descr "Global X logo, {num(w)} x {num(h)} mm, with seven contact pads under its letters. The lettering is opened in the '
-         f'solder mask over the ground pour, so it shows as plated copper on matte black; it has no copper of its own. Pads, left to '
-         f'right as the logo reads: {", ".join(f"{n} {fn}" for n, _, fn in PADS)}; each is a {num(PAD_SIZE)} mm square with a plated '
-         f'{num(HOLE_DRILL)} mm hole at its centre. Flip to the back to place it. No other via and no break in the copper inside the '
-         f'box drawn {num(KEEPOUT)} mm beyond it. Lettering: hardware/beta/logo/{LOGO_FILE}.")',
-         '\t(tags "logo mask artwork pogo programming charge pads")',
+         f'\t(descr "Global X logo, {num(w)} x {num(h)} mm: lettering opened in the solder mask over the ground pour, so it shows as plated '
+         f'copper on matte black. Mask openings only, no copper of its own. Flip to the back to place it. No via and no break in the copper '
+         f'inside the box drawn {num(KEEPOUT)} mm beyond it. Lettering: hardware/beta/logo/{LOGO_FILE}.")',
+         '\t(tags "logo mask artwork")',
          f'\t(property "Reference" "REF**" (at 0 {num(y0 - 1.2)} 0) (layer "F.Fab") (hide yes) (effects (font (size 1 1) (thickness 0.15))))',
          f'\t(property "Value" "{NAME}" (at 0 {num(y1 + 1.2)} 0) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15))))',
-         '\t(attr smd exclude_from_pos_files exclude_from_bom)']
+         '\t(attr board_only exclude_from_pos_files exclude_from_bom)']
     for poly in polygons():
         text_pts = [(num(x), num(y)) for x, y in poly]
         text_pts = [q for j, q in enumerate(text_pts) if q != text_pts[j - 1]]      # no doubled points after rounding
         pts = ' '.join(f'(xy {x} {y})' for x, y in text_pts)
         o.append(f'\t(fp_poly (pts {pts}) (stroke (width 0) (type solid)) (fill yes) (layer "F.Mask"))')
     o.append(f'\t(fp_rect (start {num(x0)} {num(y0)}) (end {num(x1)} {num(y1)}) (stroke (width 0.1) (type dash)) (fill no) (layer "Dwgs.User"))')
-    o.append(f'\t(fp_text user "logo keep-out: no other via, unbroken pour on this side" (at 0 {num(y1 + 2.6)} 0) (layer "Dwgs.User") {text})')
+    o.append(f'\t(fp_text user "logo keep-out: no via, unbroken pour on this side" (at 0 {num(y1 + 2.6)} 0) (layer "Dwgs.User") {text})')
     o.append(f'\t(fp_rect (start {num(x0)} {num(y0)}) (end {num(x1)} {num(y1)}) (stroke (width 0.05) (type solid)) (fill no) (layer "F.CrtYd"))')
     for (number, _, function), (px, py) in zip(PADS, pad_centres()):
         o.append(f'\t(fp_text user "{function}" (at {num(px)} {num(py + PAD_SIZE / 2 + 0.7)} 0) (layer "F.Fab") {text})')
