@@ -245,13 +245,13 @@
     {
      "pad": "12",
      "name": "INT1",
-     "net": "IMU_INT1",
-     "type": "output"
+     "net": null,
+     "type": "no_connect"
     }
    ],
    "near": "U601.6",
    "source": "datasheets/sensors_timing/LIS2DW12_datasheet.pdf (DS11811 Rev 9) p.4 (Table 1 and Figure 2, pin description), p.7 (Table 4, supply range), p.19 (Figure 6, connections seen from the top), p.20 (Table 12, pin status), p.28 (bus address), p.56 (Figure 18, package lands); LIS2DW12_AN5038_application_note.pdf p.2 and p.5",
-   "notes": "Supply: 1.62 to 3.6 V on VDD, VDD_IO from 1.62 V to VDD + 0.1 V (p.7); absolute maximum 4.8 V (p.12). 3.3 V is inside the range with 0.3 V to spare; both pins are on the same rail, so VDD is never below VDD_IO (AN5038 p.5). CS tied to VDD_IO selects I2C (p.19). SA0 tied to VDD_IO gives address 0011001b = 0x19 (p.28); its internal pull-up cannot be switched off, so grounding it would waste current (AN5038 p.2). Pin 5 is not connected inside and may go to ground (p.4): tied to ground with its neighbour pin 6. Pin 7 RES to ground (p.4). INT1 and INT2 are push-pull outputs held low after power-up (p.20): INT2 is left open, INT1 goes straight to the module with no part, as the pin table says. Footprint: pad numbers match Figure 6 (1 to 4 down one side, 5 and 6, 7 to 10 up the other side, 11 and 12). Package lands are 0.275 x 0.25 mm at 0.5 mm pitch, centres 0.7625 mm from the middle (p.56); KiCad's pads are 0.375 x 0.35 mm on the same centres, that is the land plus 0.05 mm all round, with 0.15 mm between pads. ST's land pattern note TN0018 could not be fetched. Reflow only: the lands are under the body. Keep it square to the board edges and record its rotation: firmware needs the axis directions. Keep tracks and vias out from under the body on the front layer if routing allows (ST's usual advice for these sensors, recalled, not read)."
+   "notes": "Supply: 1.62 to 3.6 V on VDD, VDD_IO from 1.62 V to VDD + 0.1 V (p.7); absolute maximum 4.8 V (p.12). 3.3 V is inside the range with 0.3 V to spare; both pins are on the same rail, so VDD is never below VDD_IO (AN5038 p.5). CS tied to VDD_IO selects I2C (p.19). SA0 tied to VDD_IO gives address 0011001b = 0x19 (p.28); its internal pull-up cannot be switched off, so grounding it would waste current (AN5038 p.2). Pin 5 is not connected inside and may go to ground (p.4): tied to ground with its neighbour pin 6. Pin 7 RES to ground (p.4). INT1 and INT2 are push-pull outputs held low after power-up (p.20): Both are left open (December 2): orientation is read over the bus once per picture, and the sensor cannot wake a camera whose only power path is the latch. Footprint: pad numbers match Figure 6 (1 to 4 down one side, 5 and 6, 7 to 10 up the other side, 11 and 12). Package lands are 0.275 x 0.25 mm at 0.5 mm pitch, centres 0.7625 mm from the middle (p.56); KiCad's pads are 0.375 x 0.35 mm on the same centres, that is the land plus 0.05 mm all round, with 0.15 mm between pads. ST's land pattern note TN0018 could not be fetched. Reflow only: the lands are under the body. Keep it square to the board edges and record its rotation: firmware needs the axis directions. Keep tracks and vias out from under the body on the front layer if routing allows (ST's usual advice for these sensors, recalled, not read)."
   },
   {
    "ref": "C603",
@@ -362,15 +362,10 @@
    "name": "I2C_SDA",
    "class": "signal",
    "description": "sensor bus data, module pad 18 (GPIO3); 4.7 k to 3.3 V"
-  },
-  {
-   "name": "IMU_INT1",
-   "class": "signal",
-   "description": "orientation sensor INT1 to module pad 21 (GPIO6)"
   }
  ],
  "assumptions": [
-  "Bus addresses, 7-bit: RV-3032-C7 0x51 (manual p.124), LIS2DW12 0x19 with SA0 high (datasheet p.28). They do not clash.",
+  "The module block wires pads 17 and 18 to I2C_SCL and I2C_SDA; the power block provides 3V3 and VCELL.",
   "LIS2DW12 supply range 1.62 to 3.6 V covers the 3.3 V rail (datasheet p.7). The document's recollection is confirmed.",
   "The RTC's INT pin is left open and has no pull-up: the P4 pin table gives it no module pin, and the frozen design left it open too.",
   "CLKOUT is left open. It toggles at 32.768 kHz into the bare pad until firmware writes EEPROM C0h = 60h on the first boot; until then the part also ignores its backup pin and loses the time at power-off (frozen power tree).",
@@ -384,12 +379,12 @@
   "The pull-ups are placed at the orientation sensor (pads 1 and 4, on one side); anywhere on the bus is electrically the same.",
   "The module block wires pads 59, 60 and 54 to I2C_SCL, I2C_SDA and IMU_INT1; the power block provides 3V3 and VCELL.",
   "Removed on December 2 (owner, December 2: hardware is expensive, software is free): the pull-down on the RTC's event input; the pin goes straight to ground.",
-  "Removed on December 2 (owner): the pull-up on I2C_SCL. The module is the only master and always drives the clock, so firmware drives SCL push-pull (or uses the pin's own pull-up at a low bus speed). This is safe only because neither part stretches the clock: if a part ever held SCL low against a push-pull high the two would fight. The SDA pull-up stays."
+  "Removed on December 2 (owner): the pull-up on I2C_SCL. The module is the only master and always drives the clock, so firmware drives SCL push-pull (or uses the pin's own pull-up at a low bus speed). This is safe only because neither part stretches the clock: if a part ever held SCL low against a push-pull high the two would fight. The SDA pull-up stays.",
+  "December 2 (final review): INT1 is not connected. It had been moved to module pad 21 (GPIO6), which the module ties to the radio chip's GPIO2 (Waveshare schematic p.1, net GPIO6 joined to C6_IO2); Espressif's hosted-radio firmware drives that wire. Two push-pull outputs would have shared one net. The line is dropped, not moved: firmware reads the orientation registers when it takes a picture."
  ],
  "open": [
   "ST's land pattern note TN0018 was not read: st.com dropped the automated download and no copy is stored. The footprint was checked against the package drawing in the datasheet (p.56) instead.",
   "R601 would be better at the cell end of the VCELL track, so that the track across the board is current-limited. Its 'near' is U601.1 because the cell pad's reference belongs to the power block; the placement step may move it.",
-  "Module pad 54 (GPIO27) defaults to a USB function at reset (hardware document, pin table). The sensor's INT1 drives that pad low from power-up until firmware sets it up. The document accepts an input there; the current this draws at reset, if any, was not worked out.",
   "The RTC manual gives a limit on how fast its supply may fall after all: 550 V/us maximum (maker's manual p.138), which no rail here can reach. The hardware document says no limit was found; it has not been edited.",
   "The RTC's power-on reset wants its supply pin to rise at 10 to 55 V/ms (maker's manual p.137). The 3.3 V regulator's soft start sets this and belongs to the power block; it was not checked here. It matters at every power-on until EEPROM C0h = 60h is written, and after that only when the cell has been off the board.",
   "The orientation sensor restarts cleanly only if its supply has been below 100 mV for at least 10 ms, and it needs up to 20 ms to boot (AN5038 p.5). How far and how fast the 3.3 V rail falls between two shutter presses was not worked out. Firmware can cover it: wait 20 ms, then write the soft-reset bit in CTRL2 before use.",

@@ -33,11 +33,11 @@ Each block owns a range of reference numbers, so files written separately cannot
 | Block file | Contents | References |
 |---|---|---|
 | `power.json` | cell pads, charge pads, latch (with the shutter switch), 3.3 V buck-boost, enable RC and bleed, cell sense | 100 to 199 |
-| `module.json` | the ESP32-P4 module, its decoupling, radio hold-off, the contact row on the back with its fuse, spare-pin pads | 200 to 299 |
+| `module.json` | the ESP32-P4 module, its decoupling, radio hold-off, the contact row on the back with its fuse and series resistors, spare-pin pads | 200 to 299 |
 | `camera.json` | camera connector, the three sensor regulators, 12 MHz oscillator, camera bus parts | 300 to 399 |
 | `sd.json` | card socket, pull-ups, protection footprints | 400 to 499 |
 | `controls.json` | two dials, RGB LED and its three resistors | 500 to 599 |
-| `sensors.json` | RTC and its backup network, orientation sensor, their bus pull-ups | 600 to 699 |
+| `sensors.json` | RTC and its backup network, orientation sensor, the bus pull-up | 600 to 699 |
 | `antenna.json` | matching network, printed antenna | 700 to 799 |
 
 Prefixes: `R`, `C`, `L`, `F` (fuse), `U` (ICs and the module), `Q`, `D`, `J` (connectors, cell pads, pogo pads), `SW`, `RV` (dials), `Y` (oscillator), `TP` (test pads), `AE` (antenna), `LK` (links), `FID`, `G` (logo). A test pad in block 300 is `TP301`, and so on.
@@ -111,10 +111,10 @@ Module pads (the module block wires the pad; the block that uses the signal wire
 | 55 | `HOLD` | power (straight to the HOLD FET's gate) |
 | 56, 57, 58 | `LED_R`, `LED_G`, `LED_B` | controls (each pin sinks one LED colour through its resistor) |
 | 17, 18 | `I2C_SCL`, `I2C_SDA` | sensors |
-| 21 | `IMU_INT1` | sensors |
+| 21 | none | must stay unconnected: GPIO6 is joined inside the module to the radio chip's GPIO2 (`tools/check_p4_circuit.py` refuses a net on it) |
 | 82 | `RADIO_EN` | module |
-| 64, 65 | `UART_TX`, `UART_RX_M` | module (TX straight to its contact; RX through 1 k to its contact `UART_RX`) |
-| 62 | `BOOT` | module |
+| 64, 65 | `UART_TX_M`, `UART_RX_M` | module (each through 1 k to its contact, `UART_TX` and `UART_RX`) |
+| 62 | `BOOT_M` | module (4.7 k pull-up; through 510 ohm to its contact `BOOT`) |
 | 87 | `EN` | module pad; its 10 k pull-up and 100 nF are in power |
 | 2 | `RF_OUT` | antenna |
 | 84, 85, 86 | `3V3` | module |

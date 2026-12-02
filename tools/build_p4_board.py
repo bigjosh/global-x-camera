@@ -1493,8 +1493,8 @@ def ref_key(ref):
 
 
 def silkscreen(board, B, placed, parked, M, report, date):
-    """Front: small reference designators where there is room, hidden where there is not; the board's name.
-    Back: nothing at all."""
+    """Front: polarity marks at the cell and charge pads, small reference designators where there is room (hidden
+    where there is not), the board's name. Back: nothing at all."""
     REF_SIZE, REF_LINE = B.rules['silk_text_height_min'], B.rules['silk_line']       # the fabricator's smallest legible text
     size = pcbnew.VECTOR2I(mm(REF_SIZE), mm(REF_SIZE))
     obstacles, own = [], {}
@@ -1522,6 +1522,27 @@ def silkscreen(board, B, placed, parked, M, report, date):
         if any(overlap(box, f) for f in fixed) or any(overlap(box, t) for t in taken):
             return False
         return not any(overlap(box, b) for r, b in obstacles if r != ref) and not any(overlap(box, b) for b in own[ref][1])
+
+    # Polarity marks at the cell and charge pads, drawn before any reference so that they get the room: the pack's
+    # wires are soldered by hand and nothing on the board survives a reversed cell.
+    MARK = 1.2
+    for ref in sorted(own, key=ref_key):
+        m = re.fullmatch(r'(CELL|CHARGE)([+-])', placed[ref].GetValue())
+        if not m:
+            continue
+        c = own[ref][0]
+        cx, cy, d = (c[0] + c[2]) / 2, (c[1] + c[3]) / 2, MARK / 2 + 0.2
+        for x, y in ((cx, c[3] + d), (cx, c[1] - d), (c[0] - d, cy), (c[2] + d, cy)):
+            box = (x - MARK / 2, y - MARK / 2, x + MARK / 2, y + MARK / 2)
+            if free(box, ref):
+                B.line((x - MARK / 2 + 0.1, y), (x + MARK / 2 - 0.1, y), pcbnew.F_SilkS, 0.2)
+                if m.group(2) == '+':
+                    B.line((x, y - MARK / 2 + 0.1), (x, y + MARK / 2 - 0.1), pcbnew.F_SilkS, 0.2)
+                taken.append(box)
+                report['notes'].append(f'polarity mark "{m.group(2)}" for {ref} ({placed[ref].GetValue()}) at ({r3(x)}, {r3(y)})')
+                break
+        else:
+            report['pad_problems'].append(f'{ref} ({placed[ref].GetValue()}): no room for its polarity mark on the silkscreen')
 
     for ref in sorted(own, key=ref_key):
         fp = placed[ref]

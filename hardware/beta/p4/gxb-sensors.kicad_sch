@@ -279,7 +279,7 @@
 					)
 				)
 				(pin bidirectional line
-					(at 20.32 5.08 180)
+					(at 20.32 10.16 180)
 					(length 5.08)
 					(name "SDA/SDI/SDO"
 						(effects
@@ -297,7 +297,7 @@
 					)
 				)
 				(pin passive line
-					(at 20.32 2.54 180)
+					(at 20.32 7.62 180)
 					(length 5.08)
 					(name "NC"
 						(effects
@@ -333,7 +333,7 @@
 					)
 				)
 				(pin passive line
-					(at 20.32 0 180)
+					(at 20.32 5.08 180)
 					(length 5.08)
 					(name "RES"
 						(effects
@@ -405,7 +405,7 @@
 					)
 				)
 				(pin no_connect line
-					(at 20.32 -10.16 180)
+					(at 20.32 -7.62 180)
 					(length 5.08)
 					(name "INT2"
 						(effects
@@ -422,8 +422,8 @@
 						)
 					)
 				)
-				(pin output line
-					(at 20.32 10.16 180)
+				(pin no_connect line
+					(at 20.32 -10.16 180)
 					(length 5.08)
 					(name "INT1"
 						(effects
@@ -814,7 +814,7 @@
 		)
 		(uuid "efa5499b-ccd2-5313-9657-a0a2b0e01a2f")
 	)
-	(text "- The RTC's power-on reset wants its supply pin to rise at 10 to 55 V/ms (maker's manual p.137). The 3.3 V regulator's soft start sets this and"
+	(text "  cell has been off the board."
 		(exclude_from_sim no)
 		(at 16.51 91.76 0)
 		(effects
@@ -869,7 +869,7 @@
 		)
 		(uuid "1e3341f8-f14b-5966-aaa0-f03887d2bfbb")
 	)
-	(text "- Module pad 54 (GPIO27) defaults to a USB function at reset (hardware document, pin table). The sensor's INT1 drives that pad low from power-up"
+	(text "- The RTC manual gives a limit on how fast its supply may fall after all: 550 V/us maximum (maker's manual p.138), which no rail here can reach. The"
 		(exclude_from_sim no)
 		(at 16.51 84.56 0)
 		(effects
@@ -891,7 +891,7 @@
 		)
 		(uuid "2568c35a-ec29-5a04-9a74-a5e5c97b30ba")
 	)
-	(text "- Bus addresses, 7-bit: RV-3032-C7 0x51 (manual p.124), LIS2DW12 0x19 with SA0 high (datasheet p.28). They do not clash."
+	(text "- The module block wires pads 17 and 18 to I2C_SCL and I2C_SDA; the power block provides 3V3 and VCELL."
 		(exclude_from_sim no)
 		(at 209.55 18.94 0)
 		(effects
@@ -902,7 +902,7 @@
 		)
 		(uuid "28f3dd27-6be4-561e-8feb-1474c7c34320")
 	)
-	(text "  hardware document says no limit was found; it has not been edited."
+	(text "  belongs to the power block; it was not checked here. It matters at every power-on until EEPROM C0h = 60h is written, and after that only when the"
 		(exclude_from_sim no)
 		(at 16.51 89.96 0)
 		(effects
@@ -913,7 +913,7 @@
 		)
 		(uuid "2b39d376-330e-5866-876f-f6818cf02c08")
 	)
-	(text "  until firmware sets it up. The document accepts an input there; the current this draws at reset, if any, was not worked out."
+	(text "  hardware document says no limit was found; it has not been edited."
 		(exclude_from_sim no)
 		(at 16.51 86.36 0)
 		(effects
@@ -935,7 +935,7 @@
 		)
 		(uuid "3548194d-7eb8-59bb-a645-af294d5efc21")
 	)
-	(text "  belongs to the power block; it was not checked here. It matters at every power-on until EEPROM C0h = 60h is written, and after that only when the"
+	(text "- The orientation sensor restarts cleanly only if its supply has been below 100 mV for at least 10 ms, and it needs up to 20 ms to boot (AN5038 p.5)."
 		(exclude_from_sim no)
 		(at 16.51 93.56 0)
 		(effects
@@ -979,7 +979,7 @@
 		)
 		(uuid "46723927-42e7-5c78-913a-ee8b793c9127")
 	)
-	(text "- The RTC manual gives a limit on how fast its supply may fall after all: 550 V/us maximum (maker's manual p.138), which no rail here can reach. The"
+	(text "- The RTC's power-on reset wants its supply pin to rise at 10 to 55 V/ms (maker's manual p.137). The 3.3 V regulator's soft start sets this and"
 		(exclude_from_sim no)
 		(at 16.51 88.16 0)
 		(effects
@@ -1001,7 +1001,7 @@
 		)
 		(uuid "4e47395b-8895-5d12-bd4e-f979fbbe56b2")
 	)
-	(text "  bit in CTRL2 before use."
+	(text "  transmitter wait, and does not say whether this part ever does; the RV-3032 manual says nothing of clock stretching. Neither is known to stretch. The"
 		(exclude_from_sim no)
 		(at 16.51 100.76 0)
 		(effects
@@ -1044,17 +1044,6 @@
 			(justify left)
 		)
 		(uuid "7348b6b8-92c2-5b96-be6e-db32fde759f9")
-	)
-	(text "  if the first board shows no stretching."
-		(exclude_from_sim no)
-		(at 16.51 107.96 0)
-		(effects
-			(font
-				(size 1 1)
-			)
-			(justify left)
-		)
-		(uuid "742a5bc1-36aa-559f-8b2c-45150348bb40")
 	)
 	(text "Open (sensors.json)"
 		(exclude_from_sim no)
@@ -1100,6 +1089,17 @@
 		)
 		(uuid "86afa53e-7734-5207-9767-0d576bc0194c")
 	)
+	(text "- December 2 (final review): INT1 is not connected. It had been moved to module pad 21 (GPIO6), which the module ties to the radio chip's GPIO2"
+		(exclude_from_sim no)
+		(at 209.55 56.74 0)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify left)
+		)
+		(uuid "87bd68fd-8f7a-508a-b886-1a17852a7116")
+	)
 	(text "- Both standard KiCad footprints are used as they are. The RTC's pads are larger than the maker's land (see U601); the sensor's are the package lands"
 		(exclude_from_sim no)
 		(at 209.55 40.54 0)
@@ -1144,6 +1144,17 @@
 		)
 		(uuid "b12c30e5-1221-51cc-8c67-3d7fd1582e43")
 	)
+	(text "  one net. The line is dropped, not moved: firmware reads the orientation registers when it takes a picture."
+		(exclude_from_sim no)
+		(at 209.55 60.34 0)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify left)
+		)
+		(uuid "b2c66234-fb3c-5db2-84c1-c2caa0fc51c2")
+	)
 	(text "  10 are neighbours on one rail, so the 10 uF, or one 100 nF, could be left off if the build needs fewer parts."
 		(exclude_from_sim no)
 		(at 209.55 33.34 0)
@@ -1155,7 +1166,7 @@
 		)
 		(uuid "b30eb4fe-00d3-5d27-96d4-01b32b94667a")
 	)
-	(text "- I2C_SCL has no pull-up (owner, December 2). The LIS2DW12 datasheet carries the standard sentence that a receiver may hold SCL low to make the"
+	(text "  firmware choice that cannot fight a stretching part is the pin's own pull-up with the bus run at 50 kHz or less; a push-pull clock is the faster choice"
 		(exclude_from_sim no)
 		(at 16.51 102.56 0)
 		(effects
@@ -1199,7 +1210,7 @@
 		)
 		(uuid "c01ae393-94e5-5185-ba55-cda1e3447d91")
 	)
-	(text "  How far and how fast the 3.3 V rail falls between two shutter presses was not worked out. Firmware can cover it: wait 20 ms, then write the soft-reset"
+	(text "- I2C_SCL has no pull-up (owner, December 2). The LIS2DW12 datasheet carries the standard sentence that a receiver may hold SCL low to make the"
 		(exclude_from_sim no)
 		(at 16.51 98.96 0)
 		(effects
@@ -1221,7 +1232,7 @@
 		)
 		(uuid "c6f761b6-0f9e-593c-87f1-cd3820c1a296")
 	)
-	(text "  cell has been off the board."
+	(text "  How far and how fast the 3.3 V rail falls between two shutter presses was not worked out. Firmware can cover it: wait 20 ms, then write the soft-reset"
 		(exclude_from_sim no)
 		(at 16.51 95.36 0)
 		(effects
@@ -1254,17 +1265,6 @@
 		)
 		(uuid "d2970fc0-1e4b-543d-9401-b4e4bb146850")
 	)
-	(text "  firmware choice that cannot fight a stretching part is the pin's own pull-up with the bus run at 50 kHz or less; a push-pull clock is the faster choice"
-		(exclude_from_sim no)
-		(at 16.51 106.16 0)
-		(effects
-			(font
-				(size 1 1)
-			)
-			(justify left)
-		)
-		(uuid "d49e3bac-faf5-59ca-bd98-bf2575c9f638")
-	)
 	(text "U601  RV-3032-C7: Real-time clock with built-in crystal, I2C address"
 		(exclude_from_sim no)
 		(at 17.78 17.14 0)
@@ -1276,7 +1276,7 @@
 		)
 		(uuid "ec290b2f-881e-5a79-91a7-80c6d30511a4")
 	)
-	(text "  transmitter wait, and does not say whether this part ever does; the RV-3032 manual says nothing of clock stretching. Neither is known to stretch. The"
+	(text "  if the first board shows no stretching."
 		(exclude_from_sim no)
 		(at 16.51 104.36 0)
 		(effects
@@ -1287,7 +1287,7 @@
 		)
 		(uuid "edc28f19-5c4a-59fe-9151-9bc6c969ce46")
 	)
-	(text "- The orientation sensor restarts cleanly only if its supply has been below 100 mV for at least 10 ms, and it needs up to 20 ms to boot (AN5038 p.5)."
+	(text "  bit in CTRL2 before use."
 		(exclude_from_sim no)
 		(at 16.51 97.16 0)
 		(effects
@@ -1309,8 +1309,23 @@
 		)
 		(uuid "f301a42c-7954-55c8-895c-b0429198cb16")
 	)
+	(text "  (Waveshare schematic p.1, net GPIO6 joined to C6_IO2); Espressif's hosted-radio firmware drives that wire. Two push-pull outputs would have shared"
+		(exclude_from_sim no)
+		(at 209.55 58.54 0)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify left)
+		)
+		(uuid "f6c8a203-e37a-5b3d-b9d4-345a0131a498")
+	)
 	(no_connect
 		(at 154.94 50.8)
+		(uuid "7b47f24c-d9bf-524a-a88f-c73fc9ca1789")
+	)
+	(no_connect
+		(at 154.94 48.26)
 		(uuid "9fe3aa8c-1fac-50ba-a2fb-24173ce8a6f1")
 	)
 	(no_connect
@@ -1343,7 +1358,7 @@
 	)
 	(wire
 		(pts
-			(xy 154.94 38.1) (xy 157.48 38.1)
+			(xy 154.94 33.02) (xy 157.48 33.02)
 		)
 		(stroke
 			(width 0)
@@ -1423,7 +1438,7 @@
 	)
 	(wire
 		(pts
-			(xy 154.94 40.64) (xy 157.48 40.64)
+			(xy 154.94 35.56) (xy 157.48 35.56)
 		)
 		(stroke
 			(width 0)
@@ -1573,16 +1588,6 @@
 	)
 	(wire
 		(pts
-			(xy 154.94 30.48) (xy 157.48 30.48)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "ca5293ee-7f0d-5d4c-b412-5c086b477034")
-	)
-	(wire
-		(pts
 			(xy 114.3 48.26) (xy 111.76 48.26)
 		)
 		(stroke
@@ -1613,7 +1618,7 @@
 	)
 	(wire
 		(pts
-			(xy 154.94 35.56) (xy 157.48 35.56)
+			(xy 154.94 30.48) (xy 157.48 30.48)
 		)
 		(stroke
 			(width 0)
@@ -1679,7 +1684,7 @@
 	)
 	(global_label "GND"
 		(shape passive)
-		(at 157.48 38.1 0)
+		(at 157.48 33.02 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -1688,7 +1693,7 @@
 		)
 		(uuid "125a6bd7-2012-5c00-ad25-e05751d09fd9")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 157.48 38.1 0)
+			(at 157.48 33.02 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1955,29 +1960,6 @@
 	)
 	(global_label "I2C_SDA"
 		(shape passive)
-		(at 157.48 35.56 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "7459fecf-fd8a-56f8-a5b0-a7b2601295e1")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 157.48 35.56 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-	)
-	(global_label "IMU_INT1"
-		(shape passive)
 		(at 157.48 30.48 0)
 		(effects
 			(font
@@ -1985,7 +1967,7 @@
 			)
 			(justify left)
 		)
-		(uuid "8380205b-c93a-54d2-be40-5c5d79e50f27")
+		(uuid "7459fecf-fd8a-56f8-a5b0-a7b2601295e1")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 157.48 30.48 0)
 			(hide yes)
@@ -2070,7 +2052,7 @@
 	)
 	(global_label "GND"
 		(shape passive)
-		(at 157.48 40.64 0)
+		(at 157.48 35.56 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -2079,7 +2061,7 @@
 		)
 		(uuid "9282fa52-1227-5e57-915d-eab62c5eaec7")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 157.48 40.64 0)
+			(at 157.48 35.56 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2774,7 +2756,7 @@
 				)
 			)
 		)
-		(property "Notes" "Supply: 1.62 to 3.6 V on VDD, VDD_IO from 1.62 V to VDD + 0.1 V (p.7); absolute maximum 4.8 V (p.12). 3.3 V is inside the range with 0.3 V to spare; both pins are on the same rail, so VDD is never below VDD_IO (AN5038 p.5). CS tied to VDD_IO selects I2C (p.19). SA0 tied to VDD_IO gives address 0011001b = 0x19 (p.28); its internal pull-up cannot be switched off, so grounding it would waste current (AN5038 p.2). Pin 5 is not connected inside and may go to ground (p.4): tied to ground with its neighbour pin 6. Pin 7 RES to ground (p.4). INT1 and INT2 are push-pull outputs held low after power-up (p.20): INT2 is left open, INT1 goes straight to the module with no part, as the pin table says. Footprint: pad numbers match Figure 6 (1 to 4 down one side, 5 and 6, 7 to 10 up the other side, 11 and 12). Package lands are 0.275 x 0.25 mm at 0.5 mm pitch, centres 0.7625 mm from the middle (p.56); KiCad's pads are 0.375 x 0.35 mm on the same centres, that is the land plus 0.05 mm all round, with 0.15 mm between pads. ST's land pattern note TN0018 could not be fetched. Reflow only: the lands are under the body. Keep it square to the board edges and record its rotation: firmware needs the axis directions. Keep tracks and vias out from under the body on the front layer if routing allows (ST's usual advice for these sensors, recalled, not read)."
+		(property "Notes" "Supply: 1.62 to 3.6 V on VDD, VDD_IO from 1.62 V to VDD + 0.1 V (p.7); absolute maximum 4.8 V (p.12). 3.3 V is inside the range with 0.3 V to spare; both pins are on the same rail, so VDD is never below VDD_IO (AN5038 p.5). CS tied to VDD_IO selects I2C (p.19). SA0 tied to VDD_IO gives address 0011001b = 0x19 (p.28); its internal pull-up cannot be switched off, so grounding it would waste current (AN5038 p.2). Pin 5 is not connected inside and may go to ground (p.4): tied to ground with its neighbour pin 6. Pin 7 RES to ground (p.4). INT1 and INT2 are push-pull outputs held low after power-up (p.20): Both are left open (December 2): orientation is read over the bus once per picture, and the sensor cannot wake a camera whose only power path is the latch. Footprint: pad numbers match Figure 6 (1 to 4 down one side, 5 and 6, 7 to 10 up the other side, 11 and 12). Package lands are 0.275 x 0.25 mm at 0.5 mm pitch, centres 0.7625 mm from the middle (p.56); KiCad's pads are 0.375 x 0.35 mm on the same centres, that is the land plus 0.05 mm all round, with 0.15 mm between pads. ST's land pattern note TN0018 could not be fetched. Reflow only: the lands are under the body. Keep it square to the board edges and record its rotation: firmware needs the axis directions. Keep tracks and vias out from under the body on the front layer if routing allows (ST's usual advice for these sensors, recalled, not read)."
 			(at 134.62 40.64 0)
 			(hide yes)
 			(show_name no)

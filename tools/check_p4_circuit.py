@@ -2,7 +2,8 @@
 
 Reads hardware/beta/p4/circuit/*.json (or the files named on the command line) and reports every breach:
 unknown footprints, pads missing from or foreign to a part's pin list, references outside the block's range,
-nets with one pin, supply nets without exactly one source, and net names that do not follow the rules.
+nets with one pin, supply nets without exactly one source, net names that do not follow the rules, and a net on a
+pad that must stay unconnected.
 
 Run:  python3 tools/check_p4_circuit.py [file.json ...]
 Exits 1 if anything is wrong.
@@ -23,6 +24,9 @@ TYPES = {'power_in', 'power_out', 'input', 'output', 'bidirectional', 'passive',
 CLASSES = {'power', 'signal', 'diff100', 'rf50'}
 SUPPLIES = {'GND', 'VCELL', 'VLATCH', '3V3', 'VO4', 'CAM_2V8', 'CAM_1V8', 'CAM_1V2'}
 NO_SOURCE_NEEDED = {'GND'}                 # ground has no source pin; the schematic adds a power flag
+# Pads that must carry no net, with the reason. U201 pad 21 is GPIO6, which the Waveshare module joins to the
+# radio chip's GPIO2 (schematic p.1); the orientation sensor's INT1 was once wired there by mistake.
+MUST_STAY_OPEN = {('U201', '21'): "GPIO6 is joined inside the module to the radio chip's GPIO2"}
 
 
 def footprint_pads(spec):
@@ -86,6 +90,9 @@ def check(files):
                 if pin.get('type') not in TYPES:
                     err(path, f'{ref}.{pin.get("pad")}: type {pin.get("type")!r} is not one of {sorted(TYPES)}')
                 net = pin.get('net')
+                if net is not None and (ref, str(pin.get('pad'))) in MUST_STAY_OPEN:
+                    err(path, f'{ref}.{pin.get("pad")}: on net {net}, but it must stay unconnected: '
+                              f'{MUST_STAY_OPEN[(ref, str(pin.get("pad")))]}')
                 if net is None:
                     if pin.get('type') != 'no_connect':
                         err(path, f'{ref}.{pin.get("pad")}: no net, so its type must be no_connect')
