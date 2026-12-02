@@ -1317,8 +1317,8 @@
 		)
 	)
 	(rectangle
-		(start 248.92 15.24)
-		(end 347.98 68.58)
+		(start 233.68 15.24)
+		(end 330.2 68.58)
 		(stroke
 			(width 0)
 			(type dash)
@@ -1330,7 +1330,7 @@
 	)
 	(rectangle
 		(start 15.24 15.24)
-		(end 246.38 68.58)
+		(end 231.14 68.58)
 		(stroke
 			(width 0)
 			(type dash)
@@ -1385,6 +1385,17 @@
 		)
 		(uuid "0cb93236-dbc6-510a-b941-fdddafb7f402")
 	)
+	(text "  pull-up on GPIO7) and the discharge link (QOD goes to the card rail by a track)."
+		(exclude_from_sim no)
+		(at 92.71 128.82 0)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify left)
+		)
+		(uuid "0f4a097c-37d5-5be7-be94-3dcc3f2a79d1")
+	)
 	(text "- TI asks for more capacitance at the switch input than at its output (TPS22918 datasheet p.17, 9.2.2.2). C401 alone is 1 uF against 10.1 uF on VSD;"
 		(exclude_from_sim no)
 		(at 92.71 105.42 0)
@@ -1406,6 +1417,17 @@
 			(justify left)
 		)
 		(uuid "1d8941d8-4df7-5705-a5b5-c68546cb14ca")
+	)
+	(text "- Removed on December 2 (owner, December 2: hardware is expensive, software is free): the card-detect pull-up (firmware turns on the pin's own"
+		(exclude_from_sim no)
+		(at 92.71 127.02 0)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify left)
+		)
+		(uuid "1def3ef8-8bf0-5bfb-be5c-f25c16a7f556")
 	)
 	(text "not fitted"
 		(exclude_from_sim no)
@@ -1662,7 +1684,7 @@
 	)
 	(text "U401  TPS22918: Card power switch, 3V3 to VSD, slew-controlled, with output discharge"
 		(exclude_from_sim no)
-		(at 251.46 17.14 0)
+		(at 236.22 17.14 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -1761,7 +1783,7 @@
 	)
 	(text "not fitted"
 		(exclude_from_sim no)
-		(at 334.01 45.085 0)
+		(at 316.23 29.845 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -1772,7 +1794,7 @@
 	)
 	(text "near J401.4"
 		(exclude_from_sim no)
-		(at 271.78 26.416 0)
+		(at 256.54 26.416 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -2025,7 +2047,7 @@
 	)
 	(wire
 		(pts
-			(xy 309.88 54.61) (xy 309.88 53.34)
+			(xy 292.1 54.61) (xy 292.1 53.34)
 		)
 		(stroke
 			(width 0)
@@ -2035,7 +2057,7 @@
 	)
 	(wire
 		(pts
-			(xy 269.24 35.56) (xy 266.7 35.56)
+			(xy 254 35.56) (xy 251.46 35.56)
 		)
 		(stroke
 			(width 0)
@@ -2115,7 +2137,7 @@
 	)
 	(wire
 		(pts
-			(xy 309.88 46.99) (xy 309.88 48.26)
+			(xy 292.1 46.99) (xy 292.1 48.26)
 		)
 		(stroke
 			(width 0)
@@ -2175,7 +2197,7 @@
 	)
 	(wire
 		(pts
-			(xy 330.2 39.37) (xy 330.2 38.1)
+			(xy 312.42 24.13) (xy 312.42 22.86)
 		)
 		(stroke
 			(width 0)
@@ -2245,7 +2267,7 @@
 	)
 	(wire
 		(pts
-			(xy 269.24 30.48) (xy 266.7 30.48)
+			(xy 254 30.48) (xy 251.46 30.48)
 		)
 		(stroke
 			(width 0)
@@ -2272,16 +2294,6 @@
 			(type default)
 		)
 		(uuid "511f99f3-86f7-5d7e-a4b8-51bb60a3ebc2")
-	)
-	(wire
-		(pts
-			(xy 233.68 24.13) (xy 233.68 22.86)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "529da85d-4eae-5d62-8ca1-7c5fb4c21d66")
 	)
 	(wire
 		(pts
@@ -2365,7 +2377,7 @@
 	)
 	(wire
 		(pts
-			(xy 330.2 46.99) (xy 330.2 48.26)
+			(xy 312.42 31.75) (xy 312.42 33.02)
 		)
 		(stroke
 			(width 0)
@@ -2445,23 +2457,13 @@
 	)
 	(wire
 		(pts
-			(xy 269.24 40.64) (xy 266.7 40.64)
+			(xy 254 40.64) (xy 251.46 40.64)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
 		(uuid "88091b00-1db1-5e13-9e06-8f43f4a76457")
-	)
-	(wire
-		(pts
-			(xy 233.68 31.75) (xy 233.68 33.02)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "884e7091-5a9d-57ee-b306-42514ed257fd")
 	)
 	(wire
 		(pts
@@ -2485,16 +2487,6 @@
 	)
 	(wire
 		(pts
-			(xy 330.2 31.75) (xy 330.2 33.02)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "90258fe6-74ff-594a-b4dc-1ba6bee00a00")
-	)
-	(wire
-		(pts
 			(xy 193.04 50.8) (xy 195.58 50.8)
 		)
 		(stroke
@@ -2505,7 +2497,7 @@
 	)
 	(wire
 		(pts
-			(xy 289.56 35.56) (xy 292.1 35.56)
+			(xy 274.32 35.56) (xy 276.86 35.56)
 		)
 		(stroke
 			(width 0)
@@ -2585,16 +2577,6 @@
 	)
 	(wire
 		(pts
-			(xy 330.2 24.13) (xy 330.2 22.86)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "adb65fb8-e9a5-5a45-9b35-e00ea1b76449")
-	)
-	(wire
-		(pts
 			(xy 124.46 58.42) (xy 124.46 59.69)
 		)
 		(stroke
@@ -2635,7 +2617,7 @@
 	)
 	(wire
 		(pts
-			(xy 309.88 39.37) (xy 309.88 38.1)
+			(xy 292.1 39.37) (xy 292.1 38.1)
 		)
 		(stroke
 			(width 0)
@@ -2665,7 +2647,7 @@
 	)
 	(wire
 		(pts
-			(xy 289.56 38.1) (xy 292.1 38.1)
+			(xy 274.32 38.1) (xy 276.86 38.1)
 		)
 		(stroke
 			(width 0)
@@ -2675,7 +2657,7 @@
 	)
 	(wire
 		(pts
-			(xy 309.88 31.75) (xy 309.88 33.02)
+			(xy 292.1 31.75) (xy 292.1 33.02)
 		)
 		(stroke
 			(width 0)
@@ -2685,7 +2667,7 @@
 	)
 	(wire
 		(pts
-			(xy 309.88 62.23) (xy 309.88 63.5)
+			(xy 292.1 62.23) (xy 292.1 63.5)
 		)
 		(stroke
 			(width 0)
@@ -2735,7 +2717,7 @@
 	)
 	(wire
 		(pts
-			(xy 289.56 30.48) (xy 292.1 30.48)
+			(xy 274.32 30.48) (xy 276.86 30.48)
 		)
 		(stroke
 			(width 0)
@@ -2745,7 +2727,7 @@
 	)
 	(wire
 		(pts
-			(xy 309.88 24.13) (xy 309.88 22.86)
+			(xy 292.1 24.13) (xy 292.1 22.86)
 		)
 		(stroke
 			(width 0)
@@ -2818,7 +2800,7 @@
 	)
 	(global_label "SD_PWR_EN"
 		(shape passive)
-		(at 266.7 35.56 180)
+		(at 251.46 35.56 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -2827,7 +2809,7 @@
 		)
 		(uuid "100e55ee-eee2-584a-8493-479ad0fc27fe")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 266.7 35.56 0)
+			(at 251.46 35.56 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2910,7 +2892,7 @@
 	)
 	(global_label "3V3"
 		(shape passive)
-		(at 309.88 22.86 0)
+		(at 292.1 22.86 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -2919,7 +2901,7 @@
 		)
 		(uuid "1bf71e5f-3a27-5e1c-ac6e-26ff2dfdb023")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 309.88 22.86 0)
+			(at 292.1 22.86 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3002,7 +2984,7 @@
 	)
 	(global_label "GND"
 		(shape passive)
-		(at 309.88 48.26 0)
+		(at 292.1 48.26 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -3011,7 +2993,7 @@
 		)
 		(uuid "2cac02a5-e244-5412-ba34-f19dc9260693")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 309.88 48.26 0)
+			(at 292.1 48.26 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3117,7 +3099,7 @@
 	)
 	(global_label "VSD"
 		(shape passive)
-		(at 330.2 48.26 0)
+		(at 312.42 33.02 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -3126,7 +3108,7 @@
 		)
 		(uuid "3c28a4e2-5091-556b-ba09-0b07d6224ee0")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 330.2 48.26 0)
+			(at 312.42 33.02 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3276,52 +3258,6 @@
 			)
 		)
 	)
-	(global_label "SD_CD"
-		(shape passive)
-		(at 233.68 33.02 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "52209263-0e91-5188-9480-a9a7de9504fd")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 233.68 33.02 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-	)
-	(global_label "VSD"
-		(shape passive)
-		(at 330.2 22.86 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "5577e67e-4a3e-5201-8f19-4c6b3a78eb72")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 330.2 22.86 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-	)
 	(global_label "GND"
 		(shape passive)
 		(at 149.86 58.42 180)
@@ -3347,7 +3283,7 @@
 	)
 	(global_label "3V3"
 		(shape passive)
-		(at 266.7 30.48 180)
+		(at 251.46 30.48 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -3356,7 +3292,7 @@
 		)
 		(uuid "5e900810-cfd2-507c-ba87-605d34573357")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 266.7 30.48 0)
+			(at 251.46 30.48 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3485,7 +3421,7 @@
 	)
 	(global_label "SD_CT"
 		(shape passive)
-		(at 309.88 53.34 0)
+		(at 292.1 53.34 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -3494,7 +3430,7 @@
 		)
 		(uuid "854d9ddd-011b-5fde-a015-26057177004f")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 309.88 53.34 0)
+			(at 292.1 53.34 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3554,7 +3490,7 @@
 	)
 	(global_label "SD_CT"
 		(shape passive)
-		(at 292.1 35.56 0)
+		(at 276.86 35.56 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -3563,7 +3499,7 @@
 		)
 		(uuid "8af9899e-840c-51cb-9795-e0f6e57bfec0")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 292.1 35.56 0)
+			(at 276.86 35.56 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3577,7 +3513,7 @@
 	)
 	(global_label "SD_PWR_EN"
 		(shape passive)
-		(at 309.88 38.1 0)
+		(at 292.1 38.1 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -3586,7 +3522,7 @@
 		)
 		(uuid "8b9b0f12-14f6-56f4-b6e5-041d71b439f6")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 309.88 38.1 0)
+			(at 292.1 38.1 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3679,29 +3615,6 @@
 		(uuid "911a801e-efbc-5785-a26e-f8c70cbe915b")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 195.58 58.42 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-	)
-	(global_label "SD_QOD"
-		(shape passive)
-		(at 330.2 33.02 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "92734499-6de3-5573-bb82-c254b63f4712")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 330.2 33.02 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3876,7 +3789,7 @@
 	)
 	(global_label "GND"
 		(shape passive)
-		(at 309.88 63.5 0)
+		(at 292.1 63.5 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -3885,7 +3798,7 @@
 		)
 		(uuid "ad60e54d-79c4-5bec-aa95-66d4ec091a5e")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 309.88 63.5 0)
+			(at 292.1 63.5 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4173,9 +4086,9 @@
 			)
 		)
 	)
-	(global_label "SD_QOD"
+	(global_label "VSD"
 		(shape passive)
-		(at 292.1 38.1 0)
+		(at 276.86 38.1 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4184,7 +4097,7 @@
 		)
 		(uuid "d52335e3-22da-5c5c-b3eb-0b590d722bdd")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 292.1 38.1 0)
+			(at 276.86 38.1 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4290,7 +4203,7 @@
 	)
 	(global_label "VSD"
 		(shape passive)
-		(at 292.1 30.48 0)
+		(at 276.86 30.48 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4299,7 +4212,7 @@
 		)
 		(uuid "dc55f6ea-37fa-58fb-b879-08dc52a7b236")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 292.1 30.48 0)
+			(at 276.86 30.48 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4382,7 +4295,7 @@
 	)
 	(global_label "GND"
 		(shape passive)
-		(at 309.88 33.02 0)
+		(at 292.1 33.02 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4391,7 +4304,7 @@
 		)
 		(uuid "ec684c0e-2e10-5cb3-9fb6-4aacf9094cfa")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 309.88 33.02 0)
+			(at 292.1 33.02 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4428,30 +4341,7 @@
 	)
 	(global_label "3V3"
 		(shape passive)
-		(at 233.68 22.86 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "fa271225-314e-5b97-a275-02ad409c27dc")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 233.68 22.86 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-	)
-	(global_label "3V3"
-		(shape passive)
-		(at 330.2 38.1 0)
+		(at 312.42 22.86 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4460,7 +4350,7 @@
 		)
 		(uuid "fc65b5d9-6ed4-57f9-94b8-79d1a26f661d")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 330.2 38.1 0)
+			(at 312.42 22.86 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4543,7 +4433,7 @@
 	)
 	(global_label "GND"
 		(shape passive)
-		(at 266.7 40.64 180)
+		(at 251.46 40.64 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4552,7 +4442,7 @@
 		)
 		(uuid "ff007d74-a495-58b6-a0ae-c8db7693cbc6")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 266.7 40.64 0)
+			(at 251.46 40.64 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4783,7 +4673,7 @@
 	)
 	(symbol
 		(lib_id "GXB:C")
-		(at 309.88 27.94 0)
+		(at 292.1 27.94 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -4793,7 +4683,7 @@
 		(dnp no)
 		(uuid "06aa67a6-7847-58a1-b31b-95190c16096a")
 		(property "Reference" "C401"
-			(at 313.69 26.035 0)
+			(at 295.91 26.035 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -4804,7 +4694,7 @@
 			)
 		)
 		(property "Value" "1u"
-			(at 313.69 27.94 0)
+			(at 295.91 27.94 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -4815,7 +4705,7 @@
 			)
 		)
 		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
-			(at 309.88 27.94 0)
+			(at 292.1 27.94 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4826,7 +4716,7 @@
 			)
 		)
 		(property "Datasheet" "datasheets/power/TI_TPS22918_datasheet.pdf p.4 (recommended CIN 1 uF) and p.17 (9.2.2.1, close to the pins); docs/custom-pcb/p4-hardware-questions.md parts table (1 uF line)"
-			(at 309.88 27.94 0)
+			(at 292.1 27.94 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4837,7 +4727,7 @@
 			)
 		)
 		(property "Description" "Card switch input capacitor, 1 uF 25 V X5R 0402"
-			(at 309.88 27.94 0)
+			(at 292.1 27.94 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4848,7 +4738,7 @@
 			)
 		)
 		(property "MPN" "GRM155R61E105KA12D"
-			(at 309.88 27.94 0)
+			(at 292.1 27.94 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4859,7 +4749,7 @@
 			)
 		)
 		(property "Manufacturer" "Murata"
-			(at 309.88 27.94 0)
+			(at 292.1 27.94 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4870,7 +4760,7 @@
 			)
 		)
 		(property "Notes" "Not named for this place in the hardware document; fitted because the datasheet's operating conditions ask for it."
-			(at 309.88 27.94 0)
+			(at 292.1 27.94 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5706,7 +5596,7 @@
 	)
 	(symbol
 		(lib_id "GXB:TPS22918")
-		(at 279.4 35.56 0)
+		(at 264.16 35.56 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -5716,7 +5606,7 @@
 		(dnp no)
 		(uuid "6ed321bb-9f33-5eae-9f53-eb91353fe91b")
 		(property "Reference" "U401"
-			(at 271.78 22.606 0)
+			(at 256.54 22.606 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -5727,7 +5617,7 @@
 			)
 		)
 		(property "Value" "TPS22918"
-			(at 271.78 24.511 0)
+			(at 256.54 24.511 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -5738,7 +5628,7 @@
 			)
 		)
 		(property "Footprint" "Package_TO_SOT_SMD:SOT-23-6"
-			(at 279.4 35.56 0)
+			(at 264.16 35.56 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5749,7 +5639,7 @@
 			)
 		)
 		(property "Datasheet" "datasheets/power/TI_TPS22918_datasheet.pdf p.3 (pin table, DBV top view), p.28 (land pattern DBV0006A: lands 1.1 x 0.6, 2.6 between rows, 0.95 pitch); docs/custom-pcb/p4-hardware-questions.md parts table (TPS22918DBVR becomes the SD card switch)"
-			(at 279.4 35.56 0)
+			(at 264.16 35.56 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5760,7 +5650,7 @@
 			)
 		)
 		(property "Description" "Card power switch, 3V3 to VSD, slew-controlled, with output discharge"
-			(at 279.4 35.56 0)
+			(at 264.16 35.56 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5771,7 +5661,7 @@
 			)
 		)
 		(property "MPN" "TPS22918DBVR"
-			(at 279.4 35.56 0)
+			(at 264.16 35.56 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5782,7 +5672,7 @@
 			)
 		)
 		(property "Manufacturer" "Texas Instruments"
-			(at 279.4 35.56 0)
+			(at 264.16 35.56 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5792,8 +5682,8 @@
 				)
 			)
 		)
-		(property "Notes" "ON is active high and must not float (p.3): R401 holds it low until firmware drives pad 78. KiCad SOT-23-6 has the same numbering as TI's land pattern; its lands are 1.325 x 0.6 at 2.275 between rows, a little longer inward than TI's. 53 mohm typical at 3.3 V (p.5): about 5 mV for each 100 mA."
-			(at 279.4 35.56 0)
+		(property "Notes" "ON is active high and must not float (p.3): R401 holds it low until firmware drives pad 78. KiCad SOT-23-6 has the same numbering as TI's land pattern; its lands are 1.325 x 0.6 at 2.275 between rows, a little longer inward than TI's. 53 mohm typical at 3.3 V (p.5): about 5 mV for each 100 mA. QOD is tied to VOUT by a track (no link), so the card rail is discharged when the switch is off."
+			(at 264.16 35.56 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5825,120 +5715,6 @@
 			(project "gxb"
 				(path "/1b506d0b-ed69-5ac7-b4b5-eac0450eaabc/ac7dc92c-1930-5555-b896-b487ce4806db"
 					(reference "U401")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "GXB:R")
-		(at 233.68 27.94 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "7913dab4-117b-5350-9fea-f9f877064e5a")
-		(property "Reference" "R414"
-			(at 237.49 26.035 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "100k"
-			(at 237.49 27.94 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
-			(at 233.68 27.94 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "docs/custom-pcb/p4-hardware-questions.md pin table (SD card detect, GPIO7, pad 22: about 100 k to the always-on 3.3 V) and parts table (100 k line gains the card-detect pull-up)"
-			(at 233.68 27.94 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Card-detect pull-up to the always-on 3.3 V"
-			(at 233.68 27.94 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "RC0402FR-07100KL"
-			(at 233.68 27.94 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Manufacturer" "Yageo"
-			(at 233.68 27.94 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Notes" "SD_CD is low with a card in and high with none. 33 uA flows while a card is in."
-			(at 233.68 27.94 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "fdde4649-8bf8-50bc-9533-b3029e6d64fa")
-		)
-		(pin "2"
-			(uuid "35f897d8-7e66-5c0b-adda-3eb4a82a6c90")
-		)
-		(instances
-			(project "gxb"
-				(path "/1b506d0b-ed69-5ac7-b4b5-eac0450eaabc/ac7dc92c-1930-5555-b896-b487ce4806db"
-					(reference "R414")
 					(unit 1)
 				)
 			)
@@ -6312,7 +6088,7 @@
 	)
 	(symbol
 		(lib_id "GXB:LK")
-		(at 330.2 43.18 0)
+		(at 312.42 27.94 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -6322,7 +6098,7 @@
 		(dnp yes)
 		(uuid "a974af09-e935-513a-a68a-5e864aeeed0e")
 		(property "Reference" "LK402"
-			(at 334.01 41.275 0)
+			(at 316.23 26.035 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -6333,7 +6109,7 @@
 			)
 		)
 		(property "Value" "0R"
-			(at 334.01 43.18 0)
+			(at 316.23 27.94 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -6344,7 +6120,7 @@
 			)
 		)
 		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
-			(at 330.2 43.18 0)
+			(at 312.42 27.94 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6355,7 +6131,7 @@
 			)
 		)
 		(property "Datasheet" "docs/custom-pcb/p4-hardware-questions.md parts table (bypass link site, PMR03EZPJ000: SD-switch bypass only); docs/custom-pcb/beta-parts-list.md (0603 site, 0 fitted)"
-			(at 330.2 43.18 0)
+			(at 312.42 27.94 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6366,7 +6142,7 @@
 			)
 		)
 		(property "Description" "Bypass link site across the card switch, 3V3 to VSD, not fitted"
-			(at 330.2 43.18 0)
+			(at 312.42 27.94 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6377,7 +6153,7 @@
 			)
 		)
 		(property "MPN" "PMR03EZPJ000"
-			(at 330.2 43.18 0)
+			(at 312.42 27.94 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6388,7 +6164,7 @@
 			)
 		)
 		(property "Manufacturer" "Rohm"
-			(at 330.2 43.18 0)
+			(at 312.42 27.94 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6399,7 +6175,7 @@
 			)
 		)
 		(property "Notes" "Not fitted. If it is ever fitted, remove LK401 or U401 first: otherwise the discharge path loads 3V3 whenever the card is switched off."
-			(at 330.2 43.18 0)
+			(at 312.42 27.94 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6644,121 +6420,6 @@
 			(project "gxb"
 				(path "/1b506d0b-ed69-5ac7-b4b5-eac0450eaabc/ac7dc92c-1930-5555-b896-b487ce4806db"
 					(reference "TP403")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "GXB:LK")
-		(at 330.2 27.94 0)
-		(mirror x)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "d4bf2ae8-b5ba-53b4-b8dc-a23050d8bcb7")
-		(property "Reference" "LK401"
-			(at 334.01 26.035 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "0R"
-			(at 334.01 27.94 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
-			(at 330.2 27.94 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "docs/custom-pcb/p4-hardware-questions.md \"Card power: fit the load switch's discharge link\" and parts table (QOD link, 0 ohm); datasheets/power/TI_TPS22918_datasheet.pdf p.13 (QOD tied to VOUT: 25 ohm typical at 3.3 V, p.5)"
-			(at 330.2 27.94 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Quick-discharge link, QOD to VSD, fitted"
-			(at 330.2 27.94 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "RC0402JR-070RL"
-			(at 330.2 27.94 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Manufacturer" "Yageo"
-			(at 330.2 27.94 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Notes" "Fitted. With it the off card rail falls to 0 V: about 230 us from 90% to 10% with 10 uF (p.13 Table 1). Take it off if LK402 is ever fitted."
-			(at 330.2 27.94 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "8f657af0-9080-535d-9ab7-169ef43a2921")
-		)
-		(pin "2"
-			(uuid "599006db-3256-563d-9b94-3041de5c83c6")
-		)
-		(instances
-			(project "gxb"
-				(path "/1b506d0b-ed69-5ac7-b4b5-eac0450eaabc/ac7dc92c-1930-5555-b896-b487ce4806db"
-					(reference "LK401")
 					(unit 1)
 				)
 			)
@@ -7303,7 +6964,7 @@
 	)
 	(symbol
 		(lib_id "GXB:R")
-		(at 309.88 43.18 0)
+		(at 292.1 43.18 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -7313,7 +6974,7 @@
 		(dnp no)
 		(uuid "f44b4ce8-89eb-5ee2-b26b-558d49c1f27c")
 		(property "Reference" "R401"
-			(at 313.69 41.275 0)
+			(at 295.91 41.275 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -7324,7 +6985,7 @@
 			)
 		)
 		(property "Value" "10k"
-			(at 313.69 43.18 0)
+			(at 295.91 43.18 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -7335,7 +6996,7 @@
 			)
 		)
 		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
-			(at 309.88 43.18 0)
+			(at 292.1 43.18 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7346,7 +7007,7 @@
 			)
 		)
 		(property "Datasheet" "docs/custom-pcb/p4-hardware-questions.md pin table (SD power enable, GPIO50, pad 78: 10 k pull-down); datasheets/power/TI_TPS22918_datasheet.pdf p.3 (ON must not float)"
-			(at 309.88 43.18 0)
+			(at 292.1 43.18 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7357,7 +7018,7 @@
 			)
 		)
 		(property "Description" "Pull-down on SD_PWR_EN: card off until firmware turns it on"
-			(at 309.88 43.18 0)
+			(at 292.1 43.18 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7368,7 +7029,7 @@
 			)
 		)
 		(property "MPN" "RC0402FR-0710KL"
-			(at 309.88 43.18 0)
+			(at 292.1 43.18 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7379,7 +7040,7 @@
 			)
 		)
 		(property "Manufacturer" "Yageo"
-			(at 309.88 43.18 0)
+			(at 292.1 43.18 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7631,7 +7292,7 @@
 	)
 	(symbol
 		(lib_id "GXB:C")
-		(at 309.88 58.42 0)
+		(at 292.1 58.42 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -7641,7 +7302,7 @@
 		(dnp no)
 		(uuid "fadfb4bb-38f3-5965-ac12-aa13acc55da9")
 		(property "Reference" "C402"
-			(at 313.69 56.515 0)
+			(at 295.91 56.515 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -7652,7 +7313,7 @@
 			)
 		)
 		(property "Value" "470p"
-			(at 313.69 58.42 0)
+			(at 295.91 58.42 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -7663,7 +7324,7 @@
 			)
 		)
 		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
-			(at 309.88 58.42 0)
+			(at 292.1 58.42 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7674,7 +7335,7 @@
 			)
 		)
 		(property "Datasheet" "datasheets/power/TI_TPS22918_datasheet.pdf p.14 (Table 2: 470 pF gives 850 us rise at 3.3 V) and p.15 (Table 3: 16 V rating or more); docs/custom-pcb/p4-hardware-questions.md parts table (CT 470 pF)"
-			(at 309.88 58.42 0)
+			(at 292.1 58.42 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7685,7 +7346,7 @@
 			)
 		)
 		(property "Description" "Card switch slew capacitor on CT, 470 pF 50 V C0G 0402"
-			(at 309.88 58.42 0)
+			(at 292.1 58.42 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7696,7 +7357,7 @@
 			)
 		)
 		(property "MPN" "GRM1555C1H471JA01D"
-			(at 309.88 58.42 0)
+			(at 292.1 58.42 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7707,7 +7368,7 @@
 			)
 		)
 		(property "Manufacturer" "Murata"
-			(at 309.88 58.42 0)
+			(at 292.1 58.42 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7718,7 +7379,7 @@
 			)
 		)
 		(property "Notes" "With 10.1 uF on VSD the inrush is about 30 mA (p.19 equation 9)."
-			(at 309.88 58.42 0)
+			(at 292.1 58.42 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)

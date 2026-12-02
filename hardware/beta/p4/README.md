@@ -109,7 +109,7 @@ Module pads (the module block wires the pad; the block that uses the signal wire
 | 31 | `CELL_SENSE` | power |
 | 32 | `ADC_SPARE` | module (test pad) |
 | 19, 20 | `TP_GPIO4`, `TP_GPIO5` | module (test pads) |
-| 55 | `HOLD_M` | power (series position to `HOLD` at the HOLD FET's gate) |
+| 55 | `HOLD` | power (straight to the HOLD FET's gate) |
 | 56, 57, 58 | `LED_R`, `LED_G`, `LED_B` | controls (each pin sinks one LED colour through its resistor) |
 | 59, 60 | `I2C_SCL`, `I2C_SDA` | sensors |
 | 54 | `IMU_INT1` | sensors |

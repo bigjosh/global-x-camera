@@ -791,8 +791,8 @@
 		)
 	)
 	(rectangle
-		(start 111.76 15.24)
-		(end 220.98 68.58)
+		(start 96.52 15.24)
+		(end 205.74 68.58)
 		(stroke
 			(width 0)
 			(type dash)
@@ -804,7 +804,7 @@
 	)
 	(rectangle
 		(start 15.24 15.24)
-		(end 109.22 68.58)
+		(end 93.98 71.12)
 		(stroke
 			(width 0)
 			(type dash)
@@ -816,7 +816,7 @@
 	)
 	(text "- The RTC's power-on reset wants its supply pin to rise at 10 to 55 V/ms (maker's manual p.137). The 3.3 V regulator's soft start sets this and"
 		(exclude_from_sim no)
-		(at 16.51 89.22 0)
+		(at 16.51 91.76 0)
 		(effects
 			(font
 				(size 1 1)
@@ -827,7 +827,7 @@
 	)
 	(text "- EVI gets the frozen design's 10 k to ground rather than a direct tie, so the pad can be driven later."
 		(exclude_from_sim no)
-		(at 224.79 27.94 0)
+		(at 209.55 27.94 0)
 		(effects
 			(font
 				(size 1 1)
@@ -838,7 +838,7 @@
 	)
 	(text "  ignores its backup pin and loses the time at power-off (frozen power tree)."
 		(exclude_from_sim no)
-		(at 224.79 26.14 0)
+		(at 209.55 26.14 0)
 		(effects
 			(font
 				(size 1 1)
@@ -849,7 +849,7 @@
 	)
 	(text "- LIS2DW12 pin 5 (not connected inside) is tied to ground, which the datasheet allows, to give pins 5 to 8 one ground shape."
 		(exclude_from_sim no)
-		(at 224.79 35.14 0)
+		(at 209.55 35.14 0)
 		(effects
 			(font
 				(size 1 1)
@@ -860,7 +860,7 @@
 	)
 	(text "- LIS2DW12 supply range 1.62 to 3.6 V covers the 3.3 V rail (datasheet p.7). The document's recollection is confirmed."
 		(exclude_from_sim no)
-		(at 224.79 20.74 0)
+		(at 209.55 20.74 0)
 		(effects
 			(font
 				(size 1 1)
@@ -871,7 +871,7 @@
 	)
 	(text "- Module pad 54 (GPIO27) defaults to a USB function at reset (hardware document, pin table). The sensor's INT1 drives that pad low from power-up"
 		(exclude_from_sim no)
-		(at 16.51 82.02 0)
+		(at 16.51 84.56 0)
 		(effects
 			(font
 				(size 1 1)
@@ -882,7 +882,7 @@
 	)
 	(text "- U601 pin 1 is typed passive, not power_in, because RTC_VBAT is fed through a resistor and has no source pin."
 		(exclude_from_sim no)
-		(at 224.79 36.94 0)
+		(at 209.55 36.94 0)
 		(effects
 			(font
 				(size 1 1)
@@ -893,7 +893,7 @@
 	)
 	(text "- Bus addresses, 7-bit: RV-3032-C7 0x51 (manual p.124), LIS2DW12 0x19 with SA0 high (datasheet p.28). They do not clash."
 		(exclude_from_sim no)
-		(at 224.79 18.94 0)
+		(at 209.55 18.94 0)
 		(effects
 			(font
 				(size 1 1)
@@ -904,7 +904,7 @@
 	)
 	(text "  hardware document says no limit was found; it has not been edited."
 		(exclude_from_sim no)
-		(at 16.51 87.42 0)
+		(at 16.51 89.96 0)
 		(effects
 			(font
 				(size 1 1)
@@ -915,7 +915,7 @@
 	)
 	(text "  until firmware sets it up. The document accepts an input there; the current this draws at reset, if any, was not worked out."
 		(exclude_from_sim no)
-		(at 16.51 83.82 0)
+		(at 16.51 86.36 0)
 		(effects
 			(font
 				(size 1 1)
@@ -926,7 +926,7 @@
 	)
 	(text "U602  LIS2DW12: 3-axis accelerometer for orientation, I2C address 0x19"
 		(exclude_from_sim no)
-		(at 114.3 17.14 0)
+		(at 99.06 17.14 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -937,7 +937,7 @@
 	)
 	(text "  belongs to the power block; it was not checked here. It matters at every power-on until EEPROM C0h = 60h is written, and after that only when the"
 		(exclude_from_sim no)
-		(at 16.51 91.02 0)
+		(at 16.51 93.56 0)
 		(effects
 			(font
 				(size 1 1)
@@ -948,7 +948,7 @@
 	)
 	(text "- R601 would be better at the cell end of the VCELL track, so that the track across the board is current-limited. Its 'near' is U601.1 because the cell"
 		(exclude_from_sim no)
-		(at 16.51 78.42 0)
+		(at 16.51 80.96 0)
 		(effects
 			(font
 				(size 1 1)
@@ -959,7 +959,7 @@
 	)
 	(text "- The module block wires pads 59, 60 and 54 to I2C_SCL, I2C_SDA and IMU_INT1; the power block provides 3V3 and VCELL."
 		(exclude_from_sim no)
-		(at 224.79 45.94 0)
+		(at 209.55 45.94 0)
 		(effects
 			(font
 				(size 1 1)
@@ -970,7 +970,7 @@
 	)
 	(text "  pad's reference belongs to the power block; the placement step may move it."
 		(exclude_from_sim no)
-		(at 16.51 80.22 0)
+		(at 16.51 82.76 0)
 		(effects
 			(font
 				(size 1 1)
@@ -981,7 +981,7 @@
 	)
 	(text "- The RTC manual gives a limit on how fast its supply may fall after all: 550 V/us maximum (maker's manual p.138), which no rail here can reach. The"
 		(exclude_from_sim no)
-		(at 16.51 85.62 0)
+		(at 16.51 88.16 0)
 		(effects
 			(font
 				(size 1 1)
@@ -992,7 +992,7 @@
 	)
 	(text "- RTC_VBAT is classed signal although it is a supply feed: it carries well under 1 uA."
 		(exclude_from_sim no)
-		(at 224.79 38.74 0)
+		(at 209.55 38.74 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1003,7 +1003,7 @@
 	)
 	(text "  bit in CTRL2 before use."
 		(exclude_from_sim no)
-		(at 16.51 98.22 0)
+		(at 16.51 100.76 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1014,7 +1014,7 @@
 	)
 	(text "  plus 0.05 mm all round, which is the rule recalled from ST's TN0018 but not read there."
 		(exclude_from_sim no)
-		(at 224.79 42.34 0)
+		(at 209.55 42.34 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1025,7 +1025,7 @@
 	)
 	(text "- The RTC's INT pin is left open and has no pull-up: the P4 pin table gives it no module pin, and the frozen design left it open too."
 		(exclude_from_sim no)
-		(at 224.79 22.54 0)
+		(at 209.55 22.54 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1036,7 +1036,7 @@
 	)
 	(text "- ST's land pattern note TN0018 was not read: st.com dropped the automated download and no copy is stored. The footprint was checked against the"
 		(exclude_from_sim no)
-		(at 16.51 74.82 0)
+		(at 16.51 77.36 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1047,7 +1047,7 @@
 	)
 	(text "Open (sensors.json)"
 		(exclude_from_sim no)
-		(at 16.51 73.02 0)
+		(at 16.51 75.56 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1058,7 +1058,7 @@
 	)
 	(text "- The pull-ups are placed at the orientation sensor (pads 1 and 4, on one side); anywhere on the bus is electrically the same."
 		(exclude_from_sim no)
-		(at 224.79 44.14 0)
+		(at 209.55 44.14 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1069,7 +1069,7 @@
 	)
 	(text "  package drawing in the datasheet (p.56) instead."
 		(exclude_from_sim no)
-		(at 16.51 76.62 0)
+		(at 16.51 79.16 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1078,9 +1078,20 @@
 		)
 		(uuid "80ddc3fd-49df-5ac0-862c-f8e6de7187fb")
 	)
+	(text "0x51"
+		(exclude_from_sim no)
+		(at 17.78 19.34 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "86afa53e-7734-5207-9767-0d576bc0194c")
+	)
 	(text "- Both standard KiCad footprints are used as they are. The RTC's pads are larger than the maker's land (see U601); the sensor's are the package lands"
 		(exclude_from_sim no)
-		(at 224.79 40.54 0)
+		(at 209.55 40.54 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1091,7 +1102,7 @@
 	)
 	(text "- The backup capacitor is 1 uF as the documents say; the maker's circuit shows 100 nF."
 		(exclude_from_sim no)
-		(at 224.79 29.74 0)
+		(at 209.55 29.74 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1102,7 +1113,7 @@
 	)
 	(text "- CLKOUT is left open. It toggles at 32.768 kHz into the bare pad until firmware writes EEPROM C0h = 60h on the first boot; until then the part also"
 		(exclude_from_sim no)
-		(at 224.79 24.34 0)
+		(at 209.55 24.34 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1113,7 +1124,7 @@
 	)
 	(text "  10 are neighbours on one rail, so the 10 uF, or one 100 nF, could be left off if the build needs fewer parts."
 		(exclude_from_sim no)
-		(at 224.79 33.34 0)
+		(at 209.55 33.34 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1124,7 +1135,7 @@
 	)
 	(text "Assumptions (sensors.json)"
 		(exclude_from_sim no)
-		(at 224.79 17.14 0)
+		(at 209.55 17.14 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1133,9 +1144,20 @@
 		)
 		(uuid "bb12bd41-c800-5ed0-bec0-d80c0156101e")
 	)
+	(text "  to ground."
+		(exclude_from_sim no)
+		(at 209.55 49.54 0)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify left)
+		)
+		(uuid "c01ae393-94e5-5185-ba55-cda1e3447d91")
+	)
 	(text "  How far and how fast the 3.3 V rail falls between two shutter presses was not worked out. Firmware can cover it: wait 20 ms, then write the soft-reset"
 		(exclude_from_sim no)
-		(at 16.51 96.42 0)
+		(at 16.51 98.96 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1146,7 +1168,7 @@
 	)
 	(text "  cell has been off the board."
 		(exclude_from_sim no)
-		(at 16.51 92.82 0)
+		(at 16.51 95.36 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1157,7 +1179,7 @@
 	)
 	(text "- The orientation sensor keeps the frozen design's three capacitors (100 nF at pin 10, 100 nF and 10 uF at pin 9), which is ST's own set. Pins 9 and"
 		(exclude_from_sim no)
-		(at 224.79 31.54 0)
+		(at 209.55 31.54 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1166,7 +1188,18 @@
 		)
 		(uuid "d082da5c-2009-5320-8eba-f21a1e2dac92")
 	)
-	(text "U601  RV-3032-C7: Real-time clock with built-in crystal, I2C address 0x51"
+	(text "- Removed on December 2 (owner, December 2: hardware is expensive, software is free): the pull-down on the RTC's event input; the pin goes straight"
+		(exclude_from_sim no)
+		(at 209.55 47.74 0)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify left)
+		)
+		(uuid "d2970fc0-1e4b-543d-9401-b4e4bb146850")
+	)
+	(text "U601  RV-3032-C7: Real-time clock with built-in crystal, I2C address"
 		(exclude_from_sim no)
 		(at 17.78 17.14 0)
 		(effects
@@ -1179,7 +1212,7 @@
 	)
 	(text "- The orientation sensor restarts cleanly only if its supply has been below 100 mV for at least 10 ms, and it needs up to 20 ms to boot (AN5038 p.5)."
 		(exclude_from_sim no)
-		(at 16.51 94.62 0)
+		(at 16.51 97.16 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1190,7 +1223,7 @@
 	)
 	(text "near U601.6"
 		(exclude_from_sim no)
-		(at 134.62 26.416 0)
+		(at 119.38 26.416 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -1200,20 +1233,20 @@
 		(uuid "f301a42c-7954-55c8-895c-b0429198cb16")
 	)
 	(no_connect
-		(at 170.18 50.8)
+		(at 154.94 50.8)
 		(uuid "9fe3aa8c-1fac-50ba-a2fb-24173ce8a6f1")
 	)
 	(no_connect
-		(at 58.42 40.64)
+		(at 58.42 43.18)
 		(uuid "a0c605bb-7300-51e8-b113-de6d9331b0a4")
 	)
 	(no_connect
-		(at 58.42 38.1)
+		(at 58.42 40.64)
 		(uuid "ac8228ff-7cb0-5d54-869b-298c6448143b")
 	)
 	(wire
 		(pts
-			(xy 208.28 31.75) (xy 208.28 33.02)
+			(xy 193.04 31.75) (xy 193.04 33.02)
 		)
 		(stroke
 			(width 0)
@@ -1223,7 +1256,7 @@
 	)
 	(wire
 		(pts
-			(xy 190.5 62.23) (xy 190.5 63.5)
+			(xy 175.26 62.23) (xy 175.26 63.5)
 		)
 		(stroke
 			(width 0)
@@ -1233,7 +1266,7 @@
 	)
 	(wire
 		(pts
-			(xy 170.18 38.1) (xy 172.72 38.1)
+			(xy 154.94 38.1) (xy 157.48 38.1)
 		)
 		(stroke
 			(width 0)
@@ -1243,7 +1276,7 @@
 	)
 	(wire
 		(pts
-			(xy 33.02 35.56) (xy 30.48 35.56)
+			(xy 33.02 38.1) (xy 30.48 38.1)
 		)
 		(stroke
 			(width 0)
@@ -1253,7 +1286,7 @@
 	)
 	(wire
 		(pts
-			(xy 129.54 38.1) (xy 127 38.1)
+			(xy 114.3 38.1) (xy 111.76 38.1)
 		)
 		(stroke
 			(width 0)
@@ -1263,7 +1296,7 @@
 	)
 	(wire
 		(pts
-			(xy 96.52 24.13) (xy 96.52 22.86)
+			(xy 78.74 57.15) (xy 78.74 55.88)
 		)
 		(stroke
 			(width 0)
@@ -1273,7 +1306,7 @@
 	)
 	(wire
 		(pts
-			(xy 78.74 39.37) (xy 78.74 38.1)
+			(xy 78.74 41.91) (xy 78.74 40.64)
 		)
 		(stroke
 			(width 0)
@@ -1283,7 +1316,7 @@
 	)
 	(wire
 		(pts
-			(xy 58.42 30.48) (xy 60.96 30.48)
+			(xy 58.42 33.02) (xy 60.96 33.02)
 		)
 		(stroke
 			(width 0)
@@ -1293,7 +1326,7 @@
 	)
 	(wire
 		(pts
-			(xy 208.28 46.99) (xy 208.28 48.26)
+			(xy 193.04 46.99) (xy 193.04 48.26)
 		)
 		(stroke
 			(width 0)
@@ -1303,7 +1336,7 @@
 	)
 	(wire
 		(pts
-			(xy 96.52 31.75) (xy 96.52 33.02)
+			(xy 78.74 64.77) (xy 78.74 66.04)
 		)
 		(stroke
 			(width 0)
@@ -1313,7 +1346,7 @@
 	)
 	(wire
 		(pts
-			(xy 170.18 40.64) (xy 172.72 40.64)
+			(xy 154.94 40.64) (xy 157.48 40.64)
 		)
 		(stroke
 			(width 0)
@@ -1323,17 +1356,7 @@
 	)
 	(wire
 		(pts
-			(xy 78.74 54.61) (xy 78.74 53.34)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "4ec98b8a-b394-55fd-94ad-04730bac5be0")
-	)
-	(wire
-		(pts
-			(xy 129.54 50.8) (xy 127 50.8)
+			(xy 114.3 50.8) (xy 111.76 50.8)
 		)
 		(stroke
 			(width 0)
@@ -1343,7 +1366,7 @@
 	)
 	(wire
 		(pts
-			(xy 190.5 54.61) (xy 190.5 53.34)
+			(xy 175.26 54.61) (xy 175.26 53.34)
 		)
 		(stroke
 			(width 0)
@@ -1353,7 +1376,7 @@
 	)
 	(wire
 		(pts
-			(xy 129.54 30.48) (xy 127 30.48)
+			(xy 114.3 30.48) (xy 111.76 30.48)
 		)
 		(stroke
 			(width 0)
@@ -1363,7 +1386,7 @@
 	)
 	(wire
 		(pts
-			(xy 208.28 39.37) (xy 208.28 38.1)
+			(xy 193.04 39.37) (xy 193.04 38.1)
 		)
 		(stroke
 			(width 0)
@@ -1373,7 +1396,7 @@
 	)
 	(wire
 		(pts
-			(xy 129.54 43.18) (xy 127 43.18)
+			(xy 114.3 43.18) (xy 111.76 43.18)
 		)
 		(stroke
 			(width 0)
@@ -1383,7 +1406,7 @@
 	)
 	(wire
 		(pts
-			(xy 58.42 27.94) (xy 60.96 27.94)
+			(xy 58.42 30.48) (xy 60.96 30.48)
 		)
 		(stroke
 			(width 0)
@@ -1393,7 +1416,7 @@
 	)
 	(wire
 		(pts
-			(xy 129.54 33.02) (xy 127 33.02)
+			(xy 114.3 33.02) (xy 111.76 33.02)
 		)
 		(stroke
 			(width 0)
@@ -1403,7 +1426,7 @@
 	)
 	(wire
 		(pts
-			(xy 190.5 24.13) (xy 190.5 22.86)
+			(xy 175.26 24.13) (xy 175.26 22.86)
 		)
 		(stroke
 			(width 0)
@@ -1413,7 +1436,7 @@
 	)
 	(wire
 		(pts
-			(xy 190.5 46.99) (xy 190.5 48.26)
+			(xy 175.26 46.99) (xy 175.26 48.26)
 		)
 		(stroke
 			(width 0)
@@ -1423,7 +1446,7 @@
 	)
 	(wire
 		(pts
-			(xy 78.74 24.13) (xy 78.74 22.86)
+			(xy 78.74 26.67) (xy 78.74 25.4)
 		)
 		(stroke
 			(width 0)
@@ -1433,7 +1456,7 @@
 	)
 	(wire
 		(pts
-			(xy 190.5 39.37) (xy 190.5 38.1)
+			(xy 175.26 39.37) (xy 175.26 38.1)
 		)
 		(stroke
 			(width 0)
@@ -1443,7 +1466,7 @@
 	)
 	(wire
 		(pts
-			(xy 33.02 27.94) (xy 30.48 27.94)
+			(xy 33.02 30.48) (xy 30.48 30.48)
 		)
 		(stroke
 			(width 0)
@@ -1453,7 +1476,7 @@
 	)
 	(wire
 		(pts
-			(xy 78.74 46.99) (xy 78.74 48.26)
+			(xy 78.74 49.53) (xy 78.74 50.8)
 		)
 		(stroke
 			(width 0)
@@ -1463,7 +1486,7 @@
 	)
 	(wire
 		(pts
-			(xy 33.02 33.02) (xy 30.48 33.02)
+			(xy 33.02 35.56) (xy 30.48 35.56)
 		)
 		(stroke
 			(width 0)
@@ -1473,7 +1496,7 @@
 	)
 	(wire
 		(pts
-			(xy 33.02 40.64) (xy 30.48 40.64)
+			(xy 33.02 43.18) (xy 30.48 43.18)
 		)
 		(stroke
 			(width 0)
@@ -1483,7 +1506,7 @@
 	)
 	(wire
 		(pts
-			(xy 170.18 30.48) (xy 172.72 30.48)
+			(xy 154.94 30.48) (xy 157.48 30.48)
 		)
 		(stroke
 			(width 0)
@@ -1493,7 +1516,7 @@
 	)
 	(wire
 		(pts
-			(xy 129.54 48.26) (xy 127 48.26)
+			(xy 114.3 48.26) (xy 111.76 48.26)
 		)
 		(stroke
 			(width 0)
@@ -1503,7 +1526,7 @@
 	)
 	(wire
 		(pts
-			(xy 208.28 24.13) (xy 208.28 22.86)
+			(xy 193.04 24.13) (xy 193.04 22.86)
 		)
 		(stroke
 			(width 0)
@@ -1513,17 +1536,7 @@
 	)
 	(wire
 		(pts
-			(xy 78.74 62.23) (xy 78.74 63.5)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "e1f3244f-d74a-5716-a26b-a96eaa82b37b")
-	)
-	(wire
-		(pts
-			(xy 190.5 31.75) (xy 190.5 33.02)
+			(xy 175.26 31.75) (xy 175.26 33.02)
 		)
 		(stroke
 			(width 0)
@@ -1533,7 +1546,7 @@
 	)
 	(wire
 		(pts
-			(xy 129.54 40.64) (xy 127 40.64)
+			(xy 114.3 40.64) (xy 111.76 40.64)
 		)
 		(stroke
 			(width 0)
@@ -1543,7 +1556,7 @@
 	)
 	(wire
 		(pts
-			(xy 170.18 35.56) (xy 172.72 35.56)
+			(xy 154.94 35.56) (xy 157.48 35.56)
 		)
 		(stroke
 			(width 0)
@@ -1553,7 +1566,7 @@
 	)
 	(wire
 		(pts
-			(xy 78.74 31.75) (xy 78.74 33.02)
+			(xy 78.74 34.29) (xy 78.74 35.56)
 		)
 		(stroke
 			(width 0)
@@ -1563,7 +1576,7 @@
 	)
 	(global_label "GND"
 		(shape passive)
-		(at 208.28 33.02 0)
+		(at 193.04 33.02 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -1572,99 +1585,7 @@
 		)
 		(uuid "087b7f00-16d5-53a8-aa6c-5b6a24e54054")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 208.28 33.02 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-	)
-	(global_label "RTC_EVI"
-		(shape passive)
-		(at 30.48 33.02 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "0dae27ec-034a-5db4-b636-0d06ae0b6512")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 30.48 33.02 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-	)
-	(global_label "GND"
-		(shape passive)
-		(at 172.72 38.1 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "125a6bd7-2012-5c00-ad25-e05751d09fd9")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 172.72 38.1 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-	)
-	(global_label "3V3"
-		(shape passive)
-		(at 190.5 22.86 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "147a584d-12b0-51c3-9969-bb6f18dfff70")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 190.5 22.86 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-	)
-	(global_label "RTC_VBAT"
-		(shape passive)
-		(at 78.74 48.26 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "171a2009-1e4f-5ae6-88ac-0b462d147017")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 78.74 48.26 0)
+			(at 193.04 33.02 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1677,259 +1598,6 @@
 		)
 	)
 	(global_label "GND"
-		(shape passive)
-		(at 78.74 33.02 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "19d26e6f-3df7-5c97-b970-c9994c0dbe6a")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 78.74 33.02 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-	)
-	(global_label "GND"
-		(shape passive)
-		(at 78.74 63.5 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "20bc6993-428d-51c4-a6da-2e040dc35c79")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 78.74 63.5 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-	)
-	(global_label "VCELL"
-		(shape passive)
-		(at 78.74 38.1 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "2547f731-6f8d-5004-9127-58d3b94aacf8")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 78.74 38.1 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-	)
-	(global_label "RTC_EVI"
-		(shape passive)
-		(at 78.74 53.34 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "2a6fb726-60a2-5d15-b135-92fd3fccddf4")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 78.74 53.34 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-	)
-	(global_label "3V3"
-		(shape passive)
-		(at 127 33.02 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "375c4e33-f963-59b1-92d5-c6894e4dd365")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 127 33.02 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-	)
-	(global_label "I2C_SCL"
-		(shape passive)
-		(at 190.5 33.02 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "3b84e5e3-b9de-5548-8ac1-0a43b09f84c3")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 190.5 33.02 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-	)
-	(global_label "3V3"
-		(shape passive)
-		(at 127 43.18 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "506d74c8-d2d0-5616-ac13-e349272e8a33")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 127 43.18 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-	)
-	(global_label "3V3"
-		(shape passive)
-		(at 127 40.64 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "536b5ded-dcb3-5ef0-bff9-02c89c1bc7e4")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 127 40.64 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-	)
-	(global_label "GND"
-		(shape passive)
-		(at 127 48.26 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "5b5b2044-7854-5ffd-92aa-58c7ddf37485")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 127 48.26 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-	)
-	(global_label "3V3"
-		(shape passive)
-		(at 208.28 22.86 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "66b7a98b-8545-590a-9b7d-0c13febf74a2")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 208.28 22.86 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-	)
-	(global_label "GND"
-		(shape passive)
-		(at 30.48 40.64 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "6900dca1-c451-5ce0-a1fe-8d6557ae3381")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 30.48 40.64 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-	)
-	(global_label "I2C_SCL"
 		(shape passive)
 		(at 30.48 35.56 180)
 		(effects
@@ -1938,7 +1606,7 @@
 			)
 			(justify right)
 		)
-		(uuid "69d76d38-f3e4-5433-a7fc-eae4241d3798")
+		(uuid "0dae27ec-034a-5db4-b636-0d06ae0b6512")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 30.48 35.56 0)
 			(hide yes)
@@ -1952,9 +1620,308 @@
 			)
 		)
 	)
+	(global_label "GND"
+		(shape passive)
+		(at 157.48 38.1 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "125a6bd7-2012-5c00-ad25-e05751d09fd9")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 157.48 38.1 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+	)
 	(global_label "3V3"
 		(shape passive)
-		(at 208.28 38.1 0)
+		(at 175.26 22.86 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "147a584d-12b0-51c3-9969-bb6f18dfff70")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 175.26 22.86 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+	)
+	(global_label "RTC_VBAT"
+		(shape passive)
+		(at 78.74 50.8 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "171a2009-1e4f-5ae6-88ac-0b462d147017")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 78.74 50.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+	)
+	(global_label "GND"
+		(shape passive)
+		(at 78.74 35.56 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "19d26e6f-3df7-5c97-b970-c9994c0dbe6a")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 78.74 35.56 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+	)
+	(global_label "VCELL"
+		(shape passive)
+		(at 78.74 40.64 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "2547f731-6f8d-5004-9127-58d3b94aacf8")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 78.74 40.64 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+	)
+	(global_label "3V3"
+		(shape passive)
+		(at 111.76 33.02 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "375c4e33-f963-59b1-92d5-c6894e4dd365")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 111.76 33.02 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+	)
+	(global_label "I2C_SCL"
+		(shape passive)
+		(at 175.26 33.02 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "3b84e5e3-b9de-5548-8ac1-0a43b09f84c3")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 175.26 33.02 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+	)
+	(global_label "3V3"
+		(shape passive)
+		(at 111.76 43.18 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "506d74c8-d2d0-5616-ac13-e349272e8a33")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 111.76 43.18 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+	)
+	(global_label "3V3"
+		(shape passive)
+		(at 111.76 40.64 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "536b5ded-dcb3-5ef0-bff9-02c89c1bc7e4")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 111.76 40.64 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+	)
+	(global_label "GND"
+		(shape passive)
+		(at 111.76 48.26 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "5b5b2044-7854-5ffd-92aa-58c7ddf37485")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 111.76 48.26 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+	)
+	(global_label "3V3"
+		(shape passive)
+		(at 193.04 22.86 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "66b7a98b-8545-590a-9b7d-0c13febf74a2")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 193.04 22.86 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+	)
+	(global_label "GND"
+		(shape passive)
+		(at 30.48 43.18 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "6900dca1-c451-5ce0-a1fe-8d6557ae3381")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 30.48 43.18 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+	)
+	(global_label "I2C_SCL"
+		(shape passive)
+		(at 30.48 38.1 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "69d76d38-f3e4-5433-a7fc-eae4241d3798")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 30.48 38.1 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+	)
+	(global_label "3V3"
+		(shape passive)
+		(at 193.04 38.1 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -1963,7 +1930,7 @@
 		)
 		(uuid "717f7151-ff78-559c-9377-7017766f76a6")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 208.28 38.1 0)
+			(at 193.04 38.1 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1977,7 +1944,7 @@
 	)
 	(global_label "I2C_SDA"
 		(shape passive)
-		(at 172.72 35.56 0)
+		(at 157.48 35.56 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -1986,7 +1953,7 @@
 		)
 		(uuid "7459fecf-fd8a-56f8-a5b0-a7b2601295e1")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 172.72 35.56 0)
+			(at 157.48 35.56 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2000,7 +1967,7 @@
 	)
 	(global_label "IMU_INT1"
 		(shape passive)
-		(at 172.72 30.48 0)
+		(at 157.48 30.48 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -2009,7 +1976,7 @@
 		)
 		(uuid "8380205b-c93a-54d2-be40-5c5d79e50f27")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 172.72 30.48 0)
+			(at 157.48 30.48 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2023,7 +1990,7 @@
 	)
 	(global_label "3V3"
 		(shape passive)
-		(at 190.5 53.34 0)
+		(at 175.26 53.34 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -2032,7 +1999,7 @@
 		)
 		(uuid "8a103ce0-c9ff-5739-8568-6e1e7f640c31")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 190.5 53.34 0)
+			(at 175.26 53.34 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2046,7 +2013,7 @@
 	)
 	(global_label "GND"
 		(shape passive)
-		(at 96.52 33.02 0)
+		(at 78.74 66.04 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -2055,7 +2022,7 @@
 		)
 		(uuid "8b90d120-9ada-54bb-9278-3a6f26a6bd2d")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 96.52 33.02 0)
+			(at 78.74 66.04 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2069,7 +2036,7 @@
 	)
 	(global_label "GND"
 		(shape passive)
-		(at 208.28 48.26 0)
+		(at 193.04 48.26 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -2078,7 +2045,7 @@
 		)
 		(uuid "8be512a2-cb6b-514f-a630-1671d6ad393d")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 208.28 48.26 0)
+			(at 193.04 48.26 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2092,7 +2059,7 @@
 	)
 	(global_label "GND"
 		(shape passive)
-		(at 172.72 40.64 0)
+		(at 157.48 40.64 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -2101,7 +2068,7 @@
 		)
 		(uuid "9282fa52-1227-5e57-915d-eab62c5eaec7")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 172.72 40.64 0)
+			(at 157.48 40.64 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2115,7 +2082,7 @@
 	)
 	(global_label "I2C_SCL"
 		(shape passive)
-		(at 127 38.1 180)
+		(at 111.76 38.1 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -2124,7 +2091,7 @@
 		)
 		(uuid "9ea59636-26e1-57b5-8859-b9f210512b8d")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 127 38.1 0)
+			(at 111.76 38.1 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2138,7 +2105,7 @@
 	)
 	(global_label "3V3"
 		(shape passive)
-		(at 190.5 38.1 0)
+		(at 175.26 38.1 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -2147,7 +2114,7 @@
 		)
 		(uuid "a5d8eb5a-3aa0-5587-a108-bd8a47e8f3aa")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 190.5 38.1 0)
+			(at 175.26 38.1 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2161,7 +2128,7 @@
 	)
 	(global_label "RTC_VBAT"
 		(shape passive)
-		(at 78.74 22.86 0)
+		(at 78.74 25.4 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -2170,7 +2137,7 @@
 		)
 		(uuid "b5797289-9b28-5730-8e5b-caaa47ebfcb6")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 78.74 22.86 0)
+			(at 78.74 25.4 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2184,7 +2151,7 @@
 	)
 	(global_label "3V3"
 		(shape passive)
-		(at 127 30.48 180)
+		(at 111.76 30.48 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -2193,7 +2160,7 @@
 		)
 		(uuid "c320978f-3ef5-54d2-8513-58d161aca0cb")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 127 30.48 0)
+			(at 111.76 30.48 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2207,7 +2174,7 @@
 	)
 	(global_label "3V3"
 		(shape passive)
-		(at 96.52 22.86 0)
+		(at 78.74 55.88 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -2216,7 +2183,7 @@
 		)
 		(uuid "c5866135-b191-52f5-9dbc-82ee879066bd")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 96.52 22.86 0)
+			(at 78.74 55.88 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2230,7 +2197,7 @@
 	)
 	(global_label "GND"
 		(shape passive)
-		(at 190.5 63.5 0)
+		(at 175.26 63.5 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -2239,7 +2206,7 @@
 		)
 		(uuid "c73e622f-a109-5c6f-ab4a-d0be1e581ca1")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 190.5 63.5 0)
+			(at 175.26 63.5 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2253,7 +2220,7 @@
 	)
 	(global_label "3V3"
 		(shape passive)
-		(at 30.48 27.94 180)
+		(at 30.48 30.48 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -2262,7 +2229,7 @@
 		)
 		(uuid "e3877666-03df-5ea1-bf25-bb0e1c9fce11")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 30.48 27.94 0)
+			(at 30.48 30.48 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2276,7 +2243,7 @@
 	)
 	(global_label "I2C_SDA"
 		(shape passive)
-		(at 60.96 30.48 0)
+		(at 60.96 33.02 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -2284,6 +2251,52 @@
 			(justify left)
 		)
 		(uuid "e75630d3-f123-5045-be82-12b3d8485b0d")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 60.96 33.02 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+	)
+	(global_label "GND"
+		(shape passive)
+		(at 111.76 50.8 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "f0fc47a8-6c35-5cd2-b158-5d6091841f66")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 111.76 50.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+	)
+	(global_label "RTC_VBAT"
+		(shape passive)
+		(at 60.96 30.48 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "f93aa4d0-1005-51a3-8b85-e880fbb0c9f0")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 60.96 30.48 0)
 			(hide yes)
@@ -2297,55 +2310,9 @@
 			)
 		)
 	)
-	(global_label "GND"
-		(shape passive)
-		(at 127 50.8 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "f0fc47a8-6c35-5cd2-b158-5d6091841f66")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 127 50.8 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-	)
-	(global_label "RTC_VBAT"
-		(shape passive)
-		(at 60.96 27.94 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "f93aa4d0-1005-51a3-8b85-e880fbb0c9f0")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 60.96 27.94 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-	)
 	(global_label "I2C_SDA"
 		(shape passive)
-		(at 190.5 48.26 0)
+		(at 175.26 48.26 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -2354,7 +2321,7 @@
 		)
 		(uuid "fb5d67a5-be69-5dfe-a21e-46ff23983b06")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 190.5 48.26 0)
+			(at 175.26 48.26 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2368,7 +2335,7 @@
 	)
 	(symbol
 		(lib_id "GXB:C")
-		(at 78.74 27.94 0)
+		(at 78.74 30.48 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -2378,7 +2345,7 @@
 		(dnp no)
 		(uuid "0cece795-dcb5-59b2-a5ce-4480e44850eb")
 		(property "Reference" "C602"
-			(at 82.55 26.035 0)
+			(at 82.55 28.575 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -2389,7 +2356,7 @@
 			)
 		)
 		(property "Value" "1u"
-			(at 82.55 27.94 0)
+			(at 82.55 30.48 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -2400,7 +2367,7 @@
 			)
 		)
 		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
-			(at 78.74 27.94 0)
+			(at 78.74 30.48 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2411,7 +2378,7 @@
 			)
 		)
 		(property "Datasheet" "docs/custom-pcb/p4-hardware-questions.md (Also to carry into the schematic: RTC); docs/custom-pcb/beta-parts-list.md (RTC support parts; 1 uF line)"
-			(at 78.74 27.94 0)
+			(at 78.74 30.48 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2422,7 +2389,7 @@
 			)
 		)
 		(property "Description" "RTC backup pin capacitor, 1 uF 25 V X5R 0402"
-			(at 78.74 27.94 0)
+			(at 78.74 30.48 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2433,7 +2400,7 @@
 			)
 		)
 		(property "MPN" "GRM155R61E105KA12D"
-			(at 78.74 27.94 0)
+			(at 78.74 30.48 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2444,7 +2411,7 @@
 			)
 		)
 		(property "Manufacturer" "Murata"
-			(at 78.74 27.94 0)
+			(at 78.74 30.48 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2455,7 +2422,7 @@
 			)
 		)
 		(property "Notes" "The maker's circuit shows 100 nF here (manual p.141); the project fits 1 uF so the clock rides through a brief loss of cell contact. Sits at the pin, between R601 and pad 1."
-			(at 78.74 27.94 0)
+			(at 78.74 30.48 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2482,7 +2449,7 @@
 	)
 	(symbol
 		(lib_id "GXB:C")
-		(at 96.52 27.94 0)
+		(at 78.74 60.96 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -2492,7 +2459,7 @@
 		(dnp no)
 		(uuid "3a044cf2-8b58-52f1-b4a9-d00e5e6e0d94")
 		(property "Reference" "C601"
-			(at 100.33 26.035 0)
+			(at 82.55 59.055 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -2503,7 +2470,7 @@
 			)
 		)
 		(property "Value" "100n"
-			(at 100.33 27.94 0)
+			(at 82.55 60.96 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -2514,7 +2481,7 @@
 			)
 		)
 		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
-			(at 96.52 27.94 0)
+			(at 78.74 60.96 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2525,7 +2492,7 @@
 			)
 		)
 		(property "Datasheet" "RV-3032-C7 application manual p.141 note 2 (100 nF close to the supply pin); part number from docs/custom-pcb/beta-parts-list.md (100 nF line)"
-			(at 96.52 27.94 0)
+			(at 78.74 60.96 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2536,7 +2503,7 @@
 			)
 		)
 		(property "Description" "RTC supply decoupling, 100 nF 16 V X7R 0402"
-			(at 96.52 27.94 0)
+			(at 78.74 60.96 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2547,7 +2514,7 @@
 			)
 		)
 		(property "MPN" "GRM155R71C104KA88D"
-			(at 96.52 27.94 0)
+			(at 78.74 60.96 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2558,7 +2525,7 @@
 			)
 		)
 		(property "Manufacturer" "Murata"
-			(at 96.52 27.94 0)
+			(at 78.74 60.96 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2569,7 +2536,7 @@
 			)
 		)
 		(property "Notes" "Pads 5 (VSS) and 6 (VDD) are neighbours: the capacitor sits across them."
-			(at 96.52 27.94 0)
+			(at 78.74 60.96 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2596,7 +2563,7 @@
 	)
 	(symbol
 		(lib_id "GXB:R")
-		(at 78.74 43.18 0)
+		(at 78.74 45.72 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -2606,7 +2573,7 @@
 		(dnp no)
 		(uuid "4b28a4e8-1bcc-5e6c-9c0f-0c864891e653")
 		(property "Reference" "R601"
-			(at 82.55 41.275 0)
+			(at 82.55 43.815 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -2617,7 +2584,7 @@
 			)
 		)
 		(property "Value" "1k"
-			(at 82.55 43.18 0)
+			(at 82.55 45.72 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -2628,7 +2595,7 @@
 			)
 		)
 		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
-			(at 78.74 43.18 0)
+			(at 78.74 45.72 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2639,7 +2606,7 @@
 			)
 		)
 		(property "Datasheet" "RV-3032-C7 application manual p.141 note 1 (100 to 1000 ohm protection resistor); docs/custom-pcb/beta-parts-list.md (RTC backup-pin series resistor)"
-			(at 78.74 43.18 0)
+			(at 78.74 45.72 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2650,7 +2617,7 @@
 			)
 		)
 		(property "Description" "RTC backup pin series resistor from the raw cell, 1 k 1% 0402"
-			(at 78.74 43.18 0)
+			(at 78.74 45.72 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2661,7 +2628,7 @@
 			)
 		)
 		(property "MPN" "RC0402FR-071KL"
-			(at 78.74 43.18 0)
+			(at 78.74 45.72 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2672,7 +2639,7 @@
 			)
 		)
 		(property "Manufacturer" "Yageo"
-			(at 78.74 43.18 0)
+			(at 78.74 45.72 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2683,7 +2650,7 @@
 			)
 		)
 		(property "Notes" "The only thing this block puts on the raw cell. It carries about 0.2 uA, and at most 4.2 mA into a short. If the placement can, put it at the cell end of the VCELL track instead: the long track is then current-limited too. A 0.15 to 0.2 mm track is enough for this branch."
-			(at 78.74 43.18 0)
+			(at 78.74 45.72 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2709,122 +2676,8 @@
 		)
 	)
 	(symbol
-		(lib_id "GXB:R")
-		(at 78.74 58.42 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "56df8c0d-7885-5a3f-a8bc-f0e845e91a87")
-		(property "Reference" "R602"
-			(at 82.55 56.515 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "10k"
-			(at 82.55 58.42 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
-			(at 78.74 58.42 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "RV-3032-C7 application manual p.10 (EVI must not float) and p.141 note 6 (10 k to VSS); docs/custom-pcb/beta-parts-list.md (RTC support parts)"
-			(at 78.74 58.42 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "RTC event input pull-down, 10 k 1% 0402"
-			(at 78.74 58.42 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "RC0402FR-0710KL"
-			(at 78.74 58.42 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Manufacturer" "Yageo"
-			(at 78.74 58.42 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Notes" "Pads 4 (EVI) and 5 (VSS) face each other at one end of the package. Firmware clears or ignores the EVF flag, which sets at every power-on with EVI low (frozen parts list)."
-			(at 78.74 58.42 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "d9d6c1f4-2cff-5003-9fa1-8098d1670a34")
-		)
-		(pin "2"
-			(uuid "5bae8982-1610-59e0-afe1-c3d8df1e34a8")
-		)
-		(instances
-			(project "gxb"
-				(path "/1b506d0b-ed69-5ac7-b4b5-eac0450eaabc/4aaac6ff-807e-5f7b-9dbc-897e960a86a4"
-					(reference "R602")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "GXB:LIS2DW12")
-		(at 149.86 40.64 0)
+		(at 134.62 40.64 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -2834,7 +2687,7 @@
 		(dnp no)
 		(uuid "63ec4bd3-ec6c-5397-8cea-99c15b4688ec")
 		(property "Reference" "U602"
-			(at 134.62 22.606 0)
+			(at 119.38 22.606 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -2845,7 +2698,7 @@
 			)
 		)
 		(property "Value" "LIS2DW12"
-			(at 134.62 24.511 0)
+			(at 119.38 24.511 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -2856,7 +2709,7 @@
 			)
 		)
 		(property "Footprint" "Package_LGA:LGA-12_2x2mm_P0.5mm"
-			(at 149.86 40.64 0)
+			(at 134.62 40.64 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2867,7 +2720,7 @@
 			)
 		)
 		(property "Datasheet" "datasheets/sensors_timing/LIS2DW12_datasheet.pdf (DS11811 Rev 9) p.4 (Table 1 and Figure 2, pin description), p.7 (Table 4, supply range), p.19 (Figure 6, connections seen from the top), p.20 (Table 12, pin status), p.28 (bus address), p.56 (Figure 18, package lands); LIS2DW12_AN5038_application_note.pdf p.2 and p.5"
-			(at 149.86 40.64 0)
+			(at 134.62 40.64 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2878,7 +2731,7 @@
 			)
 		)
 		(property "Description" "3-axis accelerometer for orientation, I2C address 0x19"
-			(at 149.86 40.64 0)
+			(at 134.62 40.64 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2889,7 +2742,7 @@
 			)
 		)
 		(property "MPN" "LIS2DW12TR"
-			(at 149.86 40.64 0)
+			(at 134.62 40.64 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2900,7 +2753,7 @@
 			)
 		)
 		(property "Manufacturer" "STMicroelectronics"
-			(at 149.86 40.64 0)
+			(at 134.62 40.64 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2911,7 +2764,7 @@
 			)
 		)
 		(property "Notes" "Supply: 1.62 to 3.6 V on VDD, VDD_IO from 1.62 V to VDD + 0.1 V (p.7); absolute maximum 4.8 V (p.12). 3.3 V is inside the range with 0.3 V to spare; both pins are on the same rail, so VDD is never below VDD_IO (AN5038 p.5). CS tied to VDD_IO selects I2C (p.19). SA0 tied to VDD_IO gives address 0011001b = 0x19 (p.28); its internal pull-up cannot be switched off, so grounding it would waste current (AN5038 p.2). Pin 5 is not connected inside and may go to ground (p.4): tied to ground with its neighbour pin 6. Pin 7 RES to ground (p.4). INT1 and INT2 are push-pull outputs held low after power-up (p.20): INT2 is left open, INT1 goes straight to the module with no part, as the pin table says. Footprint: pad numbers match Figure 6 (1 to 4 down one side, 5 and 6, 7 to 10 up the other side, 11 and 12). Package lands are 0.275 x 0.25 mm at 0.5 mm pitch, centres 0.7625 mm from the middle (p.56); KiCad's pads are 0.375 x 0.35 mm on the same centres, that is the land plus 0.05 mm all round, with 0.15 mm between pads. ST's land pattern note TN0018 could not be fetched. Reflow only: the lands are under the body. Keep it square to the board edges and record its rotation: firmware needs the axis directions. Keep tracks and vias out from under the body on the front layer if routing allows (ST's usual advice for these sensors, recalled, not read)."
-			(at 149.86 40.64 0)
+			(at 134.62 40.64 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2968,7 +2821,7 @@
 	)
 	(symbol
 		(lib_id "GXB:C")
-		(at 190.5 58.42 0)
+		(at 175.26 58.42 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -2978,7 +2831,7 @@
 		(dnp no)
 		(uuid "8b676015-2c00-5391-a45d-b9d2729690ea")
 		(property "Reference" "C604"
-			(at 194.31 56.515 0)
+			(at 179.07 56.515 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -2989,7 +2842,7 @@
 			)
 		)
 		(property "Value" "100n"
-			(at 194.31 58.42 0)
+			(at 179.07 58.42 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -3000,7 +2853,7 @@
 			)
 		)
 		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
-			(at 190.5 58.42 0)
+			(at 175.26 58.42 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3011,7 +2864,7 @@
 			)
 		)
 		(property "Datasheet" "LIS2DW12 datasheet p.19 (100 nF and 10 uF as near as possible to pin 9); docs/custom-pcb/beta-parts-list.md (100 nF and 10 uF at pin 9)"
-			(at 190.5 58.42 0)
+			(at 175.26 58.42 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3022,7 +2875,7 @@
 			)
 		)
 		(property "Description" "Orientation sensor core supply decoupling, 100 nF 16 V X7R 0402"
-			(at 190.5 58.42 0)
+			(at 175.26 58.42 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3033,7 +2886,7 @@
 			)
 		)
 		(property "MPN" "GRM155R71C104KA88D"
-			(at 190.5 58.42 0)
+			(at 175.26 58.42 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3044,7 +2897,7 @@
 			)
 		)
 		(property "Manufacturer" "Murata"
-			(at 190.5 58.42 0)
+			(at 175.26 58.42 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3055,7 +2908,7 @@
 			)
 		)
 		(property "Notes" "Pin 8 beside pin 9 is ground: the capacitor sits across them."
-			(at 190.5 58.42 0)
+			(at 175.26 58.42 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3082,7 +2935,7 @@
 	)
 	(symbol
 		(lib_id "GXB:R")
-		(at 190.5 43.18 0)
+		(at 175.26 43.18 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -3092,7 +2945,7 @@
 		(dnp no)
 		(uuid "9c576b9f-2005-5fad-aed1-850625db1b3f")
 		(property "Reference" "R604"
-			(at 194.31 41.275 0)
+			(at 179.07 41.275 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -3103,7 +2956,7 @@
 			)
 		)
 		(property "Value" "4k7"
-			(at 194.31 43.18 0)
+			(at 179.07 43.18 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -3114,7 +2967,7 @@
 			)
 		)
 		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
-			(at 190.5 43.18 0)
+			(at 175.26 43.18 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3125,7 +2978,7 @@
 			)
 		)
 		(property "Datasheet" "docs/custom-pcb/p4-hardware-questions.md (pin table: GPIO33, pad 60, 4.7 k to 3.3 V); part number from docs/custom-pcb/beta-parts-list.md"
-			(at 190.5 43.18 0)
+			(at 175.26 43.18 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3136,7 +2989,7 @@
 			)
 		)
 		(property "Description" "I2C data pull-up to 3.3 V, 4.7 k 1% 0402"
-			(at 190.5 43.18 0)
+			(at 175.26 43.18 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3147,7 +3000,7 @@
 			)
 		)
 		(property "MPN" "RC0402FR-074K7L"
-			(at 190.5 43.18 0)
+			(at 175.26 43.18 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3158,7 +3011,7 @@
 			)
 		)
 		(property "Manufacturer" "Yageo"
-			(at 190.5 43.18 0)
+			(at 175.26 43.18 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3169,7 +3022,7 @@
 			)
 		)
 		(property "Notes" "As R603."
-			(at 190.5 43.18 0)
+			(at 175.26 43.18 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3196,7 +3049,7 @@
 	)
 	(symbol
 		(lib_id "GXB:RV-3032-C7")
-		(at 45.72 35.56 0)
+		(at 45.72 38.1 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -3206,7 +3059,7 @@
 		(dnp no)
 		(uuid "ae7a67ce-b4e4-53f8-a0fb-8cab8cdcc5a6")
 		(property "Reference" "U601"
-			(at 35.56 21.971 0)
+			(at 35.56 24.511 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -3217,7 +3070,7 @@
 			)
 		)
 		(property "Value" "RV-3032-C7"
-			(at 35.56 23.876 0)
+			(at 35.56 26.416 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -3228,7 +3081,7 @@
 			)
 		)
 		(property "Footprint" "Package_SON:MicroCrystal_C7_SON-8_1.5x3.2mm_P0.9mm"
-			(at 45.72 35.56 0)
+			(at 45.72 38.1 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3239,7 +3092,7 @@
 			)
 		)
 		(property "Datasheet" "datasheets/sensors_timing/RV-3032-C7_datasheet_mirror_copy.pdf p.2 (pin connections, top view) and p.1 (recommended solder pad); RV-3032-C7_application_manual_mirror_copy.pdf p.10 (pin description), p.124 (bus address), p.141 (primary-cell circuit), p.145 (package and solder pad). Micro Crystal's own copies were fetched from microcrystal.com on November 30: the manual (Rev 1.3, May 2023) is the same file as the stored mirror copy, byte for byte (same SHA-256, f07894dc...); the datasheet (v1.4, 11.2022) has the same pin table and solder pad."
-			(at 45.72 35.56 0)
+			(at 45.72 38.1 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3250,7 +3103,7 @@
 			)
 		)
 		(property "Description" "Real-time clock with built-in crystal, I2C address 0x51"
-			(at 45.72 35.56 0)
+			(at 45.72 38.1 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3261,7 +3114,7 @@
 			)
 		)
 		(property "MPN" "RV-3032-C7-32.768KHZ-2.5PPM-TA-QC"
-			(at 45.72 35.56 0)
+			(at 45.72 38.1 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3272,7 +3125,7 @@
 			)
 		)
 		(property "Manufacturer" "Micro Crystal"
-			(at 45.72 35.56 0)
+			(at 45.72 38.1 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3282,8 +3135,8 @@
 				)
 			)
 		)
-		(property "Notes" "Pin 3 INT is an open-drain output and nothing uses it: left open, as on the frozen design. Pin 7 CLKOUT is a push-pull output: the manual says leave it open, never tie it to a supply or ground (p.10). It puts out 32.768 kHz from delivery until firmware writes EEPROM C0h = 60h once (clock output off, level switchover, trickle charger off); with nothing on the pad it drives no load meanwhile. Pin 4 EVI must not float and must not go to the backup pin (p.10): 10 k to ground. Pin 1 is a supply input fed through R601; its type is given as passive so the rule check does not ask for a source on RTC_VBAT. Footprint: KiCad's C7 footprint, pad numbers match the datasheet's top view (1 to 4 along one long side, 5 to 8 back along the other). Its pads are 0.95 x 0.65 mm at 1.30 mm row spacing; the maker's land is 0.8 x 0.5 mm at 1.20 mm. KiCad's pad covers the maker's land and the package terminal fully, with 0.125 mm more toe outside the body; gap between neighbouring pads 0.25 mm, between rows 0.35 mm. Kept for the hand build. Layout: thermal relief on pads 5 and 6 where they join a pour (manual p.145). Rework with hot air at 270 C at most; no ultrasonic cleaning (frozen parts list). Placement draft: lower left of the back view, beside the orientation sensor."
-			(at 45.72 35.56 0)
+		(property "Notes" "Pin 3 INT is an open-drain output and nothing uses it: left open, as on the frozen design. Pin 7 CLKOUT is a push-pull output: the manual says leave it open, never tie it to a supply or ground (p.10). It puts out 32.768 kHz from delivery until firmware writes EEPROM C0h = 60h once (clock output off, level switchover, trickle charger off); with nothing on the pad it drives no load meanwhile. Pin 4 EVI must not float and must not go to the backup pin (p.10): 10 k to ground. Pin 1 is a supply input fed through R601; its type is given as passive so the rule check does not ask for a source on RTC_VBAT. Footprint: KiCad's C7 footprint, pad numbers match the datasheet's top view (1 to 4 along one long side, 5 to 8 back along the other). Its pads are 0.95 x 0.65 mm at 1.30 mm row spacing; the maker's land is 0.8 x 0.5 mm at 1.20 mm. KiCad's pad covers the maker's land and the package terminal fully, with 0.125 mm more toe outside the body; gap between neighbouring pads 0.25 mm, between rows 0.35 mm. Kept for the hand build. Layout: thermal relief on pads 5 and 6 where they join a pour (manual p.145). Rework with hot air at 270 C at most; no ultrasonic cleaning (frozen parts list). Placement draft: lower left of the back view, beside the orientation sensor. EVI is tied straight to ground (the manual only requires that it not float and not go to the backup pin)."
+			(at 45.72 38.1 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3328,7 +3181,7 @@
 	)
 	(symbol
 		(lib_id "GXB:C")
-		(at 208.28 43.18 0)
+		(at 193.04 43.18 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -3338,7 +3191,7 @@
 		(dnp no)
 		(uuid "afac7950-e33f-557f-8887-9cd0a14ea565")
 		(property "Reference" "C603"
-			(at 212.09 41.275 0)
+			(at 196.85 41.275 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -3349,7 +3202,7 @@
 			)
 		)
 		(property "Value" "100n"
-			(at 212.09 43.18 0)
+			(at 196.85 43.18 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -3360,7 +3213,7 @@
 			)
 		)
 		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
-			(at 208.28 43.18 0)
+			(at 193.04 43.18 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3371,7 +3224,7 @@
 			)
 		)
 		(property "Datasheet" "LIS2DW12 datasheet p.19 (Figure 6: 100 nF on Vdd_IO); docs/custom-pcb/beta-parts-list.md (orientation sensor strapping: 100 nF at pin 10)"
-			(at 208.28 43.18 0)
+			(at 193.04 43.18 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3382,7 +3235,7 @@
 			)
 		)
 		(property "Description" "Orientation sensor I/O supply decoupling, 100 nF 16 V X7R 0402"
-			(at 208.28 43.18 0)
+			(at 193.04 43.18 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3393,7 +3246,7 @@
 			)
 		)
 		(property "MPN" "GRM155R71C104KA88D"
-			(at 208.28 43.18 0)
+			(at 193.04 43.18 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3404,7 +3257,7 @@
 			)
 		)
 		(property "Manufacturer" "Murata"
-			(at 208.28 43.18 0)
+			(at 193.04 43.18 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3431,7 +3284,7 @@
 	)
 	(symbol
 		(lib_id "GXB:C")
-		(at 208.28 27.94 0)
+		(at 193.04 27.94 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -3441,7 +3294,7 @@
 		(dnp no)
 		(uuid "bd23b7cf-355f-5ac2-b78a-dd4b94fa6f09")
 		(property "Reference" "C605"
-			(at 212.09 26.035 0)
+			(at 196.85 26.035 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -3452,7 +3305,7 @@
 			)
 		)
 		(property "Value" "10u"
-			(at 212.09 27.94 0)
+			(at 196.85 27.94 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -3463,7 +3316,7 @@
 			)
 		)
 		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
-			(at 208.28 27.94 0)
+			(at 193.04 27.94 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3474,7 +3327,7 @@
 			)
 		)
 		(property "Datasheet" "LIS2DW12 datasheet p.19 (10 uF near pin 9); docs/custom-pcb/beta-parts-list.md (10 uF line: orientation sensor 1)"
-			(at 208.28 27.94 0)
+			(at 193.04 27.94 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3485,7 +3338,7 @@
 			)
 		)
 		(property "Description" "Orientation sensor core supply bulk capacitor, 10 uF 10 V X5R 0603"
-			(at 208.28 27.94 0)
+			(at 193.04 27.94 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3496,7 +3349,7 @@
 			)
 		)
 		(property "MPN" "GRM188R61A106KE69J"
-			(at 208.28 27.94 0)
+			(at 193.04 27.94 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3507,7 +3360,7 @@
 			)
 		)
 		(property "Manufacturer" "Murata"
-			(at 208.28 27.94 0)
+			(at 193.04 27.94 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3518,7 +3371,7 @@
 			)
 		)
 		(property "Notes" "Behind C604, which takes the place next to the pin."
-			(at 208.28 27.94 0)
+			(at 193.04 27.94 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3545,7 +3398,7 @@
 	)
 	(symbol
 		(lib_id "GXB:R")
-		(at 190.5 27.94 0)
+		(at 175.26 27.94 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -3555,7 +3408,7 @@
 		(dnp no)
 		(uuid "f527610d-bdaa-5fba-b99e-0630056cab62")
 		(property "Reference" "R603"
-			(at 194.31 26.035 0)
+			(at 179.07 26.035 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -3566,7 +3419,7 @@
 			)
 		)
 		(property "Value" "4k7"
-			(at 194.31 27.94 0)
+			(at 179.07 27.94 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -3577,7 +3430,7 @@
 			)
 		)
 		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
-			(at 190.5 27.94 0)
+			(at 175.26 27.94 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3588,7 +3441,7 @@
 			)
 		)
 		(property "Datasheet" "docs/custom-pcb/p4-hardware-questions.md (pin table: GPIO32, pad 59, 4.7 k to 3.3 V); part number from docs/custom-pcb/beta-parts-list.md"
-			(at 190.5 27.94 0)
+			(at 175.26 27.94 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3599,7 +3452,7 @@
 			)
 		)
 		(property "Description" "I2C clock pull-up to 3.3 V, 4.7 k 1% 0402"
-			(at 190.5 27.94 0)
+			(at 175.26 27.94 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3610,7 +3463,7 @@
 			)
 		)
 		(property "MPN" "RC0402FR-074K7L"
-			(at 190.5 27.94 0)
+			(at 175.26 27.94 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3621,7 +3474,7 @@
 			)
 		)
 		(property "Manufacturer" "Yageo"
-			(at 190.5 27.94 0)
+			(at 175.26 27.94 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3632,7 +3485,7 @@
 			)
 		)
 		(property "Notes" "About 200 ns rise on 50 pF, inside the 300 ns of a 400 kHz bus; 0.7 mA when a part pulls low. ST's own figure shows 10 k (LIS2DW12 datasheet p.19); the project's 4.7 k is kept."
-			(at 190.5 27.94 0)
+			(at 175.26 27.94 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
