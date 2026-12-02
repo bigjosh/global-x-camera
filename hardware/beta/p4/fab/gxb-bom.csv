@@ -1,0 +1,86 @@
+FITTED PARTS
+Qty per board,Qty for 10 boards,References,Value,MPN,Manufacturer,Footprint,Description
+1,10,C101,220nF,GRM155R71C224KA12D,Murata,Capacitor_SMD:C_0402_1005Metric,"Latch gate to source, 16 V X7R"
+1,10,C102,22nF,GRM155R71H223KA12D,Murata,Capacitor_SMD:C_0402_1005Metric,"Latch gate to drain (soft start), 50 V X7R"
+3,30,C103 C104 C105,10uF,GRM188R61A106KE69J,Murata,Capacitor_SMD:C_0603_1608Metric,"Trigger capacitor, switch common to ground, 10 V X5R"
+3,30,C106 C201 C202,22uF,GRM188R60J226MEA0J,Murata,Capacitor_SMD:C_0603_1608Metric,"Buck-boost output capacitor at the regulator, 6.3 V X5R"
+2,20,C108 C203,100nF,GRM155R71C104KA88D,Murata,Capacitor_SMD:C_0402_1005Metric,"Module enable capacitor, 16 V X7R"
+1,10,J101,CELL+,GRP292434-1C-3.7V-210mAh,Grepow,TestPoint:TestPoint_Pad_3.0x3.0mm,Cell + solder pad: the red wire (P+) of the Grepow pack
+1,10,L101,0.47uH,DFE201610E-R47M=P2,Murata,Inductor_SMD:L_Murata_DFE201610P,"Buck-boost coil, 2.0 x 1.6 x 1.0 mm"
+1,10,Q101,SI2333DDS,SI2333DDS-T1-GE3,Vishay,Package_TO_SOT_SMD:SOT-23,"Latch P-FET in the cell line: source on the cell, drain on the latched node"
+1,10,Q102,SI2312CDS,SI2312CDS-T1-GE3,Vishay,Package_TO_SOT_SMD:SOT-23,HOLD N-FET: pulls the latch gate low through R103 while firmware holds power on
+1,10,R101,47k,RC0402FR-0747KL,Yageo,Resistor_SMD:R_0402_1005Metric,Latch gate to source
+10,100,R102 R103 R105 R112 R113 R402 R403 R404 R405 R406,10k,RC0402FR-0710KL,Yageo,Resistor_SMD:R_0402_1005Metric,Shutter NO contact to the latch gate
+7,70,R104 R111 R203 R304 R306 R501 R601,1k,RC0402FR-071KL,Yageo,Resistor_SMD:R_0402_1005Metric,"Trigger capacitor reset, switch NC contact to ground"
+1,10,R107,560k,RC0402FR-07560KL,Yageo,Resistor_SMD:R_0402_1005Metric,"Feedback divider, top"
+1,10,R108,100k,RC0402FR-07100KL,Yageo,Resistor_SMD:R_0402_1005Metric,"Feedback divider, bottom"
+1,10,R109,1M,RC0402FR-071ML,Yageo,Resistor_SMD:R_0402_1005Metric,"Regulator enable divider, top"
+1,10,R110,750k,RC0402FR-07750KL,Yageo,Resistor_SMD:R_0402_1005Metric,"Regulator enable divider, bottom"
+2,20,R114 R204,4.7k,RC0402FR-074K7L,Yageo,Resistor_SMD:R_0402_1005Metric,4.7 k 1% 0402: bottom of the cell-sense divider
+1,10,SW101,D2MQ-4L-105-1,D2MQ-4L-105-1,Omron,GXB:OMRON_D2MQ-4L-105-1_Flat,"Shutter switch, SPDT, lying flat at the board edge"
+1,10,U101,TPS63802,TPS63802DLAR,Texas Instruments,GXB:TI_DLA0010A_VSON-HR-10_2x3mm_P0.5mm,"3.3 V buck-boost regulator, VLATCH to 3V3"
+1,10,F201,0.35A PTC,MF-FSMF035X-2,Bourns,Fuse:Fuse_0603_1608Metric,"resettable fuse 0603, 0.35 A hold: between the cell's positive terminal and the charging contact"
+1,10,R201,1.5k,RC0402FR-071K5L,Yageo,Resistor_SMD:R_0402_1005Metric,"1.5 k 1% 0402: pull-down on the radio chip's enable (module pad 82), keeps the radio off until firmware drives GPIO54 high"
+1,10,U201,ESP32-P4-Module,ESP32-P4-Module SKU 28101,Waveshare,GXB:Waveshare_ESP32-P4-Module,"Waveshare ESP32-P4-Module, plain 16 MB variant with no antenna connector: ESP32-P4NRW32X and ESP32-C6, 25 x 25 x 3.3 mm, 88 castellated pads"
+7,70,C301 C302 C303 C304 C305 C306 C602,1u,GRM155R61E105KA12D,Murata,Capacitor_SMD:C_0402_1005Metric,"U301 input capacitor, 1 uF 25 V X5R 0402"
+5,50,C307 C309 C311 C403 C605,10u,GRM188R61A106KE69J,Murata,Capacitor_SMD:C_0603_1608Metric,"VANA bulk at the connector, 10 uF 10 V X5R 0603"
+8,80,C308 C310 C312 C313 C404 C601 C603 C604,100n,GRM155R71C104KA88D,Murata,Capacitor_SMD:C_0402_1005Metric,"VANA 100 nF at the connector, 16 V X7R 0402"
+1,10,J301,BM28B0.6-30DS,BM28B0.6-30DS/2-0.35V(51),Hirose,GXB:Hirose_BM28B0.6-30DS-2-0.35V_2x15_P0.35mm,"Camera connector: board-to-FPC receptacle, 30 contacts at 0.35 mm, 0.6 mm stacking height; mates the plug on the CAM-6G3-073CLR flex"
+1,10,R301,33R,RC0402FR-0733RL,Yageo,Resistor_SMD:R_0402_1005Metric,"Oscillator output series resistor, 33 ohm 1% 0402"
+2,20,R302 R303,2k2,RC0402FR-072K2L,Yageo,Resistor_SMD:R_0402_1005Metric,"Camera I2C clock pull-up to VO4, 2.2 k 1% 0402"
+1,10,R305,22k,RC0402FR-0722KL,Yageo,Resistor_SMD:R_0402_1005Metric,"XSHUTDOWN pull-down at the connector, 22 k 1% 0402"
+1,10,U301,TLV70028,TLV70028DDCR,Texas Instruments,Package_TO_SOT_SMD:TSOT-23-5,"Sensor 2.8 V regulator, 200 mA LDO, SOT-23-THIN (DDC)"
+1,10,U302,TLV70018,TLV70018DDCR,Texas Instruments,Package_TO_SOT_SMD:TSOT-23-5,"Sensor 1.8 V regulator, 200 mA LDO, SOT-23-THIN (DDC)"
+1,10,U303,TLV70012,TLV70012DDCR,Texas Instruments,Package_TO_SOT_SMD:TSOT-23-5,"Sensor 1.2 V regulator, 200 mA LDO, SOT-23-THIN (DDC)"
+1,10,Y301,12MHz,ECS-2520MVLC-120-CN-TR,ECS,Oscillator:Oscillator_SMD_ECS_2520MV-xxx-xx-4Pin_2.5x2.0mm,"Sensor clock: 12 MHz CMOS oscillator, 1.6 to 3.6 V, 2.5 x 2.0 mm"
+1,10,J401,503398-1892,503398-1892,Molex,GXB:MOLEX_503398-1892_microSD,"microSD socket, push-push, 1.28 mm high, with card-detect switch"
+1,10,D501,XZMDKCBDDG45S-9,XZMDKCBDDG45S-9,SunLED,GXB:SUNLED_XZMDKCBDDG45S-9_LensDown,"RGB status LED, common anode, 3.2 x 2.8 mm gull-wing, mounted lens-down over a hole so it shows on the back"
+2,20,R502 R503,510,RC0402FR-07510RL,Yageo,Resistor_SMD:R_0402_1005Metric,"510 0402: current limit for the green LED, between its cathode and the module pin that sinks it"
+2,20,RV501 RV502,RK10J11E0034 10k,RK10J11E0034,Alps Alpine,GXB:ALPS_RK10J11E0034_FaceDown,"ASA dial: 14 mm thumbwheel potentiometer, 10 k linear (taper 1B), mounted face-down, read through a hole"
+1,10,R604,4k7,RC0402FR-074K7L,Yageo,Resistor_SMD:R_0402_1005Metric,"I2C data pull-up to 3.3 V, 4.7 k 1% 0402"
+1,10,U601,RV-3032-C7,RV-3032-C7-32.768KHZ-2.5PPM-TA-QC,Micro Crystal,Package_SON:MicroCrystal_C7_SON-8_1.5x3.2mm_P0.9mm,"Real-time clock with built-in crystal, I2C address 0x51"
+1,10,U602,LIS2DW12,LIS2DW12TR,STMicroelectronics,Package_LGA:LGA-12_2x2mm_P0.5mm,"3-axis accelerometer for orientation, I2C address 0x19"
+1,10,AE701,"IFA 2.4 GHz, printed",,,GXB:TI_AN043_IFA_2G4,"Printed meandered inverted-F antenna, an exact copy of TI AN043 (CC2511 USB dongle), in the 15.2 x 5.7 mm copper-free patch at the bottom board edge"
+1,10,R701,0R,RC0402JR-070RL,Yageo,Resistor_SMD:R_0402_1005Metric,"Antenna matching network, series position: 0 ohm link"
+
+"UNFITTED FOOTPRINTS (on the board, no part)"
+Qty per board,Qty for 10 boards,References,Value,MPN,Manufacturer,Footprint,Description
+3,30,C111 C112 C113,10uF (not fitted),GRM188R61A106KE69J,Murata,Capacitor_SMD:C_0603_1608Metric,Unfitted input capacitor of the alternate regulator
+1,10,C114,120pF (not fitted),GRM1555C1H121JA01D,Murata,Capacitor_SMD:C_0402_1005Metric,"Unfitted feed-forward capacitor of the alternate regulator, C0G"
+1,10,D101,TVS 5.5 V (not fitted),TPD1E10B06DYAR,Texas Instruments,Diode_SMD:D_SOD-523,Unfitted ESD/TVS footprint across the charge pads
+1,10,J102,CELL-,,,TestPoint:TestPoint_Pad_3.0x3.0mm,Cell - solder pad: the black wire (P-) of the Grepow pack
+1,10,J103,CHARGE+,,,TestPoint:TestPoint_Pad_2.5x2.5mm,Charge + pad for an external charger; also the raw-cell test pad
+1,10,J104,CHARGE-,,,TestPoint:TestPoint_Pad_2.5x2.5mm,Charge - pad for an external charger
+1,10,L102,0.47uH (not fitted),DFE201610E-R47M=P2,Murata,Inductor_SMD:L_Murata_DFE201610P,Unfitted coil of the alternate regulator
+1,10,R115,453k,RC0402FR-07453KL,Yageo,Resistor_SMD:R_0402_1005Metric,"Unfitted feedback divider of the alternate regulator, top"
+2,20,R116 R307,100k,RC0402FR-07100KL,Yageo,Resistor_SMD:R_0402_1005Metric,"Unfitted feedback divider of the alternate regulator, bottom"
+1,10,TP101,VLATCH,,,TestPoint:TestPoint_Pad_D1.0mm,Test pad: the latched node
+1,10,TP102,3V3,,,TestPoint:TestPoint_Pad_D1.0mm,Test pad: 3.3 V
+1,10,TP103,HOLD,,,TestPoint:TestPoint_Pad_D1.0mm,Test pad: HOLD at the HOLD FET gate
+1,10,TP104,GATE,,,TestPoint:TestPoint_Pad_D1.0mm,"Test pad: latch P-FET gate. Mark ""x10 probe only"""
+1,10,TP105,FORCE_ON,,,TestPoint:TestPoint_Pad_D1.0mm,"Test pad: force-on, at the HOLD FET drain. Ground it to hold power on"
+1,10,TP106,TRIG,,,TestPoint:TestPoint_Pad_D1.0mm,"Test pad: top of the trigger capacitor, at the switch common"
+1,10,TP107,GND,,,TestPoint:TestPoint_Pad_D1.0mm,"Test pad: ground, beside the latch test pads"
+1,10,U103,TPS62825 (not fitted),TPS62825DMQR,Texas Instruments,GXB:TI_DMQ0006A_VSON-HR-6_1.5x1.5mm_P0.5mm,"Unfitted alternate 3.3 V buck regulator, VLATCH to 3V3"
+1,10,J201,CONTACTS,,,GXB:Contacts_Baseplate_Row_2x3_P2.2mm_Magnets_D3mm,"programming and charging contacts on the back: six gold dots in a pocket outline between two magnets, reached by a clip-on adapter with spring pins"
+8,80,TP201 TP202 TP203 TP204 TP205 TP206 TP207 TP208,TP,,,TestPoint:TestPoint_Pad_D1.0mm,"test pad, 1.0 mm: module enable, pad 87"
+1,10,C314,100n,GRM155R71C104KA88D,Murata,Capacitor_SMD:C_0402_1005Metric,"Optional VO4 decoupling, 100 nF 0402, not fitted"
+1,10,LK301,0R (not fitted),RC0402JR-070RL,Yageo,Resistor_SMD:R_0402_1005Metric,"Link from sensor GPIO0 to the strobe line, 0402, not fitted"
+1,10,TP301,CAM_XSHUT,,,TestPoint:TestPoint_Pad_D1.0mm,"Test pad, XSHUTDOWN at the sensor"
+1,10,TP302,CAM_CLK,,,TestPoint:TestPoint_Pad_D1.0mm,"Test pad, sensor clock, sensor side of R301"
+1,10,TP303,CAM_SCL,,,TestPoint:TestPoint_Pad_D1.0mm,"Test pad, camera I2C clock"
+1,10,TP304,CAM_SDA,,,TestPoint:TestPoint_Pad_D1.0mm,"Test pad, camera I2C data"
+1,10,TP305,CAM_STROBE,,,TestPoint:TestPoint_Pad_D1.0mm,"Test pad, strobe, sensor side of R306"
+1,10,TP306,CAM_GPIO0,,,TestPoint:TestPoint_Pad_D1.0mm,"Test pad, sensor GPIO0"
+1,10,TP307,CAM_2V8,,,TestPoint:TestPoint_Pad_D1.0mm,"Test pad, sensor 2.8 V rail"
+1,10,TP308,CAM_1V8,,,TestPoint:TestPoint_Pad_D1.0mm,"Test pad, sensor 1.8 V rail"
+1,10,TP309,CAM_1V2,,,TestPoint:TestPoint_Pad_D1.0mm,"Test pad, sensor 1.2 V rail"
+1,10,TP310,VO4,,,TestPoint:TestPoint_Pad_D1.0mm,"Test pad, VO4, module pad 66: shows its level before the hook, its rise and its settled voltage"
+1,10,C405,10p,,,Capacitor_SMD:C_0402_1005Metric,"Tuning capacitor on SD CLK to ground, not fitted"
+1,10,R413,10k,RC0402FR-0710KL,Yageo,Resistor_SMD:R_0402_1005Metric,"Pull-up on SD CLK to the switched card rail, not fitted"
+1,10,TP401,SD_CLK,,,TestPoint:TestPoint_Pad_D1.0mm,"Test pad: SD CLK, socket side of the series resistor"
+1,10,TP402,SD_CMD,,,TestPoint:TestPoint_Pad_D1.0mm,"Test pad: SD CMD, socket side of the series resistor"
+1,10,TP403,SD_D0,,,TestPoint:TestPoint_Pad_D1.0mm,"Test pad: SD D0, socket side of the series resistor"
+1,10,U402,TPD6E05U06,TPD6E05U06RVZR,Texas Instruments,Package_SON:Texas_R-PUSON-N14,"Six-line ESD array on the card lines at the socket, 0.5 pF a line, not fitted"
+2,20,C701 C702,DNF,,,Capacitor_SMD:C_0402_1005Metric,"Antenna matching network, shunt position on the module side: not fitted"
+

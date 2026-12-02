@@ -36,6 +36,7 @@ import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import build_contacts_footprint as contacts  # the contact row's gold artwork
 import build_p4_board as board_tool          # the circuit loader, kicad-cli's environment, the SVG to PNG helper
 import build_logo_footprint as logo
 
@@ -193,9 +194,9 @@ def checks(gerber_files, circuit):
     assert draws == 0, f'the back silkscreen is not empty ({draws} draw or flash commands)'
     notes.append('back silkscreen Gerber: empty, as required')
     back_mask = next(text for name, text in by.items() if 'B_Mask' in name)
-    regions, want = back_mask.count('G36*'), len(logo.polygons())
-    assert regions == want, f'the back mask has {regions} filled regions; the logo footprint draws {want}'
-    notes.append(f'back mask Gerber: {regions} filled regions, the logo\'s {want} openings and nothing else')
+    regions, want = back_mask.count('G36*'), len(logo.polygons()) + len(contacts.artwork()[0])
+    assert regions == want, f'the back mask has {regions} filled regions; the logo and the contact row draw {want}'
+    notes.append(f'back mask Gerber: {regions} filled regions: the logo\'s letters and the contact row\'s outline and collar, and nothing else')
     return notes
 
 
