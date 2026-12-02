@@ -1921,6 +1921,8 @@ class Router:
         for p in (pads if pads is not None else net.pads):
             if p.short < net.width - 1e-9:
                 out.append(self.pad_neck(net, p, net.width))
+            if id(p) in self.kept_pads:
+                out.append(self.d.min_track)        # going on from the end of an existing fine track, between its neighbours
         res = []
         for w in sorted(out, reverse=True):
             if not any(abs(w - q) < 1e-6 for q in res):
