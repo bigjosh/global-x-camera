@@ -147,7 +147,7 @@ POCKET = {
     (22.4, 12.6, 180): {      # controls.json's own arrangement (notes of R501 to R503)
         'R501': (18.9, 14.95), 'R502': (17.9, 11.9), 'R503': (26.9, 11.9)},
 }
-POCKET_PARTS = ('Q502', 'R501', 'R502', 'R503')      # searched with the control group's courtyards waived (lands and bodies must still clear)
+POCKET_PARTS = ('R501', 'R502', 'R503')      # searched with the control group's courtyards waived (lands and bodies must still clear)
 
 # Test pads that belong together stand in one row.
 TP_GROUPS = [

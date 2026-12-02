@@ -1,540 +1,297 @@
 {
-  "block": "controls",
-  "parts": [
+ "block": "controls",
+ "parts": [
+  {
+   "ref": "RV501",
+   "value": "RK10J11E0034 10k",
+   "mpn": "RK10J11E0034",
+   "manufacturer": "Alps Alpine",
+   "description": "ASA dial: 14 mm thumbwheel potentiometer, 10 k linear (taper 1B), mounted face-down, read through a hole",
+   "footprint": "GXB:ALPS_RK10J11E0034_FaceDown",
+   "fit": true,
+   "pins": [
     {
-      "ref": "RV501",
-      "value": "RK10J11E0034 10k",
-      "mpn": "RK10J11E0034",
-      "manufacturer": "Alps Alpine",
-      "description": "ASA dial: 14 mm thumbwheel potentiometer, 10 k linear (taper 1B), mounted face-down, read through a hole",
-      "footprint": "GXB:ALPS_RK10J11E0034_FaceDown",
-      "fit": true,
-      "pins": [
-        {
-          "pad": "1",
-          "name": "TRACK_END_1",
-          "net": "3V3",
-          "type": "passive"
-        },
-        {
-          "pad": "D1",
-          "name": "DUMMY",
-          "net": null,
-          "type": "no_connect"
-        },
-        {
-          "pad": "2",
-          "name": "WIPER",
-          "net": "DIAL_ASA",
-          "type": "passive"
-        },
-        {
-          "pad": "D2",
-          "name": "DUMMY",
-          "net": null,
-          "type": "no_connect"
-        },
-        {
-          "pad": "3",
-          "name": "TRACK_END_3",
-          "net": "GND",
-          "type": "passive"
-        },
-        {
-          "pad": "MP",
-          "name": "METAL_TABS",
-          "net": "GND",
-          "type": "passive"
-        }
-      ],
-      "near": null,
-      "source": "datasheets/controls/Alps_RK10J_series_catalog.pdf p.1 (product table: single unit, 10 k, taper 1B, 20 V DC) and p.2 (Drawing No. 1: holes 1, dummy, 2, dummy, 3; circuit: 1 and 3 the track ends, 2 the wiper); pad names and positions from tools/build_dial_footprint.py and hardware/beta/README.md; wiring from docs/custom-pcb/p4-hardware-questions.md (Also to carry into the schematic: Dials, ESD)",
-      "notes": "Position is locked by docs/custom-pcb/control-cluster.json: knob centre at (35.4, 5.0) mm in the front view, rotation 0 (terminals point away from the top edge). Wiper to module pad 30 (GPIO21). Pad 1 is taken as the top (3.3 V) and pad 3 as the bottom (ground), the same on both dials. Which way the reading rises with rotation is a firmware matter: the wiring is symmetric and the footprint notes leave the direction to firmware. It was not worked out from Alps's drawings which end is clockwise. D1 and D2 are the dummy terminals: each has its own pad and no net (owner, November 26). The wiper is on the middle pad by the owner's best guess of November 27; if a metered part shows it on the second terminal, bridge pad 2 to the neighbouring D pad with solder (0.8 mm gap). The two MP pads take the folded metal tabs through a formed wire or strip, and ground the frame (ESD). The footprint also has one pad with no name: a 2.8 mm unplated hole, 5.2 mm from the knob centre toward the terminals. It is the window that shows the selected label from the back. The footprint owns it; the board script draws nothing for it. Layout rules the footprint does not enforce: no via, pad or silk within 7.3 mm of the knob centre; the wiper goes straight to the module pad with only its capacitor (Alps asks for a load above 1 megohm). The track draws 0.33 mA from 3.3 V whenever the board is on."
+     "pad": "1",
+     "name": "TRACK_END_1",
+     "net": "3V3",
+     "type": "passive"
     },
     {
-      "ref": "RV502",
-      "value": "RK10J11E0034 10k",
-      "mpn": "RK10J11E0034",
-      "manufacturer": "Alps Alpine",
-      "description": "Exposure dial: 14 mm thumbwheel potentiometer, 10 k linear (taper 1B), mounted face-down, read through a hole",
-      "footprint": "GXB:ALPS_RK10J11E0034_FaceDown",
-      "fit": true,
-      "pins": [
-        {
-          "pad": "1",
-          "name": "TRACK_END_1",
-          "net": "3V3",
-          "type": "passive"
-        },
-        {
-          "pad": "D1",
-          "name": "DUMMY",
-          "net": null,
-          "type": "no_connect"
-        },
-        {
-          "pad": "2",
-          "name": "WIPER",
-          "net": "DIAL_EXP",
-          "type": "passive"
-        },
-        {
-          "pad": "D2",
-          "name": "DUMMY",
-          "net": null,
-          "type": "no_connect"
-        },
-        {
-          "pad": "3",
-          "name": "TRACK_END_3",
-          "net": "GND",
-          "type": "passive"
-        },
-        {
-          "pad": "MP",
-          "name": "METAL_TABS",
-          "net": "GND",
-          "type": "passive"
-        }
-      ],
-      "near": null,
-      "source": "datasheets/controls/Alps_RK10J_series_catalog.pdf p.1 (product table: single unit, 10 k, taper 1B, 20 V DC) and p.2 (Drawing No. 1: holes 1, dummy, 2, dummy, 3; circuit: 1 and 3 the track ends, 2 the wiper); pad names and positions from tools/build_dial_footprint.py and hardware/beta/README.md; wiring from docs/custom-pcb/p4-hardware-questions.md (Also to carry into the schematic: Dials, ESD)",
-      "notes": "Position is locked by docs/custom-pcb/control-cluster.json: knob centre at (9.4, 5.0) mm in the front view, rotation 0 (terminals point away from the top edge). Wiper to module pad 29 (GPIO20). Pad 1 is taken as the top (3.3 V) and pad 3 as the bottom (ground), the same on both dials. Which way the reading rises with rotation is a firmware matter: the wiring is symmetric and the footprint notes leave the direction to firmware. It was not worked out from Alps's drawings which end is clockwise. D1 and D2 are the dummy terminals: each has its own pad and no net (owner, November 26). The wiper is on the middle pad by the owner's best guess of November 27; if a metered part shows it on the second terminal, bridge pad 2 to the neighbouring D pad with solder (0.8 mm gap). The two MP pads take the folded metal tabs through a formed wire or strip, and ground the frame (ESD). The footprint also has one pad with no name: a 2.8 mm unplated hole, 5.2 mm from the knob centre toward the terminals. It is the window that shows the selected label from the back. The footprint owns it; the board script draws nothing for it. Layout rules the footprint does not enforce: no via, pad or silk within 7.3 mm of the knob centre; the wiper goes straight to the module pad with only its capacitor (Alps asks for a load above 1 megohm). The track draws 0.33 mA from 3.3 V whenever the board is on."
+     "pad": "D1",
+     "name": "DUMMY",
+     "net": null,
+     "type": "no_connect"
     },
     {
-      "ref": "C501",
-      "value": "100n",
-      "mpn": "GRM155R71C104KA88D",
-      "manufacturer": "Murata",
-      "description": "ASA dial wiper filter, 100 nF 16 V X7R 0402",
-      "footprint": "Capacitor_SMD:C_0402_1005Metric",
-      "fit": true,
-      "pins": [
-        {
-          "pad": "1",
-          "name": "1",
-          "net": "DIAL_ASA",
-          "type": "passive"
-        },
-        {
-          "pad": "2",
-          "name": "2",
-          "net": "GND",
-          "type": "passive"
-        }
-      ],
-      "near": "U201.30",
-      "source": "docs/custom-pcb/p4-hardware-questions.md (Also to carry into the schematic: Dials; pin table rows for pads 29 and 30; note \"Pads 29 to 31\": capacitors at the pins); part number from docs/custom-pcb/beta-parts-list.md (100 nF line)",
-      "notes": "At the module end of the wiper track, beside the module pad. The module's reference is assumed to be U201."
+     "pad": "2",
+     "name": "WIPER",
+     "net": "DIAL_ASA",
+     "type": "passive"
     },
     {
-      "ref": "C502",
-      "value": "100n",
-      "mpn": "GRM155R71C104KA88D",
-      "manufacturer": "Murata",
-      "description": "Exposure dial wiper filter, 100 nF 16 V X7R 0402",
-      "footprint": "Capacitor_SMD:C_0402_1005Metric",
-      "fit": true,
-      "pins": [
-        {
-          "pad": "1",
-          "name": "1",
-          "net": "DIAL_EXP",
-          "type": "passive"
-        },
-        {
-          "pad": "2",
-          "name": "2",
-          "net": "GND",
-          "type": "passive"
-        }
-      ],
-      "near": "U201.29",
-      "source": "docs/custom-pcb/p4-hardware-questions.md (Also to carry into the schematic: Dials; pin table rows for pads 29 and 30; note \"Pads 29 to 31\": capacitors at the pins); part number from docs/custom-pcb/beta-parts-list.md (100 nF line)",
-      "notes": "At the module end of the wiper track, beside the module pad. The module's reference is assumed to be U201."
+     "pad": "D2",
+     "name": "DUMMY",
+     "net": null,
+     "type": "no_connect"
     },
     {
-      "ref": "D501",
-      "value": "XZMDKCBDDG45S-9",
-      "mpn": "XZMDKCBDDG45S-9",
-      "manufacturer": "SunLED",
-      "description": "RGB status LED, common anode, 3.2 x 2.8 mm gull-wing, mounted lens-down over a hole so it shows on the back",
-      "footprint": "GXB:SUNLED_XZMDKCBDDG45S-9_LensDown",
-      "fit": true,
-      "pins": [
-        {
-          "pad": "1",
-          "name": "K_RED",
-          "net": "LED_R_K",
-          "type": "passive"
-        },
-        {
-          "pad": "2",
-          "name": "A_COMMON",
-          "net": "VLATCH",
-          "type": "passive"
-        },
-        {
-          "pad": "3",
-          "name": "K_BLUE",
-          "net": "LED_B_K",
-          "type": "passive"
-        },
-        {
-          "pad": "4",
-          "name": "K_GREEN",
-          "net": "LED_G_K",
-          "type": "passive"
-        }
-      ],
-      "near": null,
-      "source": "datasheets/controls/SunLED_XZMDKCBDDG45S-9_datasheet.pdf p.1 (package drawing and circuit: 2 common anode, 1 red, 3 blue, 4 green; body 3.2 x 2.8, 5.2 over the leads, 1.9 +/-0.2 high) and p.4 (recommended soldering pattern: lands 1.4 x 0.8, 5.2 between column centres, 3.2 +/-0.1 hole; mounting sketch; tape drawing). The file on sunledusa.com on November 30 is byte for byte the stored copy. Supply rail: docs/power/NOTES.md (November 26: LED anodes on the input node) and docs/power/beta-power-tree.md (LED row).",
-      "notes": "Footprint written by tools/build_led_footprint.py from the datasheet land pattern, loaded with pcbnew and exported with kicad-cli. THE HOLE IS IN THE FOOTPRINT: an unnamed 3.2 mm unplated pad at its origin, through every layer. The board script draws no hole for the LED. The preview scripts and control-cluster.json still show a provisional 2.0 mm hole; the datasheet asks for 3.2 +/-0.1 mm. Pad positions follow the datasheet drawings as drawn, read as the part seen from its back (lens hidden), which is the view from the parts side (the p.4 mounting sketch, drawn from above the soldered part, shows the square mark on the back at the same corner, so the reading does not rest on line styles alone): at rotation 0, pad 1 is top right, 2 top left, 3 bottom left, 4 bottom right, leads to the left and right. The frozen parts list reads the drawing as seen from the lens side; see \"open\". Position: the locked centre is (22.4, 12.1) mm in the front view, but with a 3.2 mm hole its edge touches the switch's centre pad, which ends 10.5 mm below the top edge. Place it at (22.4, 12.6): hole edge 0.5 mm from the switch pads and 1.3 mm from the cell. Suggested rotation 180: blue and the anode then face the module and latch side (front-view right), green and red the other side. Copper reaches 3.3 mm either side of the centre along the leads, so the FET positions drawn in the scripts (2.0 mm from the centre) do not fit; see \"open\". Anode on the latched cell node, so brightness follows the cell; currents at 3.7 V are about 2 mA per colour (parts list figures). Height 1.9 +/-0.2 mm. Blue is rated 250 V and green 450 V ESD. On the hot plate the lens faces the plate through the hole. No copper on any layer closer than 0.3 mm to the hole, which is where the LED's own lands start."
+     "pad": "3",
+     "name": "TRACK_END_3",
+     "net": "GND",
+     "type": "passive"
     },
     {
-      "ref": "R501",
-      "value": "1k",
-      "mpn": "RC0402FR-071KL",
-      "manufacturer": "Yageo",
-      "description": "Red LED current limit, 1.0 k 1% 0402",
-      "footprint": "Resistor_SMD:R_0402_1005Metric",
-      "fit": true,
-      "pins": [
-        {
-          "pad": "1",
-          "name": "1",
-          "net": "LED_R_K",
-          "type": "passive"
-        },
-        {
-          "pad": "2",
-          "name": "2",
-          "net": "LED_R_D",
-          "type": "passive"
-        }
-      ],
-      "near": "D501.1",
-      "source": "docs/custom-pcb/p4-hardware-questions.md (parts table: LED resistors 1.0 k, 510, 510 kept); docs/custom-pcb/beta-parts-list.md (LED series resistors: 1.0 k red, 510 ohm green, 510 ohm blue; design values: currents)",
-      "notes": "Between the red cathode and Q501's drain. About 1.9 mA at a 3.7 V cell, 1.3 mA at 3.0 V. There is no room between the LED land and a FET beside it: put it in the strip below the LED, between the LED and the cell. At rotation 180 the red land is the lower one on the front-view left, so the strip does reach it: about (18.9, 14.95), lying along x, with Q501's drain above its outer end."
-    },
-    {
-      "ref": "R502",
-      "value": "510",
-      "mpn": "RC0402FR-07510RL",
-      "manufacturer": "Yageo",
-      "description": "Green LED current limit, 510 ohm 1% 0402",
-      "footprint": "Resistor_SMD:R_0402_1005Metric",
-      "fit": true,
-      "pins": [
-        {
-          "pad": "1",
-          "name": "1",
-          "net": "LED_G_K",
-          "type": "passive"
-        },
-        {
-          "pad": "2",
-          "name": "2",
-          "net": "LED_G_D",
-          "type": "passive"
-        }
-      ],
-      "near": "D501.4",
-      "source": "docs/custom-pcb/p4-hardware-questions.md (parts table: LED resistors 1.0 k, 510, 510 kept); docs/custom-pcb/beta-parts-list.md (LED series resistors: 1.0 k red, 510 ohm green, 510 ohm blue; design values: currents)",
-      "notes": "Between the green cathode and Q502's drain. About 2.0 mA at 3.7 V, 0.8 mA at 3.0 V. Green looks about 6.5 times brighter than red or blue at equal current: dim it in firmware, or fit a larger value on this pad after seeing it. Placement: with the LED at rotation 180 the green land is the upper one on the front-view left, with the red land below it, so the strip under the LED cannot reach it on the front layer. Put this resistor beside the green land, at about (17.9, 11.9) in the front view, lying along x: 0.42 mm from the LED land and 0.22 mm from Q501's gate land by arithmetic. Its other end then runs up and left to Q502's drain."
-    },
-    {
-      "ref": "R503",
-      "value": "510",
-      "mpn": "RC0402FR-07510RL",
-      "manufacturer": "Yageo",
-      "description": "Blue LED current limit, 510 ohm 1% 0402",
-      "footprint": "Resistor_SMD:R_0402_1005Metric",
-      "fit": true,
-      "pins": [
-        {
-          "pad": "1",
-          "name": "1",
-          "net": "LED_B_K",
-          "type": "passive"
-        },
-        {
-          "pad": "2",
-          "name": "2",
-          "net": "LED_B_D",
-          "type": "passive"
-        }
-      ],
-      "near": "D501.3",
-      "source": "docs/custom-pcb/p4-hardware-questions.md (parts table: LED resistors 1.0 k, 510, 510 kept); docs/custom-pcb/beta-parts-list.md (LED series resistors: 1.0 k red, 510 ohm green, 510 ohm blue; design values: currents)",
-      "notes": "Between the blue cathode and Q503's drain. About 2.0 mA at 3.7 V, 0.8 mA at 3.0 V; fades below about 3.3 V. With the LED at rotation 180 the blue land is the upper one on the front-view right and the anode land is below it, so a track from blue down to the strip under the LED has no way past the anode land on the front layer (0.3 mm to the hole on one side, 0.325 mm to Q503 on the other). Put this resistor beside the blue land instead: about (26.9, 11.9) in the front view, lying along x, 0.42 mm from the LED land and 0.22 mm from Q503's source land by arithmetic, with Q503's drain directly below its outer end. It clears a FET at (27.7, 9.6)."
-    },
-    {
-      "ref": "Q501",
-      "value": "SI2312CDS",
-      "mpn": "SI2312CDS-T1-GE3",
-      "manufacturer": "Vishay Siliconix",
-      "description": "Red LED low-side switch, N-channel 20 V, SOT-23",
-      "footprint": "Package_TO_SOT_SMD:SOT-23",
-      "fit": true,
-      "pins": [
-        {
-          "pad": "1",
-          "name": "G",
-          "net": "LED_R_GATE",
-          "type": "input"
-        },
-        {
-          "pad": "2",
-          "name": "S",
-          "net": "GND",
-          "type": "passive"
-        },
-        {
-          "pad": "3",
-          "name": "D",
-          "net": "LED_R_D",
-          "type": "passive"
-        }
-      ],
-      "near": "D501.1",
-      "source": "datasheets/discretes/Vishay_SI2312CDS_datasheet.pdf p.1 (SOT-23 top view: 1 gate, 2 source, 3 drain) and p.2 (threshold 0.45 to 1.0 V; on-resistance given down to 1.8 V gate drive); KiCad SOT-23 pads read with pcbnew: 1 and 2 on one side, 3 alone on the other, as in the datasheet; part chosen in docs/power/NOTES.md (November 26)",
-      "notes": "Gate driven at 3.3 V straight from the module pad, active high, no series resistor. Row order chosen here, because the scripts draw four unnamed outlines (tools/build_shutter_fit_preview.py fets()): in the back view, left to right, HOLD FET (power block), blue Q503, the LED, green Q502, red Q501. In the front view that is red, green, LED, blue, HOLD from left to right. The HOLD FET is on the side of the latch and of module pads 55 to 58. Checked against power.json on November 30: the power block's HOLD FET is Q102 and it asks to sit beside the latch FET (near Q101.1), not in this row. If the board script leaves it there, the place beside blue in the front-view right column is free."
-    },
-    {
-      "ref": "Q502",
-      "value": "SI2312CDS",
-      "mpn": "SI2312CDS-T1-GE3",
-      "manufacturer": "Vishay Siliconix",
-      "description": "Green LED low-side switch, N-channel 20 V, SOT-23",
-      "footprint": "Package_TO_SOT_SMD:SOT-23",
-      "fit": true,
-      "pins": [
-        {
-          "pad": "1",
-          "name": "G",
-          "net": "LED_G_GATE",
-          "type": "input"
-        },
-        {
-          "pad": "2",
-          "name": "S",
-          "net": "GND",
-          "type": "passive"
-        },
-        {
-          "pad": "3",
-          "name": "D",
-          "net": "LED_G_D",
-          "type": "passive"
-        }
-      ],
-      "near": "D501.4",
-      "source": "datasheets/discretes/Vishay_SI2312CDS_datasheet.pdf p.1 (SOT-23 top view: 1 gate, 2 source, 3 drain) and p.2 (threshold 0.45 to 1.0 V; on-resistance given down to 1.8 V gate drive); KiCad SOT-23 pads read with pcbnew: 1 and 2 on one side, 3 alone on the other, as in the datasheet; part chosen in docs/power/NOTES.md (November 26)",
-      "notes": "Gate driven at 3.3 V straight from the module pad, active high, no series resistor. Row order: see Q501."
-    },
-    {
-      "ref": "Q503",
-      "value": "SI2312CDS",
-      "mpn": "SI2312CDS-T1-GE3",
-      "manufacturer": "Vishay Siliconix",
-      "description": "Blue LED low-side switch, N-channel 20 V, SOT-23",
-      "footprint": "Package_TO_SOT_SMD:SOT-23",
-      "fit": true,
-      "pins": [
-        {
-          "pad": "1",
-          "name": "G",
-          "net": "LED_B_GATE",
-          "type": "input"
-        },
-        {
-          "pad": "2",
-          "name": "S",
-          "net": "GND",
-          "type": "passive"
-        },
-        {
-          "pad": "3",
-          "name": "D",
-          "net": "LED_B_D",
-          "type": "passive"
-        }
-      ],
-      "near": "D501.3",
-      "source": "datasheets/discretes/Vishay_SI2312CDS_datasheet.pdf p.1 (SOT-23 top view: 1 gate, 2 source, 3 drain) and p.2 (threshold 0.45 to 1.0 V; on-resistance given down to 1.8 V gate drive); KiCad SOT-23 pads read with pcbnew: 1 and 2 on one side, 3 alone on the other, as in the datasheet; part chosen in docs/power/NOTES.md (November 26)",
-      "notes": "Gate driven at 3.3 V straight from the module pad, active high, no series resistor. Row order: see Q501."
-    },
-    {
-      "ref": "R504",
-      "value": "10k",
-      "mpn": "RC0402FR-0710KL",
-      "manufacturer": "Yageo",
-      "description": "Red LED gate pull-down, 10 k 1% 0402",
-      "footprint": "Resistor_SMD:R_0402_1005Metric",
-      "fit": true,
-      "pins": [
-        {
-          "pad": "1",
-          "name": "1",
-          "net": "LED_R_GATE",
-          "type": "passive"
-        },
-        {
-          "pad": "2",
-          "name": "2",
-          "net": "GND",
-          "type": "passive"
-        }
-      ],
-      "near": "U201.56",
-      "source": "docs/custom-pcb/p4-hardware-questions.md (pin table: LED gates, 10 to 22 k pull-down; pins float at reset); docs/custom-pcb/beta-pin-table.md (pull-down range and why not 100 k)",
-      "notes": "Holds the LED off while the pin floats (reset, download mode). 10 k chosen by me from the 10 to 22 k range because it is already on the parts list; it costs 0.33 mA while that colour is lit. It works anywhere on the gate net: placed at the module pad because the pocket round the LED is full. The module's reference is assumed to be U201."
-    },
-    {
-      "ref": "R505",
-      "value": "10k",
-      "mpn": "RC0402FR-0710KL",
-      "manufacturer": "Yageo",
-      "description": "Green LED gate pull-down, 10 k 1% 0402",
-      "footprint": "Resistor_SMD:R_0402_1005Metric",
-      "fit": true,
-      "pins": [
-        {
-          "pad": "1",
-          "name": "1",
-          "net": "LED_G_GATE",
-          "type": "passive"
-        },
-        {
-          "pad": "2",
-          "name": "2",
-          "net": "GND",
-          "type": "passive"
-        }
-      ],
-      "near": "U201.57",
-      "source": "docs/custom-pcb/p4-hardware-questions.md (pin table: LED gates, 10 to 22 k pull-down; pins float at reset); docs/custom-pcb/beta-pin-table.md (pull-down range and why not 100 k)",
-      "notes": "As R504."
-    },
-    {
-      "ref": "R506",
-      "value": "10k",
-      "mpn": "RC0402FR-0710KL",
-      "manufacturer": "Yageo",
-      "description": "Blue LED gate pull-down, 10 k 1% 0402",
-      "footprint": "Resistor_SMD:R_0402_1005Metric",
-      "fit": true,
-      "pins": [
-        {
-          "pad": "1",
-          "name": "1",
-          "net": "LED_B_GATE",
-          "type": "passive"
-        },
-        {
-          "pad": "2",
-          "name": "2",
-          "net": "GND",
-          "type": "passive"
-        }
-      ],
-      "near": "U201.58",
-      "source": "docs/custom-pcb/p4-hardware-questions.md (pin table: LED gates, 10 to 22 k pull-down; pins float at reset); docs/custom-pcb/beta-pin-table.md (pull-down range and why not 100 k)",
-      "notes": "As R504."
+     "pad": "MP",
+     "name": "METAL_TABS",
+     "net": "GND",
+     "type": "passive"
     }
-  ],
-  "nets": [
+   ],
+   "near": null,
+   "source": "datasheets/controls/Alps_RK10J_series_catalog.pdf p.1 (product table: single unit, 10 k, taper 1B, 20 V DC) and p.2 (Drawing No. 1: holes 1, dummy, 2, dummy, 3; circuit: 1 and 3 the track ends, 2 the wiper); pad names and positions from tools/build_dial_footprint.py and hardware/beta/README.md; wiring from docs/custom-pcb/p4-hardware-questions.md (Also to carry into the schematic: Dials, ESD)",
+   "notes": "Position is locked by docs/custom-pcb/control-cluster.json: knob centre at (35.4, 5.0) mm in the front view, rotation 0 (terminals point away from the top edge). Wiper to module pad 30 (GPIO21). Pad 1 is taken as the top (3.3 V) and pad 3 as the bottom (ground), the same on both dials. Which way the reading rises with rotation is a firmware matter: the wiring is symmetric and the footprint notes leave the direction to firmware. It was not worked out from Alps's drawings which end is clockwise. D1 and D2 are the dummy terminals: each has its own pad and no net (owner, November 26). The wiper is on the middle pad by the owner's best guess of November 27; if a metered part shows it on the second terminal, bridge pad 2 to the neighbouring D pad with solder (0.8 mm gap). The two MP pads take the folded metal tabs through a formed wire or strip, and ground the frame (ESD). The footprint also has one pad with no name: a 2.8 mm unplated hole, 5.2 mm from the knob centre toward the terminals. It is the window that shows the selected label from the back. The footprint owns it; the board script draws nothing for it. Layout rules the footprint does not enforce: no via, pad or silk within 7.3 mm of the knob centre; the wiper goes straight to the module pad with only its capacitor (Alps asks for a load above 1 megohm). The track draws 0.33 mA from 3.3 V whenever the board is on."
+  },
+  {
+   "ref": "RV502",
+   "value": "RK10J11E0034 10k",
+   "mpn": "RK10J11E0034",
+   "manufacturer": "Alps Alpine",
+   "description": "Exposure dial: 14 mm thumbwheel potentiometer, 10 k linear (taper 1B), mounted face-down, read through a hole",
+   "footprint": "GXB:ALPS_RK10J11E0034_FaceDown",
+   "fit": true,
+   "pins": [
     {
-      "name": "GND",
-      "class": "power",
-      "description": "ground: dial bottom ends and metal tabs, wiper capacitors, FET sources, gate pull-downs"
+     "pad": "1",
+     "name": "TRACK_END_1",
+     "net": "3V3",
+     "type": "passive"
     },
     {
-      "name": "3V3",
-      "class": "power",
-      "description": "the 3.3 V rail: the top end of both dial tracks (0.33 mA each)"
+     "pad": "D1",
+     "name": "DUMMY",
+     "net": null,
+     "type": "no_connect"
     },
     {
-      "name": "VLATCH",
-      "class": "power",
-      "description": "the latched cell node: here it feeds only the LED's common anode, about 6 mA with all three colours lit; 0.2 mm track is enough"
+     "pad": "2",
+     "name": "WIPER",
+     "net": "DIAL_EXP",
+     "type": "passive"
     },
     {
-      "name": "DIAL_ASA",
-      "class": "signal",
-      "description": "ASA dial wiper to module pad 30 (GPIO21, ADC), 100 nF at the module end; 0 to 3.3 V"
+     "pad": "D2",
+     "name": "DUMMY",
+     "net": null,
+     "type": "no_connect"
     },
     {
-      "name": "DIAL_EXP",
-      "class": "signal",
-      "description": "exposure dial wiper to module pad 29 (GPIO20, ADC), 100 nF at the module end; 0 to 3.3 V"
+     "pad": "3",
+     "name": "TRACK_END_3",
+     "net": "GND",
+     "type": "passive"
     },
     {
-      "name": "LED_R_GATE",
-      "class": "signal",
-      "description": "module pad 56 (GPIO29) to the red FET gate, active high, 10 k pull-down here"
-    },
-    {
-      "name": "LED_G_GATE",
-      "class": "signal",
-      "description": "module pad 57 (GPIO30) to the green FET gate, active high, 10 k pull-down here"
-    },
-    {
-      "name": "LED_B_GATE",
-      "class": "signal",
-      "description": "module pad 58 (GPIO31) to the blue FET gate, active high, 10 k pull-down here"
-    },
-    {
-      "name": "LED_R_K",
-      "class": "signal",
-      "description": "local: red cathode (LED pad 1) to R501"
-    },
-    {
-      "name": "LED_G_K",
-      "class": "signal",
-      "description": "local: green cathode (LED pad 4) to R502"
-    },
-    {
-      "name": "LED_B_K",
-      "class": "signal",
-      "description": "local: blue cathode (LED pad 3) to R503"
-    },
-    {
-      "name": "LED_R_D",
-      "class": "signal",
-      "description": "local: R501 to Q501 drain"
-    },
-    {
-      "name": "LED_G_D",
-      "class": "signal",
-      "description": "local: R502 to Q502 drain"
-    },
-    {
-      "name": "LED_B_D",
-      "class": "signal",
-      "description": "local: R503 to Q503 drain"
+     "pad": "MP",
+     "name": "METAL_TABS",
+     "net": "GND",
+     "type": "passive"
     }
-  ],
-  "assumptions": [
-    "LED anode on VLATCH, the latched cell node. The P4 document keeps the LED and its 1.0 k, 510, 510 resistors without naming the rail; the rail comes from docs/power/NOTES.md (November 26: \"LED anodes on the input node\") and the frozen power tree (LED from the input node, so a fault blink works with the 3.3 V rail off). The resistor values were sized for the cell voltage. On 3.3 V green and blue would get about 1.2 mA and a part 0.7 V above typical would be dark.",
-    "LED pin positions: the datasheet's p.1 plan and p.4 land pattern are taken to show the part from its back (lens away from the viewer), as it is seen on the board from the parts side. Grounds: the lens circle and the polarity mark are drawn dashed in the plan, the step of the back is drawn solid, the side view puts the reflector cup on the lead-foot side, and the tape drawing seen from the cover tape has the same handedness. The footprint is the land pattern as drawn, not mirrored. A second reader checked this on November 30 and found a further ground: the p.4 mounting sketch shows the soldered part from above with its small square mark on the ledge of the back, at the corner that the p.1 plan gives to pin 1 when the plan is read as the back view. Read as the lens-side view the mark would be at the other end of that lead side.",
-    "Red gets 1.0 k, green and blue 510 ohm (frozen parts list, LED series resistors row; prototype notes of November 27).",
-    "Dial wiper on the middle pad, track ends on the outside pads, dummies unconnected (owner, November 26 and 27). Pad 1 is the 3.3 V end on both dials; rotation direction is set in firmware.",
-    "Gate pull-downs are 10 k (range given: 10 to 22 k). No series gate resistors: the documents ask for none.",
-    "Gate pull-downs and wiper capacitors name U201 pads in \"near\". The module block had not been written when this file was; if its reference differs, change those six \"near\" fields.",
-    "No test pad in this block: the document's test-pad list names none of these nets. The wiper is reachable on dial pad 2 and the gates on the FET pads.",
-    "Part numbers are the documents' own: RK10J11E0034, XZMDKCBDDG45S-9, SI2312CDS-T1-GE3, RC0402FR-071KL, RC0402FR-07510RL, RC0402FR-0710KL, GRM155R71C104KA88D. None was looked up on a distributor page; stock is unchecked.",
-    "The dial footprint was used as it stands. It loads in pcbnew; nothing in it was changed."
-  ],
-  "open": [
-    "LED view. The frozen parts list says the LED's pin numbers are drawn from the lens side and that the footprint may need mirroring; this file reads the same drawings as seen from the back and does not mirror; a second reader agreed, from the line styles, the tape section and the p.4 mounting sketch. If the parts list is right, pads 1 and 2 and pads 4 and 3 are swapped and the LED stays dark (no damage: reverse voltage stays under 5 V). No rotation corrects a mirror. Meter the first LED before soldering: lens down, leads left and right, marked corner top right, the common anode must be the top-left lead.",
-    "LED hole and position. The footprint's hole is 3.2 mm (datasheet p.4); the locked drawing has 2.0 mm at 12.1 mm below the top edge, which was provisional until the LED was chosen. At 12.1 mm a 3.2 mm hole is tangent to the switch's centre pad. The LED centre must be at least 12.4 mm below the edge; 12.6 mm is suggested (front view 22.4, 12.6). This moves a locked position by 0.5 mm and needs the owner's nod. tools/build_control_cluster_preview.py and control-cluster.json were not edited.",
-    "FET row. The scripts draw four 2.4 x 2.9 mm outlines starting 2.0 mm from the LED centre and consider only the LED's 3.2 x 2.8 mm body. The LED's lands reach 3.3 mm and KiCad's SOT-23 lands are 3.35 mm across, so the inner two overlap the LED lands and the hole, and a row of four at that height cannot be widened: the dial bodies start 7.7 mm from the centre. One arrangement that clears by arithmetic (lands 0.325 mm apart, 0.1 mm outside the dials' 7.3 mm knob keep-out, clear of the cell): two columns 5.3 mm either side of the LED. Front view: red Q501 (17.1, 13.1) rot 0; green Q502 (17.1, 9.6) rot 180; blue Q503 (27.7, 13.1) rot 180; HOLD FET (27.7, 9.6) rot 0; LED (22.4, 12.6) rot 180. The upper two sit beside the switch's outer pads, 0.325 mm away, which makes those hand joints fiddly. It was not routed. The HOLD FET could instead sit with the latch. Courtyards do overlap in this arrangement, as they already do between the dials and the switch: each FET's courtyard (3.95 x 3.49 mm) overlaps the LED's by 0.27 mm, the left pair overlap the exposure dial's and the upper pair the switch's. The board script has to waive courtyard overlaps inside the control group or DRC will report them; the lands and bodies clear.",
-    "Which FET stands where is not in any script or note; the order given in Q501's notes is this file's choice. The power block must put its HOLD FET in the agreed place. As read on November 30, power.json places its HOLD FET (Q102) beside the latch FET, so only the three LED FETs stand by the LED unless the board script decides otherwise.",
-    "The six passives round the LED have little room: three 0402 fit in the strip between the LED and the cell (about 14.5 to 15.3 mm below the edge, which leaves 0.3 mm to the hole and 0.2 mm to the cell), but only the two lower lands (red and the anode at rotation 180) can be reached from there on the front layer. Green and blue get their resistors beside the upper lands: see R502 and R503. None of this was routed. The gate pull-downs are therefore placed at the module pads.",
-    "On the programming fixture (3.3 V fed to the rail, latch off) VLATCH is unpowered, so the LED cannot light unless the regulator back-feeds the latched node. If a status light is wanted on the fixture, the anode would have to move to 3.3 V.",
-    "Brightness through the hole is untested: the lens is 2.4 mm across at the bottom of a 3.2 mm hole 1.6 mm deep, in a black board. Green is about 6.5 times brighter than red and blue at equal current.",
-    "Dials: wiper position, the fold of the terminals and the reach to the pads are unchecked on a part (hardware/beta/README.md). The direction of rotation and the taper are calibrated in firmware."
-  ]
+   ],
+   "near": null,
+   "source": "datasheets/controls/Alps_RK10J_series_catalog.pdf p.1 (product table: single unit, 10 k, taper 1B, 20 V DC) and p.2 (Drawing No. 1: holes 1, dummy, 2, dummy, 3; circuit: 1 and 3 the track ends, 2 the wiper); pad names and positions from tools/build_dial_footprint.py and hardware/beta/README.md; wiring from docs/custom-pcb/p4-hardware-questions.md (Also to carry into the schematic: Dials, ESD)",
+   "notes": "Position is locked by docs/custom-pcb/control-cluster.json: knob centre at (9.4, 5.0) mm in the front view, rotation 0 (terminals point away from the top edge). Wiper to module pad 29 (GPIO20). Pad 1 is taken as the top (3.3 V) and pad 3 as the bottom (ground), the same on both dials. Which way the reading rises with rotation is a firmware matter: the wiring is symmetric and the footprint notes leave the direction to firmware. It was not worked out from Alps's drawings which end is clockwise. D1 and D2 are the dummy terminals: each has its own pad and no net (owner, November 26). The wiper is on the middle pad by the owner's best guess of November 27; if a metered part shows it on the second terminal, bridge pad 2 to the neighbouring D pad with solder (0.8 mm gap). The two MP pads take the folded metal tabs through a formed wire or strip, and ground the frame (ESD). The footprint also has one pad with no name: a 2.8 mm unplated hole, 5.2 mm from the knob centre toward the terminals. It is the window that shows the selected label from the back. The footprint owns it; the board script draws nothing for it. Layout rules the footprint does not enforce: no via, pad or silk within 7.3 mm of the knob centre; the wiper goes straight to the module pad with only its capacitor (Alps asks for a load above 1 megohm). The track draws 0.33 mA from 3.3 V whenever the board is on."
+  },
+  {
+   "ref": "D501",
+   "value": "XZMDKCBDDG45S-9",
+   "mpn": "XZMDKCBDDG45S-9",
+   "manufacturer": "SunLED",
+   "description": "RGB status LED, common anode, 3.2 x 2.8 mm gull-wing, mounted lens-down over a hole so it shows on the back",
+   "footprint": "GXB:SUNLED_XZMDKCBDDG45S-9_LensDown",
+   "fit": true,
+   "pins": [
+    {
+     "pad": "1",
+     "name": "K_RED",
+     "net": "LED_R_K",
+     "type": "passive"
+    },
+    {
+     "pad": "2",
+     "name": "A_COMMON",
+     "net": "VLATCH",
+     "type": "passive"
+    },
+    {
+     "pad": "3",
+     "name": "K_BLUE",
+     "net": "LED_B_K",
+     "type": "passive"
+    },
+    {
+     "pad": "4",
+     "name": "K_GREEN",
+     "net": "LED_G_K",
+     "type": "passive"
+    }
+   ],
+   "near": null,
+   "source": "datasheets/controls/SunLED_XZMDKCBDDG45S-9_datasheet.pdf p.1 (package drawing and circuit: 2 common anode, 1 red, 3 blue, 4 green; body 3.2 x 2.8, 5.2 over the leads, 1.9 +/-0.2 high) and p.4 (recommended soldering pattern: lands 1.4 x 0.8, 5.2 between column centres, 3.2 +/-0.1 hole; mounting sketch; tape drawing). The file on sunledusa.com on November 30 is byte for byte the stored copy. Supply rail: docs/power/NOTES.md (November 26: LED anodes on the input node) and docs/power/beta-power-tree.md (LED row).",
+   "notes": "Footprint written by tools/build_led_footprint.py from the datasheet land pattern, loaded with pcbnew and exported with kicad-cli. THE HOLE IS IN THE FOOTPRINT: an unnamed 3.2 mm unplated pad at its origin, through every layer. The board script draws no hole for the LED. The preview scripts and control-cluster.json still show a provisional 2.0 mm hole; the datasheet asks for 3.2 +/-0.1 mm. Pad positions follow the datasheet drawings as drawn, read as the part seen from its back (lens hidden), which is the view from the parts side (the p.4 mounting sketch, drawn from above the soldered part, shows the square mark on the back at the same corner, so the reading does not rest on line styles alone): at rotation 0, pad 1 is top right, 2 top left, 3 bottom left, 4 bottom right, leads to the left and right. The frozen parts list reads the drawing as seen from the lens side; see \"open\". Position: the locked centre is (22.4, 12.1) mm in the front view, but with a 3.2 mm hole its edge touches the switch's centre pad, which ends 10.5 mm below the top edge. Place it at (22.4, 12.6): hole edge 0.5 mm from the switch pads and 1.3 mm from the cell. Suggested rotation 180: blue and the anode then face the module and latch side (front-view right), green and red the other side. Copper reaches 3.3 mm either side of the centre along the leads, so the FET positions drawn in the scripts (2.0 mm from the centre) do not fit; see \"open\". Anode on the latched cell node, so brightness follows the cell; currents at 3.7 V are about 2 mA per colour (parts list figures). Height 1.9 +/-0.2 mm. Blue is rated 250 V and green 450 V ESD. On the hot plate the lens faces the plate through the hole. No copper on any layer closer than 0.3 mm to the hole, which is where the LED's own lands start. The three cathodes go through their resistors straight to module pins, which sink the current; the anode stays on VLATCH."
+  },
+  {
+   "ref": "R501",
+   "value": "1k",
+   "mpn": "RC0402FR-071KL",
+   "manufacturer": "Yageo",
+   "description": "1k 0402: current limit for the red LED, between its cathode and the module pin that sinks it",
+   "footprint": "Resistor_SMD:R_0402_1005Metric",
+   "fit": true,
+   "pins": [
+    {
+     "pad": "1",
+     "name": "1",
+     "net": "LED_R_K",
+     "type": "passive"
+    },
+    {
+     "pad": "2",
+     "name": "2",
+     "net": "LED_R",
+     "type": "passive"
+    }
+   ],
+   "near": "D501.1",
+   "source": "docs/custom-pcb/p4-hardware-questions.md (parts table: LED resistors 1.0 k, 510, 510 kept); docs/custom-pcb/beta-parts-list.md (LED series resistors: 1.0 k red, 510 ohm green, 510 ohm blue; design values: currents)",
+   "notes": "The module pin (U201.56) sinks the LED's current directly; there is no FET (owner, December 2). Stands beside the LED's red cathode land."
+  },
+  {
+   "ref": "R502",
+   "value": "510",
+   "mpn": "RC0402FR-07510RL",
+   "manufacturer": "Yageo",
+   "description": "510 0402: current limit for the green LED, between its cathode and the module pin that sinks it",
+   "footprint": "Resistor_SMD:R_0402_1005Metric",
+   "fit": true,
+   "pins": [
+    {
+     "pad": "1",
+     "name": "1",
+     "net": "LED_G_K",
+     "type": "passive"
+    },
+    {
+     "pad": "2",
+     "name": "2",
+     "net": "LED_G",
+     "type": "passive"
+    }
+   ],
+   "near": "D501.4",
+   "source": "docs/custom-pcb/p4-hardware-questions.md (parts table: LED resistors 1.0 k, 510, 510 kept); docs/custom-pcb/beta-parts-list.md (LED series resistors: 1.0 k red, 510 ohm green, 510 ohm blue; design values: currents)",
+   "notes": "The module pin (U201.57) sinks the LED's current directly; there is no FET (owner, December 2). Stands beside the LED's green cathode land."
+  },
+  {
+   "ref": "R503",
+   "value": "510",
+   "mpn": "RC0402FR-07510RL",
+   "manufacturer": "Yageo",
+   "description": "510 0402: current limit for the blue LED, between its cathode and the module pin that sinks it",
+   "footprint": "Resistor_SMD:R_0402_1005Metric",
+   "fit": true,
+   "pins": [
+    {
+     "pad": "1",
+     "name": "1",
+     "net": "LED_B_K",
+     "type": "passive"
+    },
+    {
+     "pad": "2",
+     "name": "2",
+     "net": "LED_B",
+     "type": "passive"
+    }
+   ],
+   "near": "D501.3",
+   "source": "docs/custom-pcb/p4-hardware-questions.md (parts table: LED resistors 1.0 k, 510, 510 kept); docs/custom-pcb/beta-parts-list.md (LED series resistors: 1.0 k red, 510 ohm green, 510 ohm blue; design values: currents)",
+   "notes": "The module pin (U201.58) sinks the LED's current directly; there is no FET (owner, December 2). Stands beside the LED's blue cathode land."
+  }
+ ],
+ "nets": [
+  {
+   "name": "GND",
+   "class": "power",
+   "description": "ground: dial bottom ends and metal tabs, wiper capacitors, FET sources, gate pull-downs"
+  },
+  {
+   "name": "3V3",
+   "class": "power",
+   "description": "the 3.3 V rail: the top end of both dial tracks (0.33 mA each)"
+  },
+  {
+   "name": "VLATCH",
+   "class": "power",
+   "description": "the latched cell node: here it feeds only the LED's common anode, about 6 mA with all three colours lit; 0.2 mm track is enough"
+  },
+  {
+   "name": "DIAL_ASA",
+   "class": "signal",
+   "description": "ASA dial wiper to module pad 30 (GPIO21, ADC), 100 nF at the module end; 0 to 3.3 V"
+  },
+  {
+   "name": "DIAL_EXP",
+   "class": "signal",
+   "description": "exposure dial wiper to module pad 29 (GPIO20, ADC), 100 nF at the module end; 0 to 3.3 V"
+  },
+  {
+   "name": "LED_R_K",
+   "class": "signal",
+   "description": "local: red cathode (LED pad 1) to R501"
+  },
+  {
+   "name": "LED_G_K",
+   "class": "signal",
+   "description": "local: green cathode (LED pad 4) to R502"
+  },
+  {
+   "name": "LED_B_K",
+   "class": "signal",
+   "description": "local: blue cathode (LED pad 3) to R503"
+  },
+  {
+   "name": "LED_R",
+   "class": "signal",
+   "description": "red LED, after its resistor: module pad 56 (GPIO29) sinks it; low lights the LED"
+  },
+  {
+   "name": "LED_G",
+   "class": "signal",
+   "description": "green LED, after its resistor: module pad 57 (GPIO30)"
+  },
+  {
+   "name": "LED_B",
+   "class": "signal",
+   "description": "blue LED, after its resistor: module pad 58 (GPIO31)"
+  }
+ ],
+ "assumptions": [
+  "LED anode on VLATCH, the latched cell node. The P4 document keeps the LED and its 1.0 k, 510, 510 resistors without naming the rail; the rail comes from docs/power/NOTES.md (November 26: \"LED anodes on the input node\") and the frozen power tree (LED from the input node, so a fault blink works with the 3.3 V rail off). The resistor values were sized for the cell voltage. On 3.3 V green and blue would get about 1.2 mA and a part 0.7 V above typical would be dark.",
+  "LED pin positions: the datasheet's p.1 plan and p.4 land pattern are taken to show the part from its back (lens away from the viewer), as it is seen on the board from the parts side. Grounds: the lens circle and the polarity mark are drawn dashed in the plan, the step of the back is drawn solid, the side view puts the reflector cup on the lead-foot side, and the tape drawing seen from the cover tape has the same handedness. The footprint is the land pattern as drawn, not mirrored. A second reader checked this on November 30 and found a further ground: the p.4 mounting sketch shows the soldered part from above with its small square mark on the ledge of the back, at the corner that the p.1 plan gives to pin 1 when the plan is read as the back view. Read as the lens-side view the mark would be at the other end of that lead side.",
+  "Red gets 1.0 k, green and blue 510 ohm (frozen parts list, LED series resistors row; prototype notes of November 27).",
+  "Dial wiper on the middle pad, track ends on the outside pads, dummies unconnected (owner, November 26 and 27). Pad 1 is the 3.3 V end on both dials; rotation direction is set in firmware.",
+  "Part numbers are the documents' own: RK10J11E0034, XZMDKCBDDG45S-9, SI2312CDS-T1-GE3, RC0402FR-071KL, RC0402FR-07510RL, RC0402FR-0710KL, GRM155R71C104KA88D. None was looked up on a distributor page; stock is unchecked.",
+  "The dial footprint was used as it stands. It loads in pcbnew; nothing in it was changed.",
+  "The LED's FETs and gate pull-downs and the dial wiper capacitors were removed at the owner's request on December 2 ('hardware is expensive, software is free')."
+ ],
+ "open": [
+  "LED view. The frozen parts list says the LED's pin numbers are drawn from the lens side and that the footprint may need mirroring; this file reads the same drawings as seen from the back and does not mirror; a second reader agreed, from the line styles, the tape section and the p.4 mounting sketch. If the parts list is right, pads 1 and 2 and pads 4 and 3 are swapped and the LED stays dark (no damage: reverse voltage stays under 5 V). No rotation corrects a mirror. Meter the first LED before soldering: lens down, leads left and right, marked corner top right, the common anode must be the top-left lead.",
+  "LED hole and position. The footprint's hole is 3.2 mm (datasheet p.4); the locked drawing has 2.0 mm at 12.1 mm below the top edge, which was provisional until the LED was chosen. At 12.1 mm a 3.2 mm hole is tangent to the switch's centre pad. The LED centre must be at least 12.4 mm below the edge; 12.6 mm is suggested (front view 22.4, 12.6). This moves a locked position by 0.5 mm and needs the owner's nod. tools/build_control_cluster_preview.py and control-cluster.json were not edited.",
+  "On the programming fixture (3.3 V fed to the rail, latch off) VLATCH is unpowered, so the LED cannot light unless the regulator back-feeds the latched node. If a status light is wanted on the fixture, the anode would have to move to 3.3 V.",
+  "Brightness through the hole is untested: the lens is 2.4 mm across at the bottom of a 3.2 mm hole 1.6 mm deep, in a black board. Green is about 6.5 times brighter than red and blue at equal current.",
+  "Dials: wiper position, the fold of the terminals and the reach to the pads are unchecked on a part (hardware/beta/README.md). The direction of rotation and the taper are calibrated in firmware.",
+  "LED position. D501 is locked at LED (22.4, 12.6) rot 180 in the front view (the board script reads this sentence). With the FETs gone the pocket round it holds only its three resistors.",
+  "LED driven from the module's pins (owner, December 2): firmware lights a colour by driving its pin low and puts it out by leaving the pin as an input or driving it high; it must never enable a pull-down on these pins. With the anode on VLATCH, in the milliseconds before the 3.3 V rail is up a small current can flow through the LED and the pin's protection into the rail; whether that shows as a glimmer is to be seen on the first board.",
+  "Dial wipers have no capacitor (owner, December 2): firmware averages the readings. The wiper's source resistance is up to 2.5 k."
+ ]
 }

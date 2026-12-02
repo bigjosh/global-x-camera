@@ -36,7 +36,7 @@ Each block owns a range of reference numbers, so files written separately cannot
 | `module.json` | the ESP32-P4 module, its decoupling, enable network, radio hold-off, programming pads, spare-pin pads | 200 to 299 |
 | `camera.json` | camera connector, the three sensor regulators, 12 MHz oscillator, camera bus parts | 300 to 399 |
 | `sd.json` | card socket, card power switch, pull-ups, series resistors, protection footprints | 400 to 499 |
-| `controls.json` | two dials, RGB LED, its three FETs and resistors | 500 to 599 |
+| `controls.json` | two dials, RGB LED and its three resistors | 500 to 599 |
 | `sensors.json` | RTC and its backup network, orientation sensor, their bus pull-ups | 600 to 699 |
 | `antenna.json` | matching network, printed antenna | 700 to 799 |
 
@@ -110,7 +110,7 @@ Module pads (the module block wires the pad; the block that uses the signal wire
 | 32 | `ADC_SPARE` | module (test pad) |
 | 19, 20 | `TP_GPIO4`, `TP_GPIO5` | module (test pads) |
 | 55 | `HOLD_M` | power (series position to `HOLD` at the HOLD FET's gate) |
-| 56, 57, 58 | `LED_R_GATE`, `LED_G_GATE`, `LED_B_GATE` | controls |
+| 56, 57, 58 | `LED_R`, `LED_G`, `LED_B` | controls (each pin sinks one LED colour through its resistor) |
 | 59, 60 | `I2C_SCL`, `I2C_SDA` | sensors |
 | 54 | `IMU_INT1` | sensors |
 | 82 | `RADIO_EN` | module |
