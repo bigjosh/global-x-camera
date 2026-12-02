@@ -29,7 +29,7 @@ Order form options:
   UL marking: None
   Date code: None
   Add serial numbers: None
-  Impedance control: TICK (the hardware document says to order it for the pairs; price is set at review)
+  Impedance control: NOT ticked. The camera pairs are short (under 15 mm) and two of the three are 0.127 / 0.127 mm all the way from the connector, which calculates to about 100 ohm on the standard structure as drawn.
   Custom stackup: not ticked (a listed standard structure is used)
   Half-cut/Castellated holes: NOT ticked (the module is castellated, this board is not)
   Edge plating, Via in pad, All vias filled with resin and capped, Z-axis milling, Countersink: not ticked
@@ -40,29 +40,39 @@ Text for "Other special request":
 
 4 layers, 1.6 mm, MATTE BLACK mask both sides, white legend on TOP only, ENIG. All parts are on top. The BOTTOM is the visible face of the product.
 
-1. Stack-up: your standard 4-layer 1.6 mm structure (1 oz finished outer, 1 oz inner, 7628 prepreg, 1.03 mm core, inner residual copper above 60 %). L2 is a solid ground plane.
-2. Impedance: nets CSI_D0_P/N, CSI_CK_P/N, CSI_D1_P/N on L1 are 100 ohm differential +/-10 %, reference L2, drawn 0.17 mm track / 0.18 mm gap. You may change track and gap by up to 0.03 mm to reach 100 ohm; tell me the final values. Net RF_OUT / ANT_FEED on L1 (0.30 mm) is 50 ohm, for reference only: do not change it, no coupon needed.
-3. Vias: 0.3 mm hole, 0.6 mm pad, ALL tented (covered by solder mask) on both sides. Not plugged, not filled.
-4. Bottom solder mask: the "GLOBAL X" lettering (about 30 x 3 mm) is made of mask openings over copper and must be produced exactly as in the bottom mask file. Do not remove, resize, join or "repair" these openings. The square pads with a plated hole under the letters are intended.
+1. Stack-up: your standard 4-layer 1.6 mm structure (1 oz finished outer, 1 oz inner, 7628 prepreg, 1.03 mm core, inner residual copper above 60 %). Layer order top to bottom: F_Cu, In1_Cu, In2_Cu, B_Cu. In1 is a solid ground plane. No impedance control is ordered: produce every track as drawn. The 0.127 mm tracks and gaps within 5 mm of J301 (the 30-pad 0.35 mm pitch connector beside the cut-out) are intended.
+2. Holes of 0.3 mm: all are vias, TENTED (covered by solder mask) on both sides, not plugged, not filled, EXCEPT the six in the round gold pads on the bottom (item 4).
+3. Bottom solder mask, lettering: the "GLOBAL X" lettering (about 30 x 3 mm) is made of mask openings over copper and must be produced exactly as in the bottom mask file. Do not remove, resize, join or "repair" these openings.
+4. Bottom solder mask, contacts: beside the lettering there are six round gold contact pads, each a 1.4 mm mask opening on a 1.6 mm copper disc (the opening is smaller than the copper on purpose: do not enlarge it), each with a 0.3 mm plated hole at its centre that is open in the mask on BOTH sides, as in the mask files. Round them is a rounded-rectangle outline 0.3 mm wide, and round one of the 3.2 mm holes a ring. The outline and the ring are mask openings over the copper pour with no pad under them: they are intended gold artwork. Do not remove, resize or join any of these. If your process needs these six holes treated differently for a clean gold finish, please tell me before production.
 5. NO factory marking on the BOTTOM side: no product number, date code, UL mark or text. "Remove product No." is selected. If a mark cannot be avoided, put it on the TOP silkscreen inside the outline of U201.
-6. Routing: one internal cut-out (camera slot, about 7.1 x 9.2 mm, inside corners R0.5 mm: use a 1.0 mm cutter) and the outline with R3 corners, as on the outline layer. Three non-plated holes: 2 x 2.8 mm and 1 x 3.2 mm. Your standard tolerances apply: routing +/-0.2 mm, drilled non-plated holes +/-0.05 mm.
-7. Solder mask on pads: keep a mask bridge wherever pads are 0.22 mm or more apart. At J301 (0.35 mm pitch) and U602 (LGA-12) open the mask across each pad row instead; do not reduce any pad. Pad openings may be compensated for your process; the lettering in item 4 may not.
+6. Routing: one internal cut-out (camera slot, about 7.1 x 9.2 mm, inside corners R0.5 mm: use a 1.0 mm cutter) and the outline with R3.18 mm corners, as on the outline layer. Five non-plated holes: 2 x 2.8 mm and 3 x 3.2 mm. Your standard tolerances apply: routing +/-0.2 mm, drilled non-plated holes +/-0.05 mm.
+7. Solder mask on pads: keep a mask bridge wherever pads are 0.22 mm or more apart. At J301 (0.35 mm pitch) and U602 (LGA-12) open the mask across each pad row instead; do not reduce any pad. Other pad openings may be compensated for your process; the lettering (item 3) and the contact pads, outline and ring (item 4) may not.
 8. One area at the board edge has no copper on any layer (antenna). Do not add copper balancing or thieving anywhere.
-9. Deliver as single boards, no X-out, with paper between boards so the matte face is not scratched.
+9. The bottom silkscreen and bottom paste files are empty on purpose.
+10. Deliver as single boards, no X-out, with paper between boards so the matte face is not scratched.
 
-Files:
-  gerbers/gxb-B_Cu.gbr
-  gerbers/gxb-B_Mask.gbr
-  gerbers/gxb-B_Paste.gbr
-  gerbers/gxb-B_Silkscreen.gbr
-  gerbers/gxb-Edge_Cuts.gbr
-  gerbers/gxb-F_Cu.gbr
-  gerbers/gxb-F_Mask.gbr
-  gerbers/gxb-F_Paste.gbr
-  gerbers/gxb-F_Silkscreen.gbr
-  gerbers/gxb-In1_Cu.gbr
-  gerbers/gxb-In2_Cu.gbr
-  drill/gxb-NPTH-drl_map.pdf
-  drill/gxb-NPTH.drl
-  drill/gxb-PTH-drl_map.pdf
-  drill/gxb-PTH.drl
+Stencil (order it with the boards):
+  Stencil type: Non-framework
+  Stencil side: Top
+  Thickness: 0.08mm (J301's 0.18 x 0.31 mm pads release poorly from 0.10 mm: area ratio 0.57 against 0.71)
+  Existing fiducials: None
+  Quantity: 1
+  Source file: gxb-F_Paste.gbr, cut 1:1 with no reduction beyond the maker's default
+  Module pads (U201): keep the 88 openings of U201 (0.7 x 1.5 mm): they tin the lands thinly on the hot plate, and the module is soldered to them afterwards with an iron. This is the lead's choice, recorded in module.json; the owner may instead ask the maker to leave those 88 openings out.
+  Unfitted footprints: the paste file has no opening for any footprint that gets no part
+
+Files in gxb-beta-p4-r1-fab.zip (all in one folder):
+  gxb-B_Cu.gbr
+  gxb-B_Mask.gbr
+  gxb-B_Paste.gbr
+  gxb-B_Silkscreen.gbr
+  gxb-Edge_Cuts.gbr
+  gxb-F_Cu.gbr
+  gxb-F_Mask.gbr
+  gxb-F_Paste.gbr
+  gxb-F_Silkscreen.gbr
+  gxb-In1_Cu.gbr
+  gxb-In2_Cu.gbr
+  gxb-NPTH.drl
+  gxb-PTH.drl
+  ORDER-NOTES.txt

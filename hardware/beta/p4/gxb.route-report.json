@@ -1,11 +1,11 @@
 {
- "board": "/tmp/tmphswapb96/gxb.kicad_pcb",
- "output": "/tmp/tmphswapb96/routed0.kicad_pcb",
+ "board": "/tmp/tmp86in00aq/gxb.kicad_pcb",
+ "output": "/tmp/tmp86in00aq/routed0.kicad_pcb",
  "tool": "tools/route_p4_b.py",
  "grid_mm": 0.05,
  "search_core": "C",
  "coordinates": "mm from the top-left corner of the board outline, front view",
- "run_time_s": 393.6,
+ "run_time_s": 417.8,
  "layers": [
   "F.Cu",
   "In1.Cu",
@@ -3235,7 +3235,7 @@
    {
     "check": "cell path resistance, J101 to U101 VIN (mOhm, tracks and vias; the FET itself is not counted)",
     "value": 22.5,
-    "limit": "under 40.0",
+    "limit": "under 30.0",
     "ok": true,
     "detail": {
      "vcell_mohm": 13.54,
@@ -3312,8 +3312,8 @@
     ]
    },
    {
-    "check": "ground vias beside the cell - pad J102 (within 1 mm of the pad)",
-    "value": 6,
+    "check": "ground vias joined to the cell - pad J102 by its own tracks",
+    "value": 4,
     "limit": "at least 3",
     "ok": true
    },
@@ -3537,7 +3537,7 @@
    {
     "check": "CAM_2V8: regulator to connector pad over front copper alone, no via (mOhm), and the share of that current that passes through each capacitor's pad",
     "value": "17.0 mOhm, {'C307.1': 1.0, 'C308.1': 1.0}",
-    "limit": "under 20.0 mOhm on the front; each capacitor at least 0.5 (on the path, not on a spur)",
+    "limit": "under 18.5 mOhm on the front; each capacitor at least 0.5 (on the path, not on a spur)",
     "ok": true,
     "detail": {
      "track_mm_by_layer_and_width": {
@@ -3590,13 +3590,13 @@
      "narrow_tracks_on_those_nets": {
       "CAM_2V8": [
        "F.Cu 0.2 mm wide, 0.89 mm long near (67.34, 15.94)",
-       "F.Cu 0.2 mm wide, 0.65 mm long near (70.72, 16.03)",
-       "F.Cu 0.2 mm wide, 3.11 mm long near (69.07, 16.2)",
+       "F.Cu 0.2 mm wide, 0.55 mm long near (67.06, 18.49)",
+       "F.Cu 0.3 mm wide, 0.66 mm long near (66.5, 20.3)",
+       "F.Cu 0.3 mm wide, 1.43 mm long near (66.65, 19.55)",
        "F.Cu 0.3 mm wide, 1.15 mm long near (65.39, 20.13)",
        "F.Cu 0.3 mm wide, 0.86 mm long near (66.04, 20.45)",
-       "F.Cu 0.2 mm wide, 0.86 mm long near (71.25, 15.85)",
-       "F.Cu 0.3 mm wide, 1.43 mm long near (66.65, 19.55)",
-       "F.Cu 0.2 mm wide, 1.36 mm long near (67.8, 18.35)"
+       "F.Cu 0.2 mm wide, 1.36 mm long near (67.8, 18.35)",
+       "F.Cu 0.2 mm wide, 0.93 mm long near (71.88, 16.12)"
       ]
      },
      "excepted": {
@@ -3613,13 +3613,13 @@
      "found": [],
      "areas": [
       "antenna",
-      "antenna_tip",
       "logo",
+      "antenna_tip",
+      "antenna patch and tip clearance: no copper",
       "503398 pattern prohibition area: beside the detect lever",
       "503398 pattern prohibition area: cam slider",
       "503398 pattern prohibition area: left wall",
       "503398 pattern prohibition area: under the shell",
-      "antenna patch and tip clearance: no copper",
       "contacts"
      ],
      "nearest_land_to_an_opening": "1.13 mm, GND via at (11.00, 42.90)"
