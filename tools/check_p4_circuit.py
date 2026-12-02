@@ -21,7 +21,7 @@ STANDARD = Path('/usr/share/kicad/footprints')
 RANGES = {'power': 100, 'module': 200, 'camera': 300, 'sd': 400, 'controls': 500, 'sensors': 600, 'antenna': 700}
 TYPES = {'power_in', 'power_out', 'input', 'output', 'bidirectional', 'passive', 'open_collector', 'no_connect'}
 CLASSES = {'power', 'signal', 'diff100', 'rf50'}
-SUPPLIES = {'GND', 'VCELL', 'VLATCH', '3V3', 'VO4', 'VSD', 'CAM_2V8', 'CAM_1V8', 'CAM_1V2'}
+SUPPLIES = {'GND', 'VCELL', 'VLATCH', '3V3', 'VO4', 'CAM_2V8', 'CAM_1V8', 'CAM_1V2'}
 NO_SOURCE_NEEDED = {'GND'}                 # ground has no source pin; the schematic adds a power flag
 
 

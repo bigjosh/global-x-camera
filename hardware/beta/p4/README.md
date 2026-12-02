@@ -35,7 +35,7 @@ Each block owns a range of reference numbers, so files written separately cannot
 | `power.json` | cell pads, charge pads, latch (with the shutter switch), 3.3 V buck-boost, reset supervisor, cell sense | 100 to 199 |
 | `module.json` | the ESP32-P4 module, its decoupling, enable network, radio hold-off, programming pads, spare-pin pads | 200 to 299 |
 | `camera.json` | camera connector, the three sensor regulators, 12 MHz oscillator, camera bus parts | 300 to 399 |
-| `sd.json` | card socket, card power switch, pull-ups, series resistors, protection footprints | 400 to 499 |
+| `sd.json` | card socket, pull-ups, series resistors, protection footprints | 400 to 499 |
 | `controls.json` | two dials, RGB LED and its three resistors | 500 to 599 |
 | `sensors.json` | RTC and its backup network, orientation sensor, their bus pull-ups | 600 to 699 |
 | `antenna.json` | matching network, printed antenna | 700 to 799 |
@@ -88,7 +88,7 @@ Rules:
 
 ## Net names that cross blocks
 
-Supplies: `GND`, `VCELL` (the raw cell, ahead of the latch), `VLATCH` (the latched node), `3V3`, `VO4` (module pad 66, the 1.8 V camera pull-up supply), `VSD` (the switched card rail), `CAM_2V8`, `CAM_1V8`, `CAM_1V2`.
+Supplies: `GND`, `VCELL` (the raw cell, ahead of the latch), `VLATCH` (the latched node), `3V3`, `VO4` (module pad 66, the 1.8 V camera pull-up supply), `CAM_2V8`, `CAM_1V8`, `CAM_1V2`.
 
 Module pads (the module block wires the pad; the block that uses the signal wires the rest):
 
@@ -103,7 +103,6 @@ Module pads (the module block wires the pad; the block that uses the signal wire
 | 66 | `VO4` | camera |
 | 23 to 28 | `SD_D1_M`, `SD_D0_M`, `SD_CLK_M`, `SD_CMD_M`, `SD_D3_M`, `SD_D2_M` | sd (series resistors to `SD_D1` and so on at the socket) |
 | 22 | `SD_CD` | sd |
-| 78 | `SD_PWR_EN` | sd |
 | 29 | `DIAL_EXP` | controls |
 | 30 | `DIAL_ASA` | controls |
 | 31 | `CELL_SENSE` | power |

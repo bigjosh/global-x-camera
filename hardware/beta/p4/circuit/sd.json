@@ -31,7 +31,7 @@
     {
      "pad": "4",
      "name": "VDD",
-     "net": "VSD",
+     "net": "3V3",
      "type": "power_in"
     },
     {
@@ -82,159 +82,6 @@
    "notes": "KiCad 10.0.8 has no footprint for this part, so GXB:MOLEX_503398-1892_microSD was drawn from sheet 2 by tools/build_microsd_footprint.py. Footprint as drawn: card entry toward -y, terminal lands at that end, pad 1 on the left. Pad 9 is the detect switch and pad 10 the detect lever; SH is the four shell lands. Card detect is active low: SD_CD is low with a card in, high (R414) with none. The footprint carries four rule areas on F.Cu (no track, via or fill): the drawing's pattern prohibition area, under most of the body. Tracks leave the terminal lands through the 1.35 mm strip between the lands and that area, or by a via in the strip. Body 13.1 x 14.05 mm; a locked card ends 2.8 mm beyond the body front (10.215 mm from the footprint origin), an ejected one 6.2 mm. Keep parts clear of the bulge in the courtyard on the right side wall: a card put in upside down sticks out there. Not checked against a part."
   },
   {
-   "ref": "U401",
-   "value": "TPS22918",
-   "mpn": "TPS22918DBVR",
-   "manufacturer": "Texas Instruments",
-   "description": "Card power switch, 3V3 to VSD, slew-controlled, with output discharge",
-   "footprint": "Package_TO_SOT_SMD:SOT-23-6",
-   "fit": true,
-   "pins": [
-    {
-     "pad": "1",
-     "name": "VIN",
-     "net": "3V3",
-     "type": "power_in"
-    },
-    {
-     "pad": "2",
-     "name": "GND",
-     "net": "GND",
-     "type": "power_in"
-    },
-    {
-     "pad": "3",
-     "name": "ON",
-     "net": "SD_PWR_EN",
-     "type": "input"
-    },
-    {
-     "pad": "4",
-     "name": "CT",
-     "net": "SD_CT",
-     "type": "passive"
-    },
-    {
-     "pad": "5",
-     "name": "QOD",
-     "net": "VSD",
-     "type": "passive"
-    },
-    {
-     "pad": "6",
-     "name": "VOUT",
-     "net": "VSD",
-     "type": "power_out"
-    }
-   ],
-   "near": "J401.4",
-   "source": "datasheets/power/TI_TPS22918_datasheet.pdf p.3 (pin table, DBV top view), p.28 (land pattern DBV0006A: lands 1.1 x 0.6, 2.6 between rows, 0.95 pitch); docs/custom-pcb/p4-hardware-questions.md parts table (TPS22918DBVR becomes the SD card switch)",
-   "notes": "ON is active high and must not float (p.3): R401 holds it low until firmware drives pad 78. KiCad SOT-23-6 has the same numbering as TI's land pattern; its lands are 1.325 x 0.6 at 2.275 between rows, a little longer inward than TI's. 53 mohm typical at 3.3 V (p.5): about 5 mV for each 100 mA. QOD is tied to VOUT by a track (no link), so the card rail is discharged when the switch is off."
-  },
-  {
-   "ref": "C401",
-   "value": "1u",
-   "mpn": "GRM155R61E105KA12D",
-   "manufacturer": "Murata",
-   "description": "Card switch input capacitor, 1 uF 25 V X5R 0402",
-   "footprint": "Capacitor_SMD:C_0402_1005Metric",
-   "fit": true,
-   "pins": [
-    {
-     "pad": "1",
-     "name": "1",
-     "net": "3V3",
-     "type": "passive"
-    },
-    {
-     "pad": "2",
-     "name": "2",
-     "net": "GND",
-     "type": "passive"
-    }
-   ],
-   "near": "U401.1",
-   "source": "datasheets/power/TI_TPS22918_datasheet.pdf p.4 (recommended CIN 1 uF) and p.17 (9.2.2.1, close to the pins); docs/custom-pcb/p4-hardware-questions.md parts table (1 uF line)",
-   "notes": "Not named for this place in the hardware document; fitted because the datasheet's operating conditions ask for it."
-  },
-  {
-   "ref": "C402",
-   "value": "470p",
-   "mpn": "GRM1555C1H471JA01D",
-   "manufacturer": "Murata",
-   "description": "Card switch slew capacitor on CT, 470 pF 50 V C0G 0402",
-   "footprint": "Capacitor_SMD:C_0402_1005Metric",
-   "fit": true,
-   "pins": [
-    {
-     "pad": "1",
-     "name": "1",
-     "net": "SD_CT",
-     "type": "passive"
-    },
-    {
-     "pad": "2",
-     "name": "2",
-     "net": "GND",
-     "type": "passive"
-    }
-   ],
-   "near": "U401.4",
-   "source": "datasheets/power/TI_TPS22918_datasheet.pdf p.14 (Table 2: 470 pF gives 850 us rise at 3.3 V) and p.15 (Table 3: 16 V rating or more); docs/custom-pcb/p4-hardware-questions.md parts table (CT 470 pF)",
-   "notes": "With 10.1 uF on VSD the inrush is about 30 mA (p.19 equation 9)."
-  },
-  {
-   "ref": "R401",
-   "value": "10k",
-   "mpn": "RC0402FR-0710KL",
-   "manufacturer": "Yageo",
-   "description": "Pull-down on SD_PWR_EN: card off until firmware turns it on",
-   "footprint": "Resistor_SMD:R_0402_1005Metric",
-   "fit": true,
-   "pins": [
-    {
-     "pad": "1",
-     "name": "1",
-     "net": "SD_PWR_EN",
-     "type": "passive"
-    },
-    {
-     "pad": "2",
-     "name": "2",
-     "net": "GND",
-     "type": "passive"
-    }
-   ],
-   "near": "U401.3",
-   "source": "docs/custom-pcb/p4-hardware-questions.md pin table (SD power enable, GPIO50, pad 78: 10 k pull-down); datasheets/power/TI_TPS22918_datasheet.pdf p.3 (ON must not float)"
-  },
-  {
-   "ref": "LK402",
-   "value": "0R",
-   "mpn": "PMR03EZPJ000",
-   "manufacturer": "Rohm",
-   "description": "Bypass link site across the card switch, 3V3 to VSD, not fitted",
-   "footprint": "Resistor_SMD:R_0603_1608Metric",
-   "fit": false,
-   "pins": [
-    {
-     "pad": "1",
-     "name": "1",
-     "net": "3V3",
-     "type": "passive"
-    },
-    {
-     "pad": "2",
-     "name": "2",
-     "net": "VSD",
-     "type": "passive"
-    }
-   ],
-   "near": "U401.6",
-   "source": "docs/custom-pcb/p4-hardware-questions.md parts table (bypass link site, PMR03EZPJ000: SD-switch bypass only); docs/custom-pcb/beta-parts-list.md (0603 site, 0 fitted)",
-   "notes": "Not fitted. If it is ever fitted, remove LK401 or U401 first: otherwise the discharge path loads 3V3 whenever the card is switched off."
-  },
-  {
    "ref": "C403",
    "value": "10u",
    "mpn": "GRM188R61A106KE69J",
@@ -246,7 +93,7 @@
     {
      "pad": "1",
      "name": "1",
-     "net": "VSD",
+     "net": "3V3",
      "type": "passive"
     },
     {
@@ -257,7 +104,8 @@
     }
    ],
    "near": "J401.4",
-   "source": "docs/custom-pcb/p4-hardware-questions.md \"Card power loss during a write: keep at least 10 uF at the socket\"; parts table (10 uF 0603 line)"
+   "source": "docs/custom-pcb/p4-hardware-questions.md \"Card power loss during a write: keep at least 10 uF at the socket\"; parts table (10 uF 0603 line)",
+   "notes": "Now on the 3.3 V rail at the socket: the card has no switch of its own."
   },
   {
    "ref": "C404",
@@ -271,7 +119,7 @@
     {
      "pad": "1",
      "name": "1",
-     "net": "VSD",
+     "net": "3V3",
      "type": "passive"
     },
     {
@@ -283,7 +131,7 @@
    ],
    "near": "J401.4",
    "source": "docs/custom-pcb/p4-hardware-questions.md parts table (100 nF line); the block brief asks for 100 nF beside the 10 uF",
-   "notes": "Nearest the VDD land; C403 behind it."
+   "notes": "Nearest the VDD land; C403 behind it. Now on the 3.3 V rail at the socket: the card has no switch of its own."
   },
   {
    "ref": "R402",
@@ -297,7 +145,7 @@
     {
      "pad": "1",
      "name": "1",
-     "net": "VSD",
+     "net": "3V3",
      "type": "passive"
     },
     {
@@ -322,7 +170,7 @@
     {
      "pad": "1",
      "name": "1",
-     "net": "VSD",
+     "net": "3V3",
      "type": "passive"
     },
     {
@@ -347,7 +195,7 @@
     {
      "pad": "1",
      "name": "1",
-     "net": "VSD",
+     "net": "3V3",
      "type": "passive"
     },
     {
@@ -372,7 +220,7 @@
     {
      "pad": "1",
      "name": "1",
-     "net": "VSD",
+     "net": "3V3",
      "type": "passive"
     },
     {
@@ -397,7 +245,7 @@
     {
      "pad": "1",
      "name": "1",
-     "net": "VSD",
+     "net": "3V3",
      "type": "passive"
     },
     {
@@ -578,7 +426,7 @@
     {
      "pad": "1",
      "name": "1",
-     "net": "VSD",
+     "net": "3V3",
      "type": "passive"
     },
     {
@@ -775,26 +623,6 @@
    "near": "R403.2",
    "source": "docs/custom-pcb/p4-hardware-questions.md \"Also to carry\", test pads (SD CLK, SD CMD, SD D0, the switched card rail)",
    "notes": "A bare 1.0 mm pad: no part. Keep the stub to it short."
-  },
-  {
-   "ref": "TP404",
-   "value": "VSD",
-   "mpn": "",
-   "manufacturer": "",
-   "description": "Test pad: the switched card rail",
-   "footprint": "TestPoint:TestPoint_Pad_D1.0mm",
-   "fit": false,
-   "pins": [
-    {
-     "pad": "1",
-     "name": "1",
-     "net": "VSD",
-     "type": "passive"
-    }
-   ],
-   "near": "C403.1",
-   "source": "docs/custom-pcb/p4-hardware-questions.md \"Also to carry\", test pads (SD CLK, SD CMD, SD D0, the switched card rail)",
-   "notes": "A bare 1.0 mm pad: no part. Keep the stub to it short."
   }
  ],
  "nets": [
@@ -807,16 +635,6 @@
    "name": "3V3",
    "class": "power",
    "description": "the 3.3 V rail: card switch input and the card-detect pull-up"
-  },
-  {
-   "name": "VSD",
-   "class": "power",
-   "description": "the switched card rail, from U401: socket VDD, its capacitors and the five pull-ups. Off, and discharged to 0 V, until firmware raises SD_PWR_EN"
-  },
-  {
-   "name": "SD_PWR_EN",
-   "class": "signal",
-   "description": "module pad 78 (GPIO50): high turns the card rail on; 10 k to ground here"
   },
   {
    "name": "SD_CD",
@@ -882,11 +700,6 @@
    "name": "SD_D3",
    "class": "signal",
    "description": "card data 3 from R411 to socket pad 2"
-  },
-  {
-   "name": "SD_CT",
-   "class": "signal",
-   "description": "local: the card switch's slew pin, with C402"
   }
  ],
  "assumptions": [
@@ -904,7 +717,8 @@
   "The module's reference is taken to be U201 in the \"near\" of R407 to R412.",
   "Test pads have fit false because nothing is placed on them.",
   "The socket has no separate write-protect or second detect contact; the card-detect line has no series resistor and no ESD part, as the documents ask for none.",
-  "Removed on December 2 (owner, December 2: hardware is expensive, software is free): the card-detect pull-up (firmware turns on the pin's own pull-up on GPIO7) and the discharge link (QOD goes to the card rail by a track)."
+  "Removed on December 2 (owner, December 2: hardware is expensive, software is free): the card-detect pull-up (firmware turns on the pin's own pull-up on GPIO7) and the discharge link (QOD goes to the card rail by a track).",
+  "Removed on December 2 (owner): the card's power switch and its parts (U401, C401, C402, R401, the bypass link, the card-rail test pad). The card sits on the 3.3 V rail, which is off whenever the camera is off, and the owner will choose a card with a low idle current. The pull-ups return to 3.3 V. Firmware can no longer power-cycle the card alone: after a card error it must release HOLD and let the camera restart. The card's capacitors (10 uF, 100 nF) now load the 3.3 V rail as it starts."
  ],
  "open": [
   "Store the Molex drawing in datasheets/connectors with a source file. The copy read is outside the repository: /tmp/claude-0/-home-user-global-x-camera/07e75a8d-8d10-5de2-9000-72491e4a97cc/scratchpad/dl/5033981892_Molex.pdf. The hardware document and the parts list still say the drawing is unread.",

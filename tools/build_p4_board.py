@@ -69,7 +69,11 @@ SLOT_CORNER_R = 0.5                      # the camera slot's inside corners, as 
 CU_LAYERS = (pcbnew.F_Cu, pcbnew.In1_Cu, pcbnew.In2_Cu, pcbnew.B_Cu)
 
 # Chosen here, not by a mechanical script. Each is a judgement; change it in one place.
-MODULE_UNDERSIDE_POUR = False            # no front copper at all under the module: its bottom face is undocumented
+MODULE_UNDERSIDE_POUR = False            # no front pour under the module: its bottom face is undocumented
+# Mask-covered front tracks ARE allowed under the module (lead's decision, December 2): tented vias were always
+# allowed there, a via's land is the same copper under the same mask, and without short tracks from the pads' inner
+# ends to vias the module's top and cell-side rows cannot be routed at all.
+MODULE_UNDERSIDE_TRACKS = True
 MODULE_UNDERSIDE_MARGIN = 0.25           # the front keep-out under the module starts this far inside the pads' inner ends
 ANTENNA_TIP_CLEAR = {'TI_AN043_IFA_2G4': 2.0}   # the footprint's own note: keep 2 mm beyond the open tip clear as well
 REF_SIZE, REF_LINE = 0.8, 0.12           # reference designators on the front silkscreen
@@ -1402,7 +1406,7 @@ def build_board(parts, nets, placement, rules, lib, roles, tmp_pcb, date, sch_ne
         ring = [p for p in shape['pads'] if p['copper']]
         inner = min(max(abs(p['x']), abs(p['y'])) - max(p['box'][2] - p['box'][0], p['box'][3] - p['box'][1]) / 2 for p in ring)
         half = inner - MODULE_UNDERSIDE_MARGIN
-        what = ('tracks',) if MODULE_UNDERSIDE_POUR else ('tracks', 'pour')
+        what = (() if MODULE_UNDERSIDE_TRACKS else ('tracks',)) + (() if MODULE_UNDERSIDE_POUR else ('pour',))
         B.zone('module', (mx - half, my - half, mx + half, my + half), [pcbnew.F_Cu], keepout=what)
         report['notes'].append(f'under the module: front copper kept out of a {2 * half:g} mm square (the pads\' inner ends are {2 * inner:g} mm apart); '
                                'vias are allowed there and every via on the board is tented')
