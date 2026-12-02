@@ -135,7 +135,7 @@ TEMPLATES = [
 ]
 
 # Rows placed as one piece: equal pitch, one orientation, each member's connecting pad beside its own "near" pad.
-ROWS = [dict(refs=['R407', 'R408', 'R409', 'R410', 'R411', 'R412'], pitch=1.3, channel_to='sd')]       # card bus series resistors at the module end
+ROWS = []       # card bus series resistors at the module end
 
 # The pocket between the dials: positions for the arrangement of the locked LED and FETs that is found.
 # Key: the LED's locked (x, y, rotation). Value: ref -> (x, y, rotation or None for "lying along x").

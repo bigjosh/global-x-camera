@@ -997,7 +997,7 @@
 	)
 	(rectangle
 		(start 233.68 15.24)
-		(end 307.34 83.82)
+		(end 307.34 38.1)
 		(stroke
 			(width 0)
 			(type dash)
@@ -1009,7 +1009,7 @@
 	)
 	(text "  ground land (sheet 2, flag 7). So SD_CD is low with a card in."
 		(exclude_from_sim no)
-		(at 16.51 97.26 0)
+		(at 16.51 82.02 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1020,7 +1020,7 @@
 	)
 	(text "Assumptions (sd.json)"
 		(exclude_from_sim no)
-		(at 16.51 88.26 0)
+		(at 16.51 73.02 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1031,7 +1031,7 @@
 	)
 	(text "  note of November 26 puts the socket front 2.8 mm inside the housing face for a flush card."
 		(exclude_from_sim no)
-		(at 146.05 104.46 0)
+		(at 146.05 89.22 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1042,7 +1042,7 @@
 	)
 	(text "  pull-up on GPIO7) and the discharge link (QOD goes to the card rail by a track)."
 		(exclude_from_sim no)
-		(at 16.51 144.06 0)
+		(at 16.51 128.82 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1053,7 +1053,7 @@
 	)
 	(text "  100 nF) now load the 3.3 V rail as it starts."
 		(exclude_from_sim no)
-		(at 16.51 151.26 0)
+		(at 16.51 136.02 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1062,9 +1062,20 @@
 		)
 		(uuid "138d6e52-b57d-553e-ae3d-f5fbaa3ee408")
 	)
+	(text "- Removed on December 2 (owner): the six series resistors in the card lines. The module's pins run straight to the socket. If the clock rings, firmware"
+		(exclude_from_sim no)
+		(at 16.51 137.82 0)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify left)
+		)
+		(uuid "1632381f-ae25-5cd4-b3f4-6949b8316902")
+	)
 	(text "- TI asks for more capacitance at the switch input than at its output (TPS22918 datasheet p.17, 9.2.2.2). C401 alone is 1 uF against 10.1 uF on VSD;"
 		(exclude_from_sim no)
-		(at 16.51 120.66 0)
+		(at 16.51 105.42 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1075,7 +1086,7 @@
 	)
 	(text "- Card detect polarity, from the drawing: the switch is closed with a card in and open with none (sheet 1 note 4), and the detect lever land is the"
 		(exclude_from_sim no)
-		(at 16.51 95.46 0)
+		(at 16.51 80.22 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1086,7 +1097,7 @@
 	)
 	(text "- Removed on December 2 (owner, December 2: hardware is expensive, software is free): the card-detect pull-up (firmware turns on the pin's own"
 		(exclude_from_sim no)
-		(at 16.51 142.26 0)
+		(at 16.51 127.02 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1095,9 +1106,9 @@
 		)
 		(uuid "1def3ef8-8bf0-5bfb-be5c-f25c16a7f556")
 	)
-	(text "not fitted"
+	(text "near U201.25, not fitted"
 		(exclude_from_sim no)
-		(at 267.97 60.325 0)
+		(at 242.57 29.845 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -1119,7 +1130,7 @@
 	)
 	(text "- The module's reference is taken to be U201 in the \"near\" of R407 to R412."
 		(exclude_from_sim no)
-		(at 16.51 135.06 0)
+		(at 16.51 119.82 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1128,20 +1139,9 @@
 		)
 		(uuid "2ab126a4-eada-5800-a743-71ffa786d6e1")
 	)
-	(text "near U201.23"
-		(exclude_from_sim no)
-		(at 242.57 29.845 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "2b8fd07d-a00d-5938-a1af-70e9d4f94958")
-	)
 	(text "- Removed on December 2 (owner): the card's power switch and its parts (U401, C401, C402, R401, the bypass link, the card-rail test pad). The card"
 		(exclude_from_sim no)
-		(at 16.51 145.86 0)
+		(at 16.51 130.62 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1152,7 +1152,7 @@
 	)
 	(text "- The pattern prohibition area on sheet 2 is taken to mean no copper on the socket's side of the board. It is in the footprint as rule areas on F.Cu"
 		(exclude_from_sim no)
-		(at 16.51 104.46 0)
+		(at 16.51 89.22 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1161,20 +1161,9 @@
 		)
 		(uuid "39648d5f-77a1-5af6-9745-ba389b5a084d")
 	)
-	(text "near U201.24"
-		(exclude_from_sim no)
-		(at 242.57 45.085 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "3fee862e-a2b1-5235-9824-0cdd249b4bb7")
-	)
 	(text "  of the Molex drawing and agree; the pin order was also checked against the handedness of KiCad's footprints for three other microSD sockets (Molex"
 		(exclude_from_sim no)
-		(at 16.51 127.86 0)
+		(at 16.51 112.62 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1185,7 +1174,7 @@
 	)
 	(text "  wish for these lines; the ground plane on In1 is still unbroken above them."
 		(exclude_from_sim no)
-		(at 146.05 99.06 0)
+		(at 146.05 83.82 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1196,7 +1185,7 @@
 	)
 	(text "  pads 23 to 28) needs no mirror."
 		(exclude_from_sim no)
-		(at 16.51 111.66 0)
+		(at 16.51 96.42 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1207,7 +1196,7 @@
 	)
 	(text "- Test pads have fit false because nothing is placed on them."
 		(exclude_from_sim no)
-		(at 16.51 136.86 0)
+		(at 16.51 121.62 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1218,7 +1207,7 @@
 	)
 	(text "  the 3V3 rail's own capacitors (two 22 uF at the regulator, in power.json) are counted as the rest. U401 must be fed from the 3V3 pour, not a long"
 		(exclude_from_sim no)
-		(at 16.51 122.46 0)
+		(at 16.51 107.22 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1240,7 +1229,7 @@
 	)
 	(text "  thin track. If 3V3 falls first at power-off, VSD drains back into it through the switch's body diode; that is harmless here."
 		(exclude_from_sim no)
-		(at 16.51 124.26 0)
+		(at 16.51 109.02 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1251,7 +1240,7 @@
 	)
 	(text "- Socket pin order, from the drawing: in the land pattern pad 1 (DAT2) is the terminal 4.45 mm from the cam-slider side and pad 8 (DAT1) the one"
 		(exclude_from_sim no)
-		(at 16.51 99.06 0)
+		(at 16.51 83.82 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1262,7 +1251,7 @@
 	)
 	(text "  Firmware can no longer power-cycle the card alone: after a card error it must release HOLD and let the camera restart. The card's capacitors (10 uF,"
 		(exclude_from_sim no)
-		(at 16.51 149.46 0)
+		(at 16.51 134.22 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1271,20 +1260,9 @@
 		)
 		(uuid "5acfed84-e201-50cc-8473-d41477e850cf")
 	)
-	(text "near U201.26"
-		(exclude_from_sim no)
-		(at 242.57 75.565 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "5d7b64bc-89c4-527a-9733-8dd8b6f3e2bb")
-	)
 	(text "- Series resistors: 22 ohm fitted on all six lines, the document's example value. 33 ohm fits the same footprints."
 		(exclude_from_sim no)
-		(at 16.51 113.46 0)
+		(at 16.51 98.22 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1295,7 +1273,7 @@
 	)
 	(text "  only; inner layers and the back are free."
 		(exclude_from_sim no)
-		(at 16.51 106.26 0)
+		(at 16.51 91.02 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1306,7 +1284,7 @@
 	)
 	(text "  place."
 		(exclude_from_sim no)
-		(at 16.51 118.86 0)
+		(at 16.51 103.62 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1317,7 +1295,7 @@
 	)
 	(text "- The card rail's fall with LK401 fitted is about 230 us with 10 uF by TI's table; not measured. The document listed the fall as unread."
 		(exclude_from_sim no)
-		(at 146.05 108.06 0)
+		(at 146.05 92.82 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1339,7 +1317,7 @@
 	)
 	(text "- Pull-ups, the unfitted CLK pull-up and the test pads are on the socket side of the series resistors."
 		(exclude_from_sim no)
-		(at 16.51 115.26 0)
+		(at 16.51 100.02 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1350,7 +1328,7 @@
 	)
 	(text "- Store the Molex drawing in datasheets/connectors with a source file. The copy read is outside the repository:"
 		(exclude_from_sim no)
-		(at 146.05 90.06 0)
+		(at 146.05 74.82 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1359,20 +1337,9 @@
 		)
 		(uuid "70cb9b1c-598e-50cc-9ce5-15990ba350ff")
 	)
-	(text "near U201.25"
-		(exclude_from_sim no)
-		(at 242.57 60.325 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "7cc2070b-b8d6-579c-a291-768bbfcef417")
-	)
 	(text "  compared with Molex's current issue."
 		(exclude_from_sim no)
-		(at 16.51 93.66 0)
+		(at 16.51 78.42 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1383,7 +1350,7 @@
 	)
 	(text "- ESD array: TPD6E05U06RVZR is my choice. Its six NC pads are wired to the facing line for straight-through routing."
 		(exclude_from_sim no)
-		(at 16.51 133.26 0)
+		(at 16.51 118.02 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1394,7 +1361,7 @@
 	)
 	(text "  sits on the 3.3 V rail, which is off whenever the camera is off, and the owner will choose a card with a low idle current. The pull-ups return to 3.3 V."
 		(exclude_from_sim no)
-		(at 16.51 147.66 0)
+		(at 16.51 132.42 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1405,7 +1372,7 @@
 	)
 	(text "- The fitted values of the series resistors and the CLK capacitor wait for the bench (20 MHz first), as the document says."
 		(exclude_from_sim no)
-		(at 146.05 106.26 0)
+		(at 146.05 91.02 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1427,7 +1394,7 @@
 	)
 	(text "  /tmp/claude-0/-home-user-global-x-camera/07e75a8d-8d10-5de2-9000-72491e4a97cc/scratchpad/dl/5033981892_Molex.pdf. The hardware"
 		(exclude_from_sim no)
-		(at 146.05 91.86 0)
+		(at 146.05 76.62 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1438,7 +1405,7 @@
 	)
 	(text "- The Molex drawing was read: SD-503398-003, sheets 1 to 3, from a mirror copy fetched on November 26 (SHA-256"
 		(exclude_from_sim no)
-		(at 16.51 90.06 0)
+		(at 16.51 74.82 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1449,7 +1416,7 @@
 	)
 	(text "- The socket has no separate write-protect or second detect contact; the card-detect line has no series resistor and no ESD part, as the documents"
 		(exclude_from_sim no)
-		(at 16.51 138.66 0)
+		(at 16.51 123.42 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1460,7 +1427,7 @@
 	)
 	(text "  pad 8 (D1) at the bottom, the same order as module pads 28 to 23 in the placement draft. So the pin table's order (D1, D0, CLK, CMD, D3, D2 on"
 		(exclude_from_sim no)
-		(at 16.51 109.86 0)
+		(at 16.51 94.62 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1471,7 +1438,7 @@
 	)
 	(text "  Meter one socket against a card before ordering boards."
 		(exclude_from_sim no)
-		(at 16.51 102.66 0)
+		(at 16.51 87.42 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1482,7 +1449,7 @@
 	)
 	(text "  ask for none."
 		(exclude_from_sim no)
-		(at 16.51 140.46 0)
+		(at 16.51 125.22 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1493,7 +1460,7 @@
 	)
 	(text "  copper under the body is forbidden, so they go down to In2 by vias in the 1.35 mm strip behind the lands. That breaks the document's \"one layer\""
 		(exclude_from_sim no)
-		(at 146.05 97.26 0)
+		(at 146.05 82.02 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1504,7 +1471,7 @@
 	)
 	(text "  84cc2baa1d4e2f7fc9857dd9500d4531ad3ef8902048a128103a8d27ddcaf928). molex.com refused automated download on November 30, so it was not"
 		(exclude_from_sim no)
-		(at 16.51 91.86 0)
+		(at 16.51 76.62 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1515,7 +1482,7 @@
 	)
 	(text "  104031-0811, Hirose DM3AT and DM3D). U401 and U402 were read pad by pad against TI's pin tables. One page number in C402's source was"
 		(exclude_from_sim no)
-		(at 16.51 129.66 0)
+		(at 16.51 114.42 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1526,7 +1493,7 @@
 	)
 	(text "- The socket's terminal lands are at the card-entry end, so they sit at the board edge and the six lines must turn back under the socket. The front"
 		(exclude_from_sim no)
-		(at 146.05 95.46 0)
+		(at 146.05 80.22 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1546,20 +1513,9 @@
 		)
 		(uuid "bf6cb49b-00d6-5590-ab7d-65eab9241ffe")
 	)
-	(text "near U201.28"
-		(exclude_from_sim no)
-		(at 267.97 45.085 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "bfe3ea5c-1690-555d-973f-38bdbdf583b9")
-	)
 	(text "- If the owner reads the prohibition area as allowing covered copper, the four rule areas can be taken out of the footprint generator."
 		(exclude_from_sim no)
-		(at 146.05 100.86 0)
+		(at 146.05 85.62 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1570,7 +1526,7 @@
 	)
 	(text "- Setback of the socket from the board edge is for the placement step: a locked card ends 10.215 mm from the footprint origin toward -y. The project"
 		(exclude_from_sim no)
-		(at 146.05 102.66 0)
+		(at 146.05 87.42 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1581,7 +1537,7 @@
 	)
 	(text "Open (sd.json)"
 		(exclude_from_sim no)
-		(at 146.05 88.26 0)
+		(at 146.05 73.02 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1592,7 +1548,7 @@
 	)
 	(text "- Stock was not checked for any part in this block."
 		(exclude_from_sim no)
-		(at 146.05 109.86 0)
+		(at 146.05 94.62 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1603,7 +1559,7 @@
 	)
 	(text "- With the socket on the right edge of the front view, card entry toward the edge (footprint turned so -y points to +x), pad 1 (D2) is at the top and"
 		(exclude_from_sim no)
-		(at 16.51 108.06 0)
+		(at 16.51 92.82 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1614,7 +1570,7 @@
 	)
 	(text "  document and the parts list still say the drawing is unread."
 		(exclude_from_sim no)
-		(at 146.05 93.66 0)
+		(at 146.05 78.42 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1625,7 +1581,7 @@
 	)
 	(text "  nearest the other side. The pin list's leaders point at the bottom view; the top-view order was worked out from the two views being mirror images."
 		(exclude_from_sim no)
-		(at 16.51 100.86 0)
+		(at 16.51 85.62 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1634,9 +1590,20 @@
 		)
 		(uuid "e9388956-9bae-5274-928e-f9af271dc742")
 	)
+	(text "  lowers the pins' drive strength."
+		(exclude_from_sim no)
+		(at 16.51 139.62 0)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify left)
+		)
+		(uuid "eb4df064-9286-523b-a293-9b2dc60f80ce")
+	)
 	(text "- Second check, November 30, by an independent reader: every land, the pin order and the four rule areas of the socket footprint were laid over sheet 2"
 		(exclude_from_sim no)
-		(at 16.51 126.06 0)
+		(at 16.51 110.82 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1644,17 +1611,6 @@
 			(justify left)
 		)
 		(uuid "f13680ad-9ae8-542c-9912-0016ae11da79")
-	)
-	(text "near U201.27"
-		(exclude_from_sim no)
-		(at 267.97 29.845 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "f19e0db4-6fd0-54fe-8d57-ac48fe2f61c0")
 	)
 	(text "not fitted"
 		(exclude_from_sim no)
@@ -1680,7 +1636,7 @@
 	)
 	(text "  corrected; nothing in the circuit changed."
 		(exclude_from_sim no)
-		(at 16.51 131.46 0)
+		(at 16.51 116.22 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1691,7 +1647,7 @@
 	)
 	(text "- A 1 uF input capacitor (C401) is added at the card switch because TI's operating conditions ask for it; the hardware document does not list it for this"
 		(exclude_from_sim no)
-		(at 16.51 117.06 0)
+		(at 16.51 101.82 0)
 		(effects
 			(font
 				(size 1 1)
@@ -1712,16 +1668,6 @@
 	)
 	(wire
 		(pts
-			(xy 264.16 39.37) (xy 264.16 38.1)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "09cf0df2-67a5-5369-924b-1ee4ab41cc97")
-	)
-	(wire
-		(pts
 			(xy 124.46 31.75) (xy 124.46 33.02)
 		)
 		(stroke
@@ -1729,16 +1675,6 @@
 			(type default)
 		)
 		(uuid "0ba54a7a-1710-52b7-b49d-1b04f1b06b75")
-	)
-	(wire
-		(pts
-			(xy 238.76 39.37) (xy 238.76 38.1)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "1f385f93-81a9-59b9-8f60-5811793013c3")
 	)
 	(wire
 		(pts
@@ -1802,16 +1738,6 @@
 	)
 	(wire
 		(pts
-			(xy 264.16 24.13) (xy 264.16 22.86)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "32cb203a-ee82-55e0-a775-97b9c44ba00d")
-	)
-	(wire
-		(pts
 			(xy 30.48 33.02) (xy 27.94 33.02)
 		)
 		(stroke
@@ -1862,36 +1788,6 @@
 	)
 	(wire
 		(pts
-			(xy 238.76 46.99) (xy 238.76 48.26)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "4c3f9e89-0381-516b-b08b-19a6edf0f7c8")
-	)
-	(wire
-		(pts
-			(xy 238.76 24.13) (xy 238.76 22.86)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "4e2d17d7-7369-518f-9489-abc5f0c75a4d")
-	)
-	(wire
-		(pts
-			(xy 264.16 46.99) (xy 264.16 48.26)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "511f99f3-86f7-5d7e-a4b8-51bb60a3ebc2")
-	)
-	(wire
-		(pts
 			(xy 86.36 24.13) (xy 86.36 22.86)
 		)
 		(stroke
@@ -1909,16 +1805,6 @@
 			(type default)
 		)
 		(uuid "65d5c408-b800-5cf9-8b57-4c6681c11855")
-	)
-	(wire
-		(pts
-			(xy 264.16 31.75) (xy 264.16 33.02)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "6797ff87-a494-5a75-b8a1-36018b60715d")
 	)
 	(wire
 		(pts
@@ -1952,16 +1838,6 @@
 	)
 	(wire
 		(pts
-			(xy 238.76 62.23) (xy 238.76 63.5)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "6fed3e78-0c7f-538f-b104-bdde63eb5b34")
-	)
-	(wire
-		(pts
 			(xy 66.04 40.64) (xy 68.58 40.64)
 		)
 		(stroke
@@ -1979,16 +1855,6 @@
 			(type default)
 		)
 		(uuid "71d99906-fd2b-5dae-bef9-93563cae89aa")
-	)
-	(wire
-		(pts
-			(xy 238.76 31.75) (xy 238.76 33.02)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "74d75730-0288-5d96-88a1-d40ff92b751f")
 	)
 	(wire
 		(pts
@@ -2102,26 +1968,6 @@
 	)
 	(wire
 		(pts
-			(xy 238.76 69.85) (xy 238.76 68.58)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "a30c298f-8ad4-5ab5-bf0a-4c591fe92ed2")
-	)
-	(wire
-		(pts
-			(xy 238.76 54.61) (xy 238.76 53.34)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "a7e01926-7400-5c6a-b5b5-281555d78082")
-	)
-	(wire
-		(pts
 			(xy 86.36 46.99) (xy 86.36 48.26)
 		)
 		(stroke
@@ -2129,16 +1975,6 @@
 			(type default)
 		)
 		(uuid "aac59731-0185-5406-a1b8-c8e3ea8ed961")
-	)
-	(wire
-		(pts
-			(xy 238.76 77.47) (xy 238.76 78.74)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "ac8584b3-70a3-54f0-98d6-bec01b40950c")
 	)
 	(wire
 		(pts
@@ -2172,7 +2008,7 @@
 	)
 	(wire
 		(pts
-			(xy 264.16 62.23) (xy 264.16 63.5)
+			(xy 238.76 31.75) (xy 238.76 33.02)
 		)
 		(stroke
 			(width 0)
@@ -2192,7 +2028,7 @@
 	)
 	(wire
 		(pts
-			(xy 264.16 54.61) (xy 264.16 53.34)
+			(xy 238.76 24.13) (xy 238.76 22.86)
 		)
 		(stroke
 			(width 0)
@@ -2349,75 +2185,6 @@
 			)
 		)
 	)
-	(global_label "SD_D2"
-		(shape passive)
-		(at 264.16 48.26 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "1b7a782c-42b9-5254-831f-db44eb7da7c7")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 264.16 48.26 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-	)
-	(global_label "SD_D3"
-		(shape passive)
-		(at 264.16 33.02 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "1ff7123e-bd92-55f1-95bf-99b8f9f4c3dc")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 264.16 33.02 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-	)
-	(global_label "SD_CMD"
-		(shape passive)
-		(at 238.76 78.74 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "262db8a9-4e37-54df-84c4-1f14d38e093e")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 238.76 78.74 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-	)
 	(global_label "SD_CLK"
 		(shape passive)
 		(at 195.58 38.1 0)
@@ -2430,29 +2197,6 @@
 		(uuid "27decbb6-cc9e-557c-ab73-09fa3dfca02a")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 195.58 38.1 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-	)
-	(global_label "SD_CLK_M"
-		(shape passive)
-		(at 238.76 53.34 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "2cd75cdf-cd99-5b83-b9ae-cd88c031ed41")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 238.76 53.34 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2510,29 +2254,6 @@
 			)
 		)
 	)
-	(global_label "SD_CMD_M"
-		(shape passive)
-		(at 238.76 68.58 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "34f54636-eba7-568e-a6a5-74113a0554f6")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 238.76 68.58 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-	)
 	(global_label "SD_CMD"
 		(shape passive)
 		(at 195.58 35.56 0)
@@ -2545,29 +2266,6 @@
 		(uuid "3e818cd1-e7e2-509f-88e4-a9c3307decda")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 195.58 35.56 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-	)
-	(global_label "SD_D0_M"
-		(shape passive)
-		(at 238.76 38.1 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "45274f23-1907-5122-b76b-a7a35fd3c0fb")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 238.76 38.1 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2604,7 +2302,7 @@
 	)
 	(global_label "GND"
 		(shape passive)
-		(at 264.16 63.5 0)
+		(at 238.76 33.02 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -2613,53 +2311,7 @@
 		)
 		(uuid "491a5f59-924f-5e77-9657-a5d4b576f15c")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 264.16 63.5 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-	)
-	(global_label "SD_D2_M"
-		(shape passive)
-		(at 264.16 38.1 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "4ad676fe-15ad-51ff-ad58-b595b844d065")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 264.16 38.1 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-	)
-	(global_label "SD_D3_M"
-		(shape passive)
-		(at 264.16 22.86 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "4f309df5-e95e-5486-9d36-4cbf5eedd61f")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 264.16 22.86 0)
+			(at 238.76 33.02 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2867,29 +2519,6 @@
 		(uuid "8d144c65-5127-570b-b669-5f63b8a05a54")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 213.36 22.86 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-	)
-	(global_label "SD_D1_M"
-		(shape passive)
-		(at 238.76 22.86 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "8f51a8f1-f679-529d-86b4-0dff6fa5d5d1")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 238.76 22.86 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3338,29 +2967,6 @@
 			)
 		)
 	)
-	(global_label "SD_CLK"
-		(shape passive)
-		(at 238.76 63.5 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "d1dcd3cb-e1c1-514e-ae62-44130f28111d")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 238.76 63.5 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-	)
 	(global_label "SD_CD"
 		(shape passive)
 		(at 68.58 40.64 0)
@@ -3478,7 +3084,7 @@
 	)
 	(global_label "SD_CLK"
 		(shape passive)
-		(at 264.16 53.34 0)
+		(at 238.76 22.86 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -3487,30 +3093,7 @@
 		)
 		(uuid "e9e93da7-5eee-591a-8ce6-22c64750ca70")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 264.16 53.34 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-	)
-	(global_label "SD_D0"
-		(shape passive)
-		(at 238.76 48.26 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "eac6c92d-bf16-5e4e-bd04-050510922992")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 238.76 48.26 0)
+			(at 238.76 22.86 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3542,29 +3125,6 @@
 					(size 1.27 1.27)
 				)
 				(justify right)
-			)
-		)
-	)
-	(global_label "SD_D1"
-		(shape passive)
-		(at 238.76 33.02 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "fd1a5468-c59b-51f0-96af-d9f8d45bfa75")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 238.76 33.02 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
 			)
 		)
 	)
@@ -3718,120 +3278,6 @@
 		)
 	)
 	(symbol
-		(lib_id "GXB:R")
-		(at 264.16 27.94 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "02fe9d3d-a9b7-5c18-a557-2e2f9a9efe60")
-		(property "Reference" "R411"
-			(at 267.97 26.035 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "22R"
-			(at 267.97 27.94 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
-			(at 264.16 27.94 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "docs/custom-pcb/p4-hardware-questions.md new parts (22 to 33 ohm 0402 on CLK, CMD and data, for example RC0402FR-0722RL), pin table (pads 23 to 28) and \"Also to carry\" (series resistors at the module end)"
-			(at 264.16 27.94 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Series resistor on SD D3, at the module end"
-			(at 264.16 27.94 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "RC0402FR-0722RL"
-			(at 264.16 27.94 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Manufacturer" "Yageo"
-			(at 264.16 27.94 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Notes" "At the module end, beside the module pad. The module's reference is assumed to be U201."
-			(at 264.16 27.94 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "4bacf634-5bf8-5720-82f3-cdd948548e74")
-		)
-		(pin "2"
-			(uuid "746acd78-a157-5800-8a6f-b7a129539bc1")
-		)
-		(instances
-			(project "gxb"
-				(path "/1b506d0b-ed69-5ac7-b4b5-eac0450eaabc/ac7dc92c-1930-5555-b896-b487ce4806db"
-					(reference "R411")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "GXB:TPD6E05U06")
 		(at 172.72 45.72 0)
 		(unit 1)
@@ -3976,120 +3422,6 @@
 			(project "gxb"
 				(path "/1b506d0b-ed69-5ac7-b4b5-eac0450eaabc/ac7dc92c-1930-5555-b896-b487ce4806db"
 					(reference "U402")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "GXB:R")
-		(at 238.76 73.66 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "13d0d1b6-2433-5c4e-8579-e6a48cce387f")
-		(property "Reference" "R410"
-			(at 242.57 71.755 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "22R"
-			(at 242.57 73.66 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
-			(at 238.76 73.66 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "docs/custom-pcb/p4-hardware-questions.md new parts (22 to 33 ohm 0402 on CLK, CMD and data, for example RC0402FR-0722RL), pin table (pads 23 to 28) and \"Also to carry\" (series resistors at the module end)"
-			(at 238.76 73.66 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Series resistor on SD CMD, at the module end"
-			(at 238.76 73.66 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "RC0402FR-0722RL"
-			(at 238.76 73.66 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Manufacturer" "Yageo"
-			(at 238.76 73.66 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Notes" "At the module end, beside the module pad. The module's reference is assumed to be U201."
-			(at 238.76 73.66 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "71839c97-5d41-55cf-b1ae-1aa3cff9de9c")
-		)
-		(pin "2"
-			(uuid "f21a1499-d286-5b65-ae9e-56cfd3d4bfaa")
-		)
-		(instances
-			(project "gxb"
-				(path "/1b506d0b-ed69-5ac7-b4b5-eac0450eaabc/ac7dc92c-1930-5555-b896-b487ce4806db"
-					(reference "R410")
 					(unit 1)
 				)
 			)
@@ -4416,120 +3748,6 @@
 		)
 	)
 	(symbol
-		(lib_id "GXB:R")
-		(at 238.76 27.94 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "68045e6d-078c-56d4-96a0-5dd39ac1fbd9")
-		(property "Reference" "R407"
-			(at 242.57 26.035 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "22R"
-			(at 242.57 27.94 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
-			(at 238.76 27.94 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "docs/custom-pcb/p4-hardware-questions.md new parts (22 to 33 ohm 0402 on CLK, CMD and data, for example RC0402FR-0722RL), pin table (pads 23 to 28) and \"Also to carry\" (series resistors at the module end)"
-			(at 238.76 27.94 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Series resistor on SD D1, at the module end"
-			(at 238.76 27.94 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "RC0402FR-0722RL"
-			(at 238.76 27.94 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Manufacturer" "Yageo"
-			(at 238.76 27.94 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Notes" "At the module end, beside the module pad. The module's reference is assumed to be U201."
-			(at 238.76 27.94 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "c1d163df-39e5-5288-bb33-7dad694470d7")
-		)
-		(pin "2"
-			(uuid "d481f84f-b96d-566e-9f93-c17c01698b08")
-		)
-		(instances
-			(project "gxb"
-				(path "/1b506d0b-ed69-5ac7-b4b5-eac0450eaabc/ac7dc92c-1930-5555-b896-b487ce4806db"
-					(reference "R407")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "GXB:TP")
 		(at 104.14 27.94 0)
 		(unit 1)
@@ -4776,234 +3994,6 @@
 			(project "gxb"
 				(path "/1b506d0b-ed69-5ac7-b4b5-eac0450eaabc/ac7dc92c-1930-5555-b896-b487ce4806db"
 					(reference "J401")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "GXB:R")
-		(at 238.76 58.42 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "a93a8daf-76ca-59ad-846b-5389d4dd9e16")
-		(property "Reference" "R409"
-			(at 242.57 56.515 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "22R"
-			(at 242.57 58.42 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
-			(at 238.76 58.42 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "docs/custom-pcb/p4-hardware-questions.md new parts (22 to 33 ohm 0402 on CLK, CMD and data, for example RC0402FR-0722RL), pin table (pads 23 to 28) and \"Also to carry\" (series resistors at the module end)"
-			(at 238.76 58.42 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Series resistor on SD CLK, at the module end"
-			(at 238.76 58.42 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "RC0402FR-0722RL"
-			(at 238.76 58.42 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Manufacturer" "Yageo"
-			(at 238.76 58.42 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Notes" "Closest of the six to its module pad. At the module end, beside the module pad. The module's reference is assumed to be U201."
-			(at 238.76 58.42 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "23bb6876-21c6-5cb9-818d-8bae7ab02780")
-		)
-		(pin "2"
-			(uuid "873b1fe7-f49c-5474-b96d-02b540cb9df6")
-		)
-		(instances
-			(project "gxb"
-				(path "/1b506d0b-ed69-5ac7-b4b5-eac0450eaabc/ac7dc92c-1930-5555-b896-b487ce4806db"
-					(reference "R409")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "GXB:R")
-		(at 238.76 43.18 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "bec76212-9172-5d3b-9869-3b4878363a59")
-		(property "Reference" "R408"
-			(at 242.57 41.275 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "22R"
-			(at 242.57 43.18 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
-			(at 238.76 43.18 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "docs/custom-pcb/p4-hardware-questions.md new parts (22 to 33 ohm 0402 on CLK, CMD and data, for example RC0402FR-0722RL), pin table (pads 23 to 28) and \"Also to carry\" (series resistors at the module end)"
-			(at 238.76 43.18 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Series resistor on SD D0, at the module end"
-			(at 238.76 43.18 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "RC0402FR-0722RL"
-			(at 238.76 43.18 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Manufacturer" "Yageo"
-			(at 238.76 43.18 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Notes" "At the module end, beside the module pad. The module's reference is assumed to be U201."
-			(at 238.76 43.18 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "f83d582f-377c-5213-828b-50669a46e51a")
-		)
-		(pin "2"
-			(uuid "8641c671-13b1-52ff-9afc-1fcfb92af6d9")
-		)
-		(instances
-			(project "gxb"
-				(path "/1b506d0b-ed69-5ac7-b4b5-eac0450eaabc/ac7dc92c-1930-5555-b896-b487ce4806db"
-					(reference "R408")
 					(unit 1)
 				)
 			)
@@ -5339,120 +4329,6 @@
 	)
 	(symbol
 		(lib_id "GXB:R")
-		(at 264.16 43.18 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "dbfa19fd-7873-53e7-991c-79555df552a6")
-		(property "Reference" "R412"
-			(at 267.97 41.275 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "22R"
-			(at 267.97 43.18 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
-			(at 264.16 43.18 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "docs/custom-pcb/p4-hardware-questions.md new parts (22 to 33 ohm 0402 on CLK, CMD and data, for example RC0402FR-0722RL), pin table (pads 23 to 28) and \"Also to carry\" (series resistors at the module end)"
-			(at 264.16 43.18 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Series resistor on SD D2, at the module end"
-			(at 264.16 43.18 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "RC0402FR-0722RL"
-			(at 264.16 43.18 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Manufacturer" "Yageo"
-			(at 264.16 43.18 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Notes" "At the module end, beside the module pad. The module's reference is assumed to be U201."
-			(at 264.16 43.18 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "885df4b4-9d17-52a6-8d58-2a6119e82b02")
-		)
-		(pin "2"
-			(uuid "def2b1a0-97b6-52f8-b1bb-6199f80febdc")
-		)
-		(instances
-			(project "gxb"
-				(path "/1b506d0b-ed69-5ac7-b4b5-eac0450eaabc/ac7dc92c-1930-5555-b896-b487ce4806db"
-					(reference "R412")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "GXB:R")
 		(at 86.36 27.94 0)
 		(unit 1)
 		(body_style 1)
@@ -5781,7 +4657,7 @@
 	)
 	(symbol
 		(lib_id "GXB:C")
-		(at 264.16 58.42 0)
+		(at 238.76 27.94 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -5791,7 +4667,7 @@
 		(dnp yes)
 		(uuid "f9da5534-ed55-5d34-bc11-c4dbf7404c86")
 		(property "Reference" "C405"
-			(at 267.97 56.515 0)
+			(at 242.57 26.035 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -5802,7 +4678,7 @@
 			)
 		)
 		(property "Value" "10p"
-			(at 267.97 58.42 0)
+			(at 242.57 27.94 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -5813,7 +4689,7 @@
 			)
 		)
 		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
-			(at 264.16 58.42 0)
+			(at 238.76 27.94 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5824,7 +4700,7 @@
 			)
 		)
 		(property "Datasheet" "docs/custom-pcb/p4-hardware-questions.md question 1 and pin table (unfitted C on CLK); Espressif hardware design guidelines 1.3.11 (reserve a capacitor to ground on CLK)"
-			(at 264.16 58.42 0)
+			(at 238.76 27.94 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5835,7 +4711,7 @@
 			)
 		)
 		(property "Description" "Tuning capacitor on SD CLK to ground, not fitted"
-			(at 264.16 58.42 0)
+			(at 238.76 27.94 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5846,7 +4722,7 @@
 			)
 		)
 		(property "MPN" ""
-			(at 264.16 58.42 0)
+			(at 238.76 27.94 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5857,7 +4733,7 @@
 			)
 		)
 		(property "Manufacturer" ""
-			(at 264.16 58.42 0)
+			(at 238.76 27.94 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5868,7 +4744,7 @@
 			)
 		)
 		(property "Notes" "Not fitted. The document chooses no part and leaves the value to the bench; 10 pF is my placeholder, no part number chosen. It sits just after the CLK series resistor, where the two make a filter."
-			(at 264.16 58.42 0)
+			(at 238.76 27.94 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
