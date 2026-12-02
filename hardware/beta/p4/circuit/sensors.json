@@ -142,32 +142,6 @@
    "notes": "The only thing this block puts on the raw cell. It carries about 0.2 uA, and at most 4.2 mA into a short. If the placement can, put it at the cell end of the VCELL track instead: the long track is then current-limited too. A 0.15 to 0.2 mm track is enough for this branch."
   },
   {
-   "ref": "R603",
-   "value": "4k7",
-   "mpn": "RC0402FR-074K7L",
-   "manufacturer": "Yageo",
-   "description": "I2C clock pull-up to 3.3 V, 4.7 k 1% 0402",
-   "footprint": "Resistor_SMD:R_0402_1005Metric",
-   "fit": true,
-   "pins": [
-    {
-     "pad": "1",
-     "name": "1",
-     "net": "3V3",
-     "type": "passive"
-    },
-    {
-     "pad": "2",
-     "name": "2",
-     "net": "I2C_SCL",
-     "type": "passive"
-    }
-   ],
-   "near": "U602.1",
-   "source": "docs/custom-pcb/p4-hardware-questions.md (pin table: GPIO32, pad 59, 4.7 k to 3.3 V); part number from docs/custom-pcb/beta-parts-list.md",
-   "notes": "About 200 ns rise on 50 pF, inside the 300 ns of a 400 kHz bus; 0.7 mA when a part pulls low. ST's own figure shows 10 k (LIS2DW12 datasheet p.19); the project's 4.7 k is kept."
-  },
-  {
    "ref": "R604",
    "value": "4k7",
    "mpn": "RC0402FR-074K7L",
@@ -409,7 +383,8 @@
   "Both standard KiCad footprints are used as they are. The RTC's pads are larger than the maker's land (see U601); the sensor's are the package lands plus 0.05 mm all round, which is the rule recalled from ST's TN0018 but not read there.",
   "The pull-ups are placed at the orientation sensor (pads 1 and 4, on one side); anywhere on the bus is electrically the same.",
   "The module block wires pads 59, 60 and 54 to I2C_SCL, I2C_SDA and IMU_INT1; the power block provides 3V3 and VCELL.",
-  "Removed on December 2 (owner, December 2: hardware is expensive, software is free): the pull-down on the RTC's event input; the pin goes straight to ground."
+  "Removed on December 2 (owner, December 2: hardware is expensive, software is free): the pull-down on the RTC's event input; the pin goes straight to ground.",
+  "Removed on December 2 (owner): the pull-up on I2C_SCL. The module is the only master and always drives the clock, so firmware drives SCL push-pull (or uses the pin's own pull-up at a low bus speed). This is safe only because neither part stretches the clock: if a part ever held SCL low against a push-pull high the two would fight. The SDA pull-up stays."
  ],
  "open": [
   "ST's land pattern note TN0018 was not read: st.com dropped the automated download and no copy is stored. The footprint was checked against the package drawing in the datasheet (p.56) instead.",
@@ -417,6 +392,7 @@
   "Module pad 54 (GPIO27) defaults to a USB function at reset (hardware document, pin table). The sensor's INT1 drives that pad low from power-up until firmware sets it up. The document accepts an input there; the current this draws at reset, if any, was not worked out.",
   "The RTC manual gives a limit on how fast its supply may fall after all: 550 V/us maximum (maker's manual p.138), which no rail here can reach. The hardware document says no limit was found; it has not been edited.",
   "The RTC's power-on reset wants its supply pin to rise at 10 to 55 V/ms (maker's manual p.137). The 3.3 V regulator's soft start sets this and belongs to the power block; it was not checked here. It matters at every power-on until EEPROM C0h = 60h is written, and after that only when the cell has been off the board.",
-  "The orientation sensor restarts cleanly only if its supply has been below 100 mV for at least 10 ms, and it needs up to 20 ms to boot (AN5038 p.5). How far and how fast the 3.3 V rail falls between two shutter presses was not worked out. Firmware can cover it: wait 20 ms, then write the soft-reset bit in CTRL2 before use."
+  "The orientation sensor restarts cleanly only if its supply has been below 100 mV for at least 10 ms, and it needs up to 20 ms to boot (AN5038 p.5). How far and how fast the 3.3 V rail falls between two shutter presses was not worked out. Firmware can cover it: wait 20 ms, then write the soft-reset bit in CTRL2 before use.",
+  "I2C_SCL has no pull-up (owner, December 2). The LIS2DW12 datasheet carries the standard sentence that a receiver may hold SCL low to make the transmitter wait, and does not say whether this part ever does; the RV-3032 manual says nothing of clock stretching. Neither is known to stretch. The firmware choice that cannot fight a stretching part is the pin's own pull-up with the bus run at 50 kHz or less; a push-pull clock is the faster choice if the first board shows no stretching."
  ]
 }
