@@ -18,11 +18,28 @@ Order of the contacts, as the back is read (chosen by the lead on December 2; th
 
   - The cell's positive contact has ground beside it on purpose. The magnets collect steel, and a staple across two
     dots is likely sooner or later. Across BAT+ and ground it shorts the cell through the resettable fuse F201, which
-    opens. Its other neighbour is RX, which has 1 k in series on the board (R203), so cell voltage on that dot cannot
-    harm the module's pin.
+    opens.
+  - Every signal dot is behind a resistor on the board (PROTECTED below: RX 1 k, TX 1 k, BOOT 510 ohm), so cell
+    voltage or an adapter pin landing on the wrong dot cannot push more than a few milliamps through a module pin.
+    TX is BAT+'s diagonal neighbour, 1.7 mm gold to gold; RX is beside it.
+  - NOT protected, and accepted: a bridge from BAT+ to 3V3 (the two ends of the top row, 3.0 mm gold to gold, RX
+    between them) puts the cell on the 3.3 V rail, and the fuse does not open because the running board draws less
+    than its hold current. No order avoids it: of the 720 orders none keeps 3V3 out of BAT+'s row and off its
+    diagonal while meeting the rules here (final review, December 2). The pocket's bare ground outline 0.5 mm from
+    every dot makes it likely that anything long enough to bridge also touches ground, and then the fuse opens.
   - Ground and 3.3 V are at opposite corners, so an adapter that lands a whole pitch off in any direction never has
     both its supply pins on contacts at once.
-  - BOOT is two pitches from ground, so a damp finger cannot select download mode.
+  - BOOT is not a nearest neighbour of the ground dot. The ground outline is 0.5 mm from it all the same; with the
+    4.7 k pull-up a film of under about 1.6 k would be needed to select download mode.
+
+Rules this places on the adapter: BOOT is pulled low only through about 470 ohm, never a hard link or a bare
+switch (seated one row up, its ground pin is on BAT+ and its BOOT pin on 3V3); both UART lines carry series
+resistors of their own; the 3.3 V supply is limited to between 500 mA and 1 A; spring pins have rounded or crown
+tips, because each dot has a 0.3 mm hole at its centre.
+
+Each dot's plated hole is open in the mask on BOTH faces. Covered on the parts side it would be a pocket closed at
+one end, which can hold plating chemistry and stain the gold dot it opens in. The lands on the parts side are
+0.8 mm, lie under the cell, and are covered with tape before the cell goes on.
 
 The magnets are 3 x 1 mm discs glued into unplated holes, flush with the back, north pole out on the left and south
 pole out on the right. The adapter carries the opposite pair, so turned half a turn it is pushed off. As a second
@@ -61,6 +78,8 @@ CHORD = 0.002
 PADS = [('1', 'GND', 'GND', -1, 1), ('2', '3V3', '3V3', 1, -1), ('3', 'TX', 'UART_TX', 0, 1),
         ('4', 'RX', 'UART_RX', 0, -1), ('5', 'BOOT', 'BOOT', 1, 1), ('6', 'BAT+', 'CONTACT_BAT', -1, -1)]
 MAGNETS = [('N', -MAGNET_X), ('S', MAGNET_X)]
+# Signal contacts and the series resistor that stands between each dot and the module's pin (module.json).
+PROTECTED = {'RX': 'R203, 1 k', 'TX': 'R202, 1 k', 'BOOT': 'R205, 510 ohm'}
 
 num = logo.num
 
@@ -137,6 +156,10 @@ def checks():
     assert all(o != 'BOOT' for d, o in nearest_gnd if d <= nearest_gnd[0][0] + 1e-9), 'BOOT is a nearest neighbour of ground'
     neighbours = sorted(o for o in by if o != 'BAT+' and dist('BAT+', o) <= PITCH + 1e-9)
     assert neighbours == ['GND', 'RX'], f'BAT+ must have only ground and the protected RX beside it, not {neighbours}'
+    bare = sorted(o for o in by if o not in ('GND', '3V3', 'BAT+') and o not in PROTECTED)
+    assert not bare, f'signal contacts with no series resistor on the board: {bare}'
+    diagonal = sorted(o for o in by if o != 'BAT+' and PITCH + 1e-9 < dist('BAT+', o) <= PITCH * math.sqrt(2) + 1e-9)
+    assert all(o == 'GND' or o in PROTECTED for o in diagonal), f'BAT+ has an unprotected diagonal neighbour: {diagonal}'
     for case, lands in misfit().items():
         both = [pin for pin in ('GND', '3V3') if lands[pin][0]]
         if case == 'turned half a turn':
@@ -149,7 +172,8 @@ def checks():
     assert COLLAR_IN - MAGNET_HOLE / 2 >= 0.4 and (MAGNET_X - COLLAR_OUT) - (x1 + FRAME_LINE / 2) >= 0.35
     assert (x0 - FRAME_LINE / 2) - (-MAGNET_X + MAGNET_HOLE / 2) >= 0.4
     assert (HOLE_LAND - HOLE_DRILL) / 2 >= 0.2 and PAD_COPPER > PAD_GOLD and PITCH - PAD_COPPER >= 0.5
-    notes.append(f'least distance between contacts {least:.2f} mm; BOOT to ground {dist("BOOT", "GND"):.2f} mm; BAT+ has only {" and ".join(neighbours)} beside it')
+    notes.append(f'least distance between contacts {least:.2f} mm; BOOT to ground {dist("BOOT", "GND"):.2f} mm; BAT+ has only {" and ".join(neighbours)} beside it '
+                 f'and {" and ".join(diagonal)} on its diagonal; every signal contact has its resistor ({", ".join(f"{k}: {v}" for k, v in sorted(PROTECTED.items()))})')
     notes.append(f'pocket outline {gap_pad:.2f} mm from the dots; collar {COLLAR_IN - MAGNET_HOLE / 2:.2f} mm from its hole; magnets {2 * MAGNET_X:g} mm apart')
     return notes
 
@@ -186,7 +210,7 @@ def footprint():
                  f'(solder_mask_margin {num((PAD_GOLD - PAD_COPPER) / 2)}) (zone_connect 0))')
         connect = ' (zone_connect 2)' if net in ('GND', '3V3') else ''
         o.append(f'\t(pad "{n}" thru_hole circle (at {num(px)} {num(py)}) (size {num(HOLE_LAND)} {num(HOLE_LAND)}) (drill {num(HOLE_DRILL)}) '
-                 f'(layers "*.Cu" "F.Mask") (solder_mask_margin 0){connect})')
+                 f'(layers "*.Cu" "*.Mask") (solder_mask_margin 0){connect})')       # open on both faces: see the docstring
     o.append(f'\t(fp_rect (start {num(x0)} {num(y0)}) (end {num(x1)} {num(y1)}) (stroke (width 0.05) (type solid)) (fill no) (layer "F.CrtYd"))')
     o.append(f'\t(fp_rect (start {num(x0)} {num(y0)}) (end {num(x1)} {num(y1)}) (stroke (width 0.1) (type dash)) (fill no) (layer "Dwgs.User"))')
     o += ['\t(zone', '\t\t(layer "F.Cu")', '\t\t(name "contacts")', '\t\t(hatch edge 0.5)', '\t\t(connect_pads (clearance 0))', '\t\t(min_thickness 0.25)',

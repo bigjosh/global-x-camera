@@ -1,8 +1,8 @@
 {
   "project": "Global X Camera",
   "collected_date": "2026-09-05",
-  "pdf_count": 74,
-  "total_bytes": 195472571,
+  "pdf_count": 103,
+  "total_bytes": 288805884,
   "validation_errors": [],
   "parts": [
     {
@@ -87,10 +87,10 @@
       "mpn": "BM28B0.6-30DS/2-0.35V(51)",
       "manufacturer_as_bom": "Hirose Electric Co Ltd",
       "documents": [
-        "connectors/BM28_series_catalog.pdf",
         "connectors/BM28B0.6-30DS_51_drawing.pdf",
         "connectors/BM28B0.6-30DS_51_product_guidelines.pdf",
-        "connectors/BM28B0.6-30DS_51_specification.pdf"
+        "connectors/BM28B0.6-30DS_51_specification.pdf",
+        "connectors/BM28_series_catalog.pdf"
       ],
       "primary_documents": [
         "connectors/BM28B0.6-30DS_51_drawing.pdf",
@@ -148,17 +148,17 @@
       "mpn": "STM32N657X0H3Q",
       "manufacturer_as_bom": "STMicroelectronics",
       "documents": [
-        "processor/STM32_AN1709_EMC_design.pdf",
-        "processor/STM32_AN2639_package_assembly.pdf",
-        "processor/STM32_AN2867_oscillator_design.pdf",
-        "processor/STM32_AN5050_XSPI_memory_interface.pdf",
         "processor/STM32N657X0_DS14791_datasheet.pdf",
         "processor/STM32N6_AN5946_low_power.pdf",
         "processor/STM32N6_AN5967_hardware_design.pdf",
         "processor/STM32N6_AN6000_discrete_power_supply.pdf",
         "processor/STM32N6_ES0620_errata.pdf",
         "processor/STM32N6_RM0486_reference_manual.pdf",
-        "processor/STM32N6_UM3234_boot_ROM.pdf"
+        "processor/STM32N6_UM3234_boot_ROM.pdf",
+        "processor/STM32_AN1709_EMC_design.pdf",
+        "processor/STM32_AN2639_package_assembly.pdf",
+        "processor/STM32_AN2867_oscillator_design.pdf",
+        "processor/STM32_AN5050_XSPI_memory_interface.pdf"
       ],
       "primary_documents": [
         "processor/STM32N657X0_DS14791_datasheet.pdf"
@@ -203,6 +203,7 @@
       "mpn": "MX30LF2G18AC-TI",
       "manufacturer_as_bom": "MXIC(旺宏电子)",
       "documents": [
+        "memory/MX30LF2G18AC_datasheet_PM2129_v1.4.pdf",
         "memory/Macronix_AN0271_NAND_ECC_introduction.pdf",
         "memory/Macronix_AN0278_bad_block_information.pdf",
         "memory/Macronix_AN0289_NAND_wear_leveling.pdf",
@@ -211,8 +212,7 @@
         "memory/Macronix_AN0363_NAND_unexpected_power_loss.pdf",
         "memory/Macronix_AN0545_NAND_design_in_notice.pdf",
         "memory/Macronix_AN0719_MX30LF2G18AC_to_MX30LF2G28AD_migration.pdf",
-        "memory/Macronix_MPLP_part_list_March_2026.pdf",
-        "memory/MX30LF2G18AC_datasheet_PM2129_v1.4.pdf"
+        "memory/Macronix_MPLP_part_list_March_2026.pdf"
       ],
       "primary_documents": [
         "memory/MX30LF2G18AC_datasheet_PM2129_v1.4.pdf"
@@ -303,6 +303,35 @@
   ],
   "documents": [
     {
+      "path": "boards/nucleo-n657x0-q/MB1940-N657X0Q-C02-schematic.pdf",
+      "title": "MB1940 N657X0Q C02 schematic pack",
+      "source_url": "https://www.st.com/resource/en/schematic_pack/mb1940-n657x0q-c02-schematic.pdf",
+      "revision": "C02, drawing date 16 May 2024",
+      "archived_utc": "2026-11-11T03:59:19.530793+00:00",
+      "bytes": 35706758,
+      "sha256": "aa0fe1ee02650815fd3f4df4344c201392ca6671accfa3dc1f1eb754ea1b0e2d",
+      "retrieved_date": "2026-10-18",
+      "retrieved_utc": null,
+      "resolved_url": null,
+      "local_source": "tmp/hardware-review/nucleo-modifications/mb1940-schematic.pdf",
+      "provenance": "October 18 source collection described in docs/prototype/nucleo-assembly/README.md and locations.json; exact retrieval time and final redirect URL were not retained.",
+      "note": "Copied byte-for-byte from the earlier local source archive; not represented as a fresh manufacturer download.",
+      "pages": 20
+    },
+    {
+      "path": "boards/nucleo-n657x0-q/UM3417-Nucleo-user-manual-Rev4.pdf",
+      "title": "UM3417 STM32N6 Nucleo-144 board user manual",
+      "source_url": "https://www.st.com/resource/en/user_manual/um3417-stm32n6-nucleo144-board-mb1940-stmicroelectronics.pdf",
+      "revision": "Rev 4, September 2026",
+      "archived_utc": "2026-11-11T03:59:19.530793+00:00",
+      "bytes": 4749655,
+      "sha256": "d7b476ba006fde52f1b4b185d4eca6c72a6adba8174ea9bc5ef8dafec409210b",
+      "resolved_url": "https://www.st.com/resource/en/user_manual/um3417-stm32n6-nucleo144-board-mb1940-stmicroelectronics.pdf",
+      "retrieved_utc": "2026-11-11T03:57:09.677551+00:00",
+      "note": "Downloaded unchanged from the official source using certificate-verified HTTPS.",
+      "pages": 46
+    },
+    {
       "path": "camera/CAM-55G0_DB5266_module_brief.pdf",
       "title": "DB5266 CAM-55G0 module interface, optical and mechanical specifications",
       "parts": "CAM-5G0-079CLR",
@@ -317,6 +346,20 @@
       "first_page_excerpt": "Features • “Promodules”: turnkey camera modules for evaluation: – Including VD55G0 image sensor, lens holder, lens, and plug-and-play flex connection. – Lens focused, glued, and tested in a cleanroom environment using specialized equipment. – Small footprint down to 5.0 mm square. • Various lens options: – Ultra-wide-angle lens for wide scene capture (158° DFOV). – General-purpose lens enabling various system setups (79° DFOV) and a thin design. • Plug-and-play connector to change promodules at any time: – FPC-to-board 30-pin connector. – Same connector for all ST promodules. • Ready for evaluation and integration: – On a computer with a USB output using the EVK Main hardware tool and the Evaluation GUI free software. – On embedded processing platforms with a MIPI CSI-2 output using the P-Board hardware tool and free Linux software tools. Description The CAM-55G0 promodules are a full range of sample camera modules made for a seamless evaluation and integration of the VD55G0 0.38-megapixel monochrome image sensor. These ready-to-use vision extensions integrate VD55G0 image sensor, lens holder, lens, and plug-and-play flex connection in a tiny format down to 5.0 mm square. The CAM-55G0 line leverages the complete toolbox of on-chip features of the VD55G0 image sensor embedded, such as binning, autoexposure, or context management. Multiple GPIOs enable users to synchronize the modules with triggers and illumination. Featuring a single lane MIPI CSI-2 output, the promodules are perfectly suited for embedded low-power setups. Multiple promodule references are available, featuri"
     },
     {
+      "path": "camera/CAM-56G3_DB5264_module_brief.pdf",
+      "title": "DB5264 CAM-56G3 VD56G3 promodule data brief, Rev 3",
+      "parts": "CAM-6G3-073CLR; CAM-6G3-084CLR; CAM-6G3-152CLR; VD56G3",
+      "source_url": "https://www.st.com/resource/en/data_brief/cam-56g3.pdf",
+      "resolved_url": null,
+      "source_page": "https://www.st.com/en/evaluation-tools/cam-56g3.html",
+      "retrieved_utc": "2026-11-11T03:30:00+00:00",
+      "bytes": 3719369,
+      "pages": 5,
+      "sha256": "de253497f1bb7e3b6abe998c7e974679e26d631dd4bb8c40bd72688b6e417228",
+      "note": "Supplied by the user as an upload (cam-56g3.pdf) during the November 11, 2026 PCB readiness review and stored unchanged. Not downloaded by the assistant: st.com is unreachable from the review environment, so the official URL is given for reference and byte identity with it is unverified. PDF metadata: DB5264 Rev 3, December 2025.",
+      "first_page_excerpt": "CAM-56G3 Data brief VD56G3 promodules: Camera module evaluation samples for instant integration of VD56G3 sensor Features • • • • • Order code Description CAM-6G3-073CLR VD56G3 promodule with 73° FoV lens CAM-6G3-084CLR VD56G3 promodule with 84° FoV lens CAM-6G3-152CLR VD56G3 promodule with 152° FoV lens “Promodules”: turnkey camera modules for evaluation: – Including VD56G3 image sensor, lens holder, lens, and plug-and-play flex connection. – Lens focused, glued, and tested in a cleanroom environment using specialized equipment. – Small footprint down to 6.5 mm square. Various lens options: – Ultra-wide-angle lens for wide scene capture (152° DFOV). – Highly compact lens for a thin module (84° DFOV). – General-purpose lens enabling various system setups (73° DFOV). Plug-and-play connector to change promodules at any time: – FPC-to-board 30-pin connector. – Same connector for all ST prom"
+    },
+    {
       "path": "camera/CAM-5G0-079CLR_schematic.pdf",
       "title": "CAM-5G0-079CLR module schematic",
       "parts": "CAM-5G0-079CLR",
@@ -329,6 +372,20 @@
       "sha256": "ebfd54f211e7280c200cf55a1f7d276f8571346ca3297c5a3ad779e6c70f4e0a",
       "note": "Downloaded unchanged through the live manufacturer PDF viewer in the Codex in-app browser; direct HTTPS clients timed out. PDF identity and page count validated.",
       "first_page_excerpt": "CAM-5G0-079CLR Schematic diagrams Note: These schematic diagrams refer to the latest version. Note 2: There is a need to add external capacitors at the host side for VDDIO, VCORE, VANA pins. Please refer to \"Application Schematic\" section of the data sheet for more details. Figure 1. Circuit schematic CAM-5G0-079CLR - Rev 1 - Jun 2024 For further information contact your local STMicroelectronics sales office. www.st.com \u0003 \u0003 VANA 2V8 VDDIO 1V8VCORE 1V15 U1 VD55G0CCA1 DGND 1 VANA 2 AGND 3 VCORE 4 VCORE 5 DGND 6 VANA 7 AGND 8 VANA 9 AGND 10 VANA 11 AGND 12 DGND 13 DGND 14 VCORE 15 NC 16 VDDIO 17 PORTST 18 NC 19 VCORE 20 SCL 21 SDA 22 DGND 23 XSHUTDOWN 24 VANA 25 GPIO3 26 DGND 27 GPIO2 28 GPIO1 29 VCORE 30 VDDIO 31 DGND 32 VCORE 33 GPIO0 34 DGND35 VCORE36 CLKIN37 DGND38 DGND39 AGND40 VANA41 VDDIO42 VCORE43 CLKN44 CLKP45 DGND46 DATA1N47 DATA1P48 DGND49 RCALIB50 AGND51 AGND52 VANA53 VANA54 NC55 VCORE56 NC57 NC58 NC59 AGND60 AGND61 VCPNEGIN62 VCPNEGOUT63 DGND64 AGND65 VANA66 VCORE67 VCPPOSIN68 VCPPOSOUT69VCPPOS_OUT SDA SCL GPIO0 GPIO1 GPIO2 VCPPOS_IN GPIO3 VCPNEG_OUT VCPNEG_IN XSHUTDOWN DATA1P DATA1N CLKP CLKN CLKIN C4 1uF C5 1uF C3 0.47uF C2 1uF C1 0.1uF VANA 2V8 VCPNEG_IN VCPNEG_OUT VCPPOS_IN VCPPOS_OUT VCORE 1V15 VDDIO 1V8 J1 BM28B0.6-30DP/2-0.35V VANA 2V81 GND 2 GND3 VCORE 1V15 4 VDDIO 1V85 XSHUTDOWN 6 GPIO07 GND 8 GPIO19 DATA1P 10 GPIO211 DATA1N 12 GPIO313 GND 14 GPIO415 CLKP 16 GPIO517 CLKN 18 N/C19 GND 20 N/C21 DATA2P 22 GND23 DATA2N 24 SCL25 26GND SDA27 CLKIN 28 GND29 GND 30 GND31 GND 32 GND33 34GND SDA SCL GPIO1 GPIO2 GPIO3 GPIO0 VANA 2V8 VDDIO 1V8 VCORE 1V15 XSHUTDOWN DA"
+    },
+    {
+      "path": "camera/STEVAL-CAM-M0I_PCB4280D_schematic.pdf",
+      "title": "STEVAL-CAM-M0I camera adapter (P-board) schematic, PCB4280D, version 1.1",
+      "parts": "STEVAL-CAM-M0I1; CAM-6G3-073CLR; VD56G3",
+      "source_url": "https://www.st.com/resource/en/schematic_pack/steval-cam-m0i-schematic.pdf",
+      "resolved_url": null,
+      "source_page": "https://www.st.com/en/evaluation-tools/steval-cam-m0i.html",
+      "retrieved_utc": "2026-11-11T03:30:00+00:00",
+      "bytes": 814984,
+      "pages": 3,
+      "sha256": "f256130cccd817bfee416778766b926f2d5f6ec4a82b6f2c40d5dc235c1f1280",
+      "note": "Supplied by the user as an upload (steval-cam-m0i-schematic.pdf) during the November 11, 2026 PCB readiness review and stored unchanged. Not downloaded by the assistant: st.com is unreachable from the review environment, so the official URL is given for reference and byte identity with it is unverified. Title block: PCB4280D, version 1.1 dated 25/03/2025.",
+      "first_page_excerpt": "1 2 3 4 5 STEVAL-CAM-M0I A A PCB4280D B B REVISION HISTORY C SHEET 01: TITLE SHEET 02: SENSOR SHEET 03: MECHANICAL CONSTRAINTS DATE VERSION NAME DESCRIPTION 28/05/2024 1.0 First Release 25/03/2025 1.1 Note added on RasberryPi interface C D D E E 1 2 3 4 5"
     },
     {
       "path": "camera/VD55G0_AN5836_visible_domain_limitations.pdf",
@@ -387,6 +444,20 @@
       "first_page_excerpt": "Introduction This document is the user manual for the VD55G0 0.4 megapixel global shutter image sensor. It should be read with the VD55G0 datasheet. The aim of this document is to provide further technical details about the VD55G0 and guidance on how to configure it for different applications. It is intended that this document primarily covers items not described in the datasheet. Therefore, to avoid repetition, references are made to the datasheet. How to integrate and configure the VD55G0 device from a hardware and software perspective UM2829 User manual UM2829 - Rev 2 - May 2024 For further information contact your local STMicroelectronics sales office. www.st.com"
     },
     {
+      "path": "camera/VD56G3_DS12968_datasheet.pdf",
+      "title": "DS12968 VB56G3 / VD56G3 sensor datasheet, Rev 12",
+      "parts": "VD56G3; CAM-6G3-073CLR",
+      "source_url": "https://www.st.com/resource/en/datasheet/vd56g3.pdf",
+      "resolved_url": null,
+      "source_page": "https://www.st.com/en/imaging-and-photonics-solutions/vd56g3.html",
+      "retrieved_utc": "2026-11-11T03:07:00+00:00",
+      "bytes": 3299492,
+      "pages": 43,
+      "sha256": "ca4f67066e685e998687a8c77a7b9d3910d145641037e6ba85f5538f9e57d7f4",
+      "note": "Supplied by the user as an upload (DS_vd56g3.pdf) during the November 11, 2026 PCB readiness review and stored unchanged. Not downloaded by the assistant: st.com is unreachable from the review environment, so the official URL is given for reference and byte identity with it is unverified. PDF metadata: DS12968 Rev 12, modified 2026-02-02.",
+      "first_page_excerpt": "VB56G3, VD56G3 Datasheet Compact and high-sensitivity 1.5 MP monochrome global shutter image sensors Features • • • • • • • • Order code Description VD56G3CCA/RW Bare die as reconstructed wafer VB56G3CAGK/1 OBGA sensor in tape and reel Resolution: 1.53 MP (1124 x 1364) Chroma: Monochrome Optical format: 1/4’’ (4.61 mm) State-of-the-art pixel technology: – Pixel pitch: 2.61 µm – Shutter type: Global shutter – Technologies: GS (global shutter), BSI (backside illumination), CDTI (continuous digital time integration), and 3D stacking (three-dimensional stacking). Embedded features: – Image quality optimization: Autoexposure, defective pixel correction, binning, and more. – Data and frame rate optimization: Cropping, subsampling, and more. – Others: Context management, temperature sensor, and more. Interfaces: – Output: MIPI CSI-2 (1 or 2 lanes) with RAW8 and RAW10 output formats – Control: I"
+    },
+    {
       "path": "candidates/power-latch/ADI_LTC3621.pdf",
       "title": "Analog Devices LTC3621/LTC3621-2 datasheet, Rev. D (March 2021), distributor copy",
       "parts": "LTC3621EMS8E-3.3#PBF; LTC3621EMS8E-3.3#TRPBF; LTC3621IMS8E-3.3#PBF; LTC3621IMS8E-3.3#TRPBF",
@@ -443,20 +514,6 @@
       "first_page_excerpt": "BAS116 Low-leakage diode 5 August 2020 Product data sheet 1. General description Epitaxial medium-speed switching diode with a low leakage current in a small SOT23 plastic SMD package. 2. Features and benefits • Plastic SMD package • Low leakage current: typ. 3 pA • Switching time: typ. 0.8 us • Continuous reverse voltage: max. 75 V • Repetitive peak reverse voltage: max. 85 V • Repetitive peak forward current: max. 500 mA. • AEC-Q101 qualified 3. Applications • Low leakage current applications in surface mounted circuits. 4. Quick reference data Table 1. Quick reference data Symbol Parameter Conditions Min Typ Max Unit IF forward current tp ≤ 300 µs; δ ≤ 0.02; Tamb = 25 °C - - 215 mA VRRM repetitive peak reverse voltage Tj = 25 °C - - 85 V VF forward voltage IF = 50 mA; tp ≤ 300 µs; δ ≤ 0.02; Tj = 25 °C - - 1.1 V IR reverse current VR = 75 V; pulsed; Tj = 25 °C - 0.003 5 nA trr reverse recovery time IF = 10 mA; IR = 10 mA; RL = 100 Ω; IR(meas) = 1 mA; Tj = 25 °C - 0.8 3 µs 5. Pinning information Table 2. Pinning information Pin Symbol Description Simplified outline Graphic symbol 1 A anode 2 n.c. not connected 3 K cathode 1 2 3 SOT23 006aaa764 K A n.c."
     },
     {
-      "path": "candidates/power-latch/onsemi_BSS138L.pdf",
-      "title": "onsemi BSS138L control NMOS datasheet",
-      "parts": "BSS138LT1G",
-      "source_url": "https://www.onsemi.cn/pdf/datasheet/bss138lt1-d.pdf",
-      "resolved_url": "https://www.onsemi.cn/pdf/datasheet/bss138lt1-d.pdf",
-      "source_page": null,
-      "retrieved_utc": "2026-09-06T01:27:55.994197+00:00",
-      "bytes": 328284,
-      "pages": 8,
-      "sha256": "4c3b327ae36a5e2c68b426c9ab06b9da12633069ded3a003488e6c377d9062e5",
-      "note": "Exact BSS138L family; proposed power latch Q2.",
-      "first_page_excerpt": "DATA SHEET www.onsemi.com © Semiconductor Components Industries, LLC, 2016 April, 2024 − Rev. 14 1 Publication Order Number: BSS138LT1/D MOSFET – Power, N-Channel, SOT-23 200 mA, 50 V BSS138L, BVSS138L Typical applications are DC−DC converters, power management in portable and battery −powered products such as computers, printers, PCMCIA cards, cellular and cordless telephones. Features • Low Threshold V oltage (VGS(th): 0.85 V−1.5 V) Makes it Ideal for Low V oltage Applications • Miniature SOT−23 Surface Mount Package Saves Board Space • HBM Class 0A, MM Class M1A, CDM Class IV (Note 3) • BVSS Prefix for Automotive and Other Applications Requiring Unique Site and Control Change Requirements; AEC−Q101 Qualified and PPAP Capable • These Devices are Pb−Free, Halogen Free/BFR Free and are RoHS Compliant MAXIMUM RATINGS (TA = 25°C unless otherwise noted) Rating Symbol Value Unit Drain−to−Source Voltage VDSS 50 Vdc Gate−to−Source Voltage − Continuous VGS ± 20 Vdc Drain Current − Continuous @ TA = 25°C − Pulsed Drain Current (tp ≤ 10 /C0109s) ID IDM 200 800 mA Total Power Dissipation @ TA = 25°C PD 225 mW Operating and Storage Temperature Range TJ, Tstg − 55 to 150 °C Thermal Resistance, Junction−to−Ambient R/C0113JA 556 °C/W Maximum Lead Temperature for Soldering Purposes, for 10 seconds TL 260 °C Stresses exceeding those listed in the Maximum Ratings table may damage the device. If any of these limits are exceeded, device functionality should not be assumed, damage may occur and reliability may be affected. 3 1 2 Device Package Shipping † ORDERING INFORMATION N−Channel SOT−23 C"
-    },
-    {
       "path": "candidates/power-latch/Yageo_RC_resistors.pdf",
       "title": "Yageo RC series resistor datasheet",
       "parts": "RC0603FR-074K7L; RC0603FR-072K2L; RC0603FR-0747KL; RC0603FR-07100KL",
@@ -471,18 +528,18 @@
       "first_page_excerpt": "DATA SHEET GENERAL PURPOSE CHIP RESISTORS RC_L series ±0.1%, ±0.5%, ±1%, ±5% Sizes 0075/0100/0201/0402/0603/0805/ 1206/1210/1218/2010/2512 RoHS compliant & Halogen free Product specification – November 14, 2025 V.14"
     },
     {
-      "path": "connectors/BM28_series_catalog.pdf",
-      "title": "Hirose BM28 series catalog and recommended land patterns",
-      "parts": "BM28B0.6-30DS/2-0.35V(51)",
-      "source_url": "https://www.hirose.com/en/product/document?clcode=CL0673-5021-0-51&productname=BM28B0.6-30DS%2f2-0.35V(51)&series=BM28&lang=en&documenttype=Catalog&documentid=en_BM28_CAT",
-      "resolved_url": "https://www.hirose.com/en/product/document?clcode=CL0673-5021-0-51&productname=BM28B0.6-30DS%2f2-0.35V(51)&series=BM28&lang=en&documenttype=Catalog&documentid=en_BM28_CAT",
-      "source_page": "https://www.hirose.com/en/product/p/CL0673-5021-0-51",
-      "retrieved_utc": "2026-09-05T06:49:33.506002+00:00",
-      "bytes": 564682,
-      "pages": 12,
-      "sha256": "d872c1d3a2a821548e28636af63857ea9b4c47cd0b44b47ea324650bed45b108",
-      "note": "BM28 series catalog; applicable project MPN is listed for coverage. Use the archived exact part drawing and specification for variant-specific dimensions and limits.",
-      "first_page_excerpt": "BM28 Series 0.35mm Pitch, 0.6mm Stacking Height, FPC-to-Board Connectors Supporting Up to 5A Apr. 2026 https://www.hirose.com/en/product/series/BM28 Product page Aug.1.2026 Copyright 2026 HIROSE ELECTRIC CO., LTD. All Rights Reserved."
+      "path": "candidates/power-latch/onsemi_BSS138L.pdf",
+      "title": "onsemi BSS138L control NMOS datasheet",
+      "parts": "BSS138LT1G",
+      "source_url": "https://www.onsemi.cn/pdf/datasheet/bss138lt1-d.pdf",
+      "resolved_url": "https://www.onsemi.cn/pdf/datasheet/bss138lt1-d.pdf",
+      "source_page": null,
+      "retrieved_utc": "2026-09-06T01:27:55.994197+00:00",
+      "bytes": 328284,
+      "pages": 8,
+      "sha256": "4c3b327ae36a5e2c68b426c9ab06b9da12633069ded3a003488e6c377d9062e5",
+      "note": "Exact BSS138L family; proposed power latch Q2.",
+      "first_page_excerpt": "DATA SHEET www.onsemi.com © Semiconductor Components Industries, LLC, 2016 April, 2024 − Rev. 14 1 Publication Order Number: BSS138LT1/D MOSFET – Power, N-Channel, SOT-23 200 mA, 50 V BSS138L, BVSS138L Typical applications are DC−DC converters, power management in portable and battery −powered products such as computers, printers, PCMCIA cards, cellular and cordless telephones. Features • Low Threshold V oltage (VGS(th): 0.85 V−1.5 V) Makes it Ideal for Low V oltage Applications • Miniature SOT−23 Surface Mount Package Saves Board Space • HBM Class 0A, MM Class M1A, CDM Class IV (Note 3) • BVSS Prefix for Automotive and Other Applications Requiring Unique Site and Control Change Requirements; AEC−Q101 Qualified and PPAP Capable • These Devices are Pb−Free, Halogen Free/BFR Free and are RoHS Compliant MAXIMUM RATINGS (TA = 25°C unless otherwise noted) Rating Symbol Value Unit Drain−to−Source Voltage VDSS 50 Vdc Gate−to−Source Voltage − Continuous VGS ± 20 Vdc Drain Current − Continuous @ TA = 25°C − Pulsed Drain Current (tp ≤ 10 /C0109s) ID IDM 200 800 mA Total Power Dissipation @ TA = 25°C PD 225 mW Operating and Storage Temperature Range TJ, Tstg − 55 to 150 °C Thermal Resistance, Junction−to−Ambient R/C0113JA 556 °C/W Maximum Lead Temperature for Soldering Purposes, for 10 seconds TL 260 °C Stresses exceeding those listed in the Maximum Ratings table may damage the device. If any of these limits are exceeded, device functionality should not be assumed, damage may occur and reliability may be affected. 3 1 2 Device Package Shipping † ORDERING INFORMATION N−Channel SOT−23 C"
     },
     {
       "path": "connectors/BM28B0.6-30DS_51_drawing.pdf",
@@ -527,6 +584,88 @@
       "first_page_excerpt": "APPLICABLE STANDARD OPERATING TEMPERATURE RANGE -55C TO 85C(NOTE 1) STORAGE TEMPERATURE RANGE -10C TO 60C RATING VOLTAGE 50V AC/DC APPLICABLE CONNECTOR BM28B0.6-30DP/2-0.35V CURRENT SIGNAL CONTACT : 0.3A POWER CONTACT : 5.0A SPECIFICATIONS ITEM TEST METHOD REQUIREMENTS QT AT CONSTRUCTION GENERAL EXAMINATION VISUALLY AND BY MEASURING INSTRUMENT. ACCORDING TO DRAWING. X X MARKING CONFIRMED VISUALLY. X X ELECTRIC CHARACTERISTICS CONTACT RESISTANCE 20mV AC OR LESS 1kHz,1m A . Signal contact resistance: 70 ｍΩMAX. Power contact resistance: 15 ｍΩMAX. X － INSULATION RESISTANCE 100V DC. 50M MIN. X － VOLTAGE PROOF 150V AC FOR 1 min. NO FLASHOVER OR BREAKDOWN. X － MECHANICAL CHARACTERISTICS MECHANICAL OPERATION 10TIMES INSERTIONS AND EXTRACTIONS. ① Signal contact resistance: 70 ｍΩMAX. Power contact resistance: 15 ｍΩMAX. ② NO DAMAGE, CRACK OR LOOSENESS OF PARTS. X － VIBRATION FREQUENCY 10 TO 55 TO 10 Hz,APPROX 5min, SINGLE AMPLITUDE 0.75 mm,10CYCLES, FOR 3 DIRECTIONS. ① NO ELECTRICAL DISCONTINUITY OF 1 s. ② NO DAMAGE, CRACK OR LOOSENESS OF PARTS. X － SHOCK 490 m/s2 DURATION OF PULSE 11 ms AT 3 TIMES FOR 3 DIRECTIONS. ① NO ELECTRICAL DISCONTINUITY OF 1 s. ② NO DAMAGE, CRACK OR LOOSENESS OF PARTS. X － ENVIRONMENTAL CHARACTERISTICS RAPID CHANGE OF TEMPERATURE TEMPERATURE -55 → +85℃ TIME 30 → 30 min UNDER 5 CYCLES. (RELOCATION TIME TO CHANBER : WITHIN 2-3 min) ① Signal contact resistance: 70 ｍΩMAX. Power contact resistance: 15 ｍΩMAX. ② INSULATION RESISTANCE: 50M MIN. ③ NO DAMAGE, CRACK OR LOOSENESS OF PARTS. X － DAMP HEAT (STEADY STATE) EXPOSED AT 40 ± 2 C, 90 TO 95 , 96 h. ① Sig"
     },
     {
+      "path": "connectors/BM28_series_catalog.pdf",
+      "title": "Hirose BM28 series catalog and recommended land patterns",
+      "parts": "BM28B0.6-30DS/2-0.35V(51)",
+      "source_url": "https://www.hirose.com/en/product/document?clcode=CL0673-5021-0-51&productname=BM28B0.6-30DS%2f2-0.35V(51)&series=BM28&lang=en&documenttype=Catalog&documentid=en_BM28_CAT",
+      "resolved_url": "https://www.hirose.com/en/product/document?clcode=CL0673-5021-0-51&productname=BM28B0.6-30DS%2f2-0.35V(51)&series=BM28&lang=en&documenttype=Catalog&documentid=en_BM28_CAT",
+      "source_page": "https://www.hirose.com/en/product/p/CL0673-5021-0-51",
+      "retrieved_utc": "2026-09-05T06:49:33.506002+00:00",
+      "bytes": 564682,
+      "pages": 12,
+      "sha256": "d872c1d3a2a821548e28636af63857ea9b4c47cd0b44b47ea324650bed45b108",
+      "note": "BM28 series catalog; applicable project MPN is listed for coverage. Use the archived exact part drawing and specification for variant-specific dimensions and limits.",
+      "first_page_excerpt": "BM28 Series 0.35mm Pitch, 0.6mm Stacking Height, FPC-to-Board Connectors Supporting Up to 5A Apr. 2026 https://www.hirose.com/en/product/series/BM28 Product page Aug.1.2026 Copyright 2026 HIROSE ELECTRIC CO., LTD. All Rights Reserved."
+    },
+    {
+      "path": "connectors/Molex_104031-0811_part_page_third_party_copy.pdf",
+      "title": "Molex 1040310811 microSD connector part page, generated 03/29/2019 (third-party copy)",
+      "parts": "104031-0811 (alternate SD socket; DigiKey WM6357CT-ND)",
+      "source_url": null,
+      "resolved_url": null,
+      "source_page": null,
+      "retrieved_utc": "2026-11-27T04:22:09+00:00",
+      "bytes": 27215,
+      "pages": 2,
+      "sha256": "66ac91894a4cb448b40b9f67f4e1aab1f23a8a8fe0d3e69a1155e5f8c01f7201",
+      "note": "Source unknown: a third-party copy of Molex's generated part page; the picker's report does not give the URL (the study's file was named m104031_farnell2.pdf). Fetched during the November 27, 2026 part-selection study and stored unchanged; retrieved_utc is the modification time of the study's download. Alternate only. Not a drawing. Push-pull, 1.42 mm height, with detect switch.",
+      "first_page_excerpt": "This document was generated on 03/29/2019 PLEASE CHECK WWW.MOLEX.COM FOR LATEST PART INFORMATION Part Number: Status: Overview: Description: 1040310811 Active microSD Memory Card Connector 1.10mm Pitch microSD Memory Card Connector, Surface Mount, Push-Pull Type, 1.42mm Height, with Detect Switch Documents: 3D Model Drawing (PDF) Product Specification PS-104031-001-001 (PDF) Packaging Specification PK-104031-001-001 (PDF) RoHS Certificate of Compliance (PDF) Series image - Reference only General Product Family Series Overview Product Name Style UPC Memory Card Sockets 104031 microSD Memory Car"
+    },
+    {
+      "path": "connectors/Molex_503398-1892_drawing_SD-503398-003.pdf",
+      "title": "Molex 503398-1892 microSD socket sales drawing SD-503398-003",
+      "source_url": "unrecorded: fetched from molex.com by the SD block's author on 2026-11-30; the exact URL was not kept",
+      "revision": "unknown",
+      "archived_utc": "2026-11-30T04:01:18.825067+00:00",
+      "bytes": 726578,
+      "sha256": "84cc2baa1d4e2f7fc9857dd9500d4531ad3ef8902048a128103a8d27ddcaf928",
+      "retrieved_utc": "2026-11-30T04:01:18.825067+00:00",
+      "note": "Fetched by a build agent during the automatic board build and copied here unchanged from its scratch directory. The source URL should be confirmed.",
+      "pages": 7
+    },
+    {
+      "path": "connectors/Molex_503398-1892_part_page_third_party_copy.pdf",
+      "title": "Molex 5033981892 microSD connector part page, generated 03/01/2018 (third-party copy)",
+      "parts": "503398-1892 (DigiKey WM11190CT-ND)",
+      "source_url": null,
+      "resolved_url": null,
+      "source_page": null,
+      "retrieved_utc": "2026-11-27T04:22:10+00:00",
+      "bytes": 25954,
+      "pages": 2,
+      "sha256": "2812edc3159e69abd180f2754550e041009bcc4bf4aa60ac2ce4257bfcb52649",
+      "note": "Source unknown: a third-party copy of Molex's generated part page; the picker's report does not give the URL (the study's file was named m503398_snapeda.pdf). Fetched during the November 27, 2026 part-selection study and stored unchanged; retrieved_utc is the modification time of the study's download. Not a drawing. It supports push-push, normal mount, 1.28 mm height, 1.10 mm pitch and a card-detection switch listed as 'Open'. It does not give the footprint, the card travel or the detect polarity: Molex drawing SD-503398-003 is still needed.",
+      "first_page_excerpt": "This document was generated on 03/01/2018 PLEASE CHECK WWW.MOLEX.COM FOR LATEST PART INFORMATION Part Number: Status: Overview: Description: 5033981892 Active microSD Memory Card Connector 1.10mm Pitch microSD Memory Card Connector, Normal Mount Surface Mount, PushPush Type, 1.28mm Height Documents: 3D Model Drawing (PDF) Product Specification PS-503398-002-001 (PDF) Packaging Specification SPK-503398-005-001 (PDF) RoHS Certificate of Compliance (PDF) Series image - Reference only General Product Family Series Overview Product Name Style UPC Memory Card Sockets 503398 microSD Memory Card Conne"
+    },
+    {
+      "path": "connectors/ST_UM2448_STLINK-V3SET_user_manual_distributor_copy.pdf",
+      "title": "ST UM2448 STLINK-V3SET debugger/programmer user manual (Rev 5 per the study; distributor mirror copy)",
+      "parts": "STDC14 debug land pattern (FTSH-107-01-L-DV-K); STLINK-V3SET. Not the STLINK-V3MINIE manual (UM2910), which was not read.",
+      "source_url": null,
+      "resolved_url": null,
+      "source_page": null,
+      "retrieved_utc": "2026-11-27T04:20:45+00:00",
+      "bytes": 1542410,
+      "pages": 42,
+      "sha256": "3637f34dfa3ce7cefd4b2de6e93fc31f5d239006e3994859c509b0a9621bcab3",
+      "note": "Source unknown: a distributor mirror, not st.com; the picker's report does not give the URL (the study's file was named farnell3148474.pdf). Fetched during the November 27, 2026 part-selection study and stored unchanged; retrieved_utc is the modification time of the study's download. Table 6 (p.23) is the source of the STDC14 pad numbering in the parts list: pin 13 T_VCP_RX is an output of the probe, pin 14 T_VCP_TX an input.",
+      "first_page_excerpt": "UM2448 User manual STLINK-V3SET debugger/programmer for STM8 and STM32 Introduction The STLINK-V3SET is a stand-alone modular debugging and programming probe for the STM8 and STM32 microcontrollers. This product is composed of the main module and the complementary adapter board. It supports the SWIM and JTAG/SWD interfaces for the communication with any STM8 or STM32 microcontroller located on an application board. The STLINK-V3SET provides a Virtual COM port interface allowing the host PC to communicate with the target microcontroller through one UART. It also provides bridge interfaces to se"
+    },
+    {
+      "path": "connectors/Samtec_FTSH_series_catalog_page.pdf",
+      "title": "Samtec FTSH series surface mount micro header catalogue page",
+      "parts": "FTSH-107-01-L-DV-K (land pattern only, not fitted)",
+      "source_url": null,
+      "resolved_url": null,
+      "source_page": null,
+      "retrieved_utc": "2026-11-27T04:41:02+00:00",
+      "bytes": 630504,
+      "pages": 1,
+      "sha256": "f918233908dd8d2fc733c6bbf6582018be9acad50f1e193c27f8dc1e734ee754",
+      "note": "Source URL not recorded; the checker's report says Samtec's catalogue page was opened from the review environment. Fetched during the November 27, 2026 part-selection study and stored unchanged; retrieved_utc is the modification time of the study's download. Used by the checker to confirm the ordering code: 107 = 7 pins per row, -01 = 3.05 mm post, -L = 10 microinch gold, -DV = double vertical surface mount, -K = keying shroud, -A = alignment pin.",
+      "first_page_excerpt": "SURFACE MOUNT MICRO HEADER 8 G b p s (1.27 mm) .050\" PITCH • FTSH SERIES FTSH Board Mates: CLP, FLE Cable Mates: FFSD, FFTP FTSH -1 NO. PINS PER ROW 02 thru 50 SPECIFICATIONS Insulator Material: Black Liquid Crystal Polymer Terminal Material: Phosphor Bronze Plating: Sn or Au over 50 µ\" (1.27 µm) Ni Operating Temp Range: -55 °C to +125 °C Current Rating (FTSH/CLP): 3.4 A per pin (2 pins powered) Current Rating (FTSH/FLE): 2.9 A per pin (2 pins powered) Voltage Rating: 280 VAC/396 VDC - LEAD STYLE - –01 PLATING OPTION –F = (3.05 mm) .120\" Post (Mates with FFSD) = Gold flash on post, Matte Tin o"
+    },
+    {
       "path": "connectors/TC2030-IDC-NL_datasheet_footprint.pdf",
       "title": "Tag-Connect TC2030-IDC-NL Rev B footprint and cable drawing",
       "parts": "TC2030-IDC-NL",
@@ -569,6 +708,20 @@
       "first_page_excerpt": "PRODUCT SPECIFICATION Part Number USB4105 Rev A3 Date 27/02/23 Product Description USB Type C Receptacle for USB2.0, SMT Type, PCB Top Mount Page 1 Doc Number USB Type C Prepared CC Checked VJ Approved PH www.gct.co"
     },
     {
+      "path": "controls/Alps_RK10J_series_catalog.pdf",
+      "title": "Alps Alpine RK10J series catalog pages: rotary potentiometer, knob operating type (update 2510)",
+      "parts": "RK10J11E0034; RK10J12E0A0A; RK10J11R0A0L; RK10J12R0A0B",
+      "source_url": "https://tech.alpsalpine.com/cms.media/product_catalog_rv_03_rk10j_en_780020d1ea.pdf",
+      "resolved_url": null,
+      "source_page": "https://tech.alpsalpine.com/e/products/detail/RK10J11E0034/",
+      "retrieved_utc": "2026-11-25T07:40:00+00:00",
+      "bytes": 325341,
+      "pages": 3,
+      "sha256": "39221b129be3b8fbadfcdfbefd7e0ea3bd2659e387ee9091c03573ade76da9b3",
+      "note": "Downloaded by the assistant on November 25, 2026 from the 'PDF Catalog' link on the Alps Alpine product page for RK10J11E0034 and stored unchanged. Catalog pages only: Alps states that they show outline specifications and that formal specifications must be obtained for supply. Drawing No. 1 is RK10J11E0034 (insertion type); Drawing No. 3 is RK10J11R0A0L (reflow type) and includes Alps's solder-land pattern. Ratings are on the product page, not in this PDF. As read that day for RK10J11E0034: supply status Standard; 10 kohm, taper 1B, +/-30%, 0.03 W, 20 V DC; total rotation 270 +/-10 degrees; torque 0.5 to 10 mN.m; stopper strength 70 mN.m; operating life 10,000 cycles; -10 to +60 C; manual soldering only, 350 C for 3 s, once; Alps asks that the load on the wiper be more than 100 times the total resistance.",
+      "first_page_excerpt": "Potentiometers Rotary Potentiometer (Knob operating type) With Knob Type. Thin-profile design compatible with reflow and dip mounting methods. Product List: RK10J11E0034 Single-unit Manual, Outer size phi14, Knob thickness t0.9mm, Insertion (t: 2mm), 20V DC, 10k ohm, 1B. RK10J12E0A0A Dual-unit Manual, Not applicable for DC use, 10k ohm, 15A. RK10J11R0A0L Single-unit Reflow, Knob thickness t1.0mm, Surface mounting, 20V DC, 10k ohm, 1B. RK10J12R0A0B Dual-unit Reflow, Not applicable, 10k ohm, 15A."
+    },
+    {
       "path": "controls/B3U_switch_datasheet.pdf",
       "title": "Omron B3U tactile switch datasheet",
       "parts": "B3U-3000P",
@@ -583,6 +736,20 @@
       "first_page_excerpt": "1 B3U Ultra-small Tactile Switch (SMT) Ultra-small Surface-mounting Tactile Switches with High Contact Reliability (1.2 × 3 × 2.5 mm (H × W × D) • Smallest class in the industry for high-density mounting of compact devices.  Surface mounted: Ideal for high-density mounting.  Models with ground terminals are available for protection against static electricity.  Available on embossed tape: Ideal for automatic mounting. ■ List of Models Note: Orders must be made in multiples of the order unit specified above. ■ Ratings/Characteristics ■ Operating Characteristics RoHS Compliant Embossed taping (standard quantity) Embossed taping (small quantity) Operation type Contact material Height Operating force (OF) Plunger color Locating pin Without ground terminal With ground terminal Minimum packing unit Without ground terminal With ground terminal Minimum packing unit B3U-1000 Series: Top- actuated Silver plated 1.6 mm 1.5 N {153 gf} Black Without boss B3U-1000P B3U-1100P 3,500 B3U-1000PM B3U-1100PM 1,000 With boss B3U-1000P-B B3U-1100P-B B3U-1000PM-B B3U-1100PM-B B3U-3000 Series: Side- actuated 3.2 mm 1.59 N {162 gf} Without boss B3U-3000P B3U-3100P 4,000 B3U-3000PM B3U-3100PM 1,000 With boss B3U-3000P-B B3U-3100P-B B3U-3000PM-B B3U-3100PM-B Item Operation type Top-actuated (B3U-1000 Series) Side-actuated (B3U-3000 Series) Rating (resistive load) 1 to 50 mA, 3 to 12 VDC Minimum applicable load (reference value) 10 μA at 1 VDC (resistive load) Ambient operating temperature -25°C to +70°C at 60%RH max. (with no icing or condensation) Ambient operating humidity 35% to 85% (at +5 to +3"
     },
     {
+      "path": "controls/Omron_D2MQ_datasheet.pdf",
+      "title": "Omron D2MQ subminiature basic switch datasheet",
+      "parts": "D2MQ-4L-1; D2MQ-4L-105-1; D2MQ-4L-1-L; D2MQ-4L-1-R; D2MQ-4L-105-1-L; D2MQ-4L-105-1-R",
+      "source_url": "https://omronfs.omron.com/en_US/ecb/products/pdf/en-d2mq.pdf",
+      "resolved_url": null,
+      "source_page": "https://components.omron.com/us-en/products/switches/D2MQ",
+      "retrieved_utc": "2026-11-26T12:00:00+00:00",
+      "bytes": 696569,
+      "pages": 4,
+      "sha256": "abaddbb3a7cfdfbec2a1a70910e27204b2126e2e4adf1ddf66d14568dc2e39f6",
+      "note": "Supplied by the user as an upload (en-d2mq.pdf) on November 26, 2026 and stored unchanged; Omron's site cannot be reached from the review environment, so the URL is given for reference only. Hinge-lever models: operating force 0.39 N max, pretravel 2.1 mm max, overtravel 0.3 mm min, free position 8.7 mm max and operating position 7.1 +/-0.5 mm, both measured from the mounting-hole centre line, which is 1.6 mm above the case bottom. Straight terminals: three at 2.5 mm pitch, 0.8 x 0.6 mm, 3.4 mm long. 0.5 A models have silver contacts and a 5 V 50 mA minimum load; -105 models have gold contacts and a 5 V 5 mA minimum load.",
+      "first_page_excerpt": "D2MQ Subminiature Basic Switch. Ultra Slim Snap-action Switch with 2.7 mm in depth."
+    },
+    {
       "path": "controls/SML-P11MTT86R_datasheet.pdf",
       "title": "ROHM SML-P11MTT86(R) LED datasheet",
       "parts": "SML-P11MTT86R",
@@ -595,6 +762,34 @@
       "sha256": "0358e0ecc72ea7d358abef85bb66b974a03a818f7fac492c3c6c227aecd0f1a7",
       "note": "",
       "first_page_excerpt": "SML-P11MTT86(R) Data Sheet 【Features】 Size (L×W×H) 1.0x0.6x0.2 (mm) Type Mold type(Single color) Light direction Top view Color Yellow Green IV (IF=1mA) Typ. (mcd) VF (IF=1mA) Typ. (V) λD (IF=1mA) Typ. (nm) Viewing Angle 2θ1/2 X-Y 130° X'-Y' 145° MSL Level 3 【Applications】 Switch backlight Indicator Function display Design ････････ ････････ ････････････････････････ ････････ 1.9 ････････ 569 ･･･････････ ････････････････････････ ････････････････････････ ････････････････････････ ････････ 2.1 1/21 2025.3 - Rev.009 www.rohm.com ©2025 ROHM Co., Ltd. All rights reserved"
+    },
+    {
+      "path": "controls/SunLED_XZMDKCBDDG45S-9_datasheet.pdf",
+      "title": "SunLED XZMDKCBDDG45S-9 3.2 x 2.8 mm PLCC4 RGB LED datasheet (XDSB4904 V12-Z, 5 May 2023, per the study)",
+      "parts": "XZMDKCBDDG45S-9",
+      "source_url": null,
+      "resolved_url": null,
+      "source_page": null,
+      "retrieved_utc": "2026-11-27T04:06:15+00:00",
+      "bytes": 370269,
+      "pages": 5,
+      "sha256": "e2bd5abaaa857305e93a47c3700a774276b3aeeaf80b8d97a4bad49c35ae292e",
+      "note": "Source URL not recorded; the picker's report says the file was fetched from sunledusa.com. Fetched during the November 27, 2026 part-selection study and stored unchanged; retrieved_utc is the modification time of the study's download. Read by the picker and the checker: common anode on pin 2, red cathode pin 1, blue pin 3, green pin 4; 1.9 +/-0.2 mm high; mounted lens-down over a 3.2 +/-0.1 mm hole (p.4). The datasheet never says 'reverse mount'; pin numbers are drawn from the lens side.",
+      "first_page_excerpt": "Part Number: XZMDKCBDDG45S-9 3.2 x 2.8 mm PLCC4 SMD LED Package Schematics Features ● Ideal for indication light on hand held products ● Long life and robust package ● Standard Package: 2000pcs/ Reel ● MSL (Moisture Sensitivity Level): 3 ● Halogen-free ● RoHS compliant ATTENTION OBSERVE PRECAUTIONS FOR HANDLING ELECTROSTATIC DISCHARGE SENSITIVE DEVICES Notes: 1. All dimensions are in millimeters (inches). 2. Tolerance is ±0.2(0.008\") unless otherwise noted. 3. Specifications are subject to change without notice. Absolute Maximum Ratings (TA=25°C) Red (AlGaI nP) Blue (InGa N) Green (InGa N) Uni"
+    },
+    {
+      "path": "discretes/Bourns_MF-FSMF_series_datasheet.pdf",
+      "title": "Bourns MF-FSMF series 0603 resettable fuses",
+      "parts": "MF-FSMF035X-2",
+      "source_url": "https://www.bourns.com/docs/Product-Datasheets/mffsmf.pdf",
+      "resolved_url": "https://www.bourns.com/docs/product-datasheets/mf-fsmf.pdf",
+      "source_page": null,
+      "retrieved_utc": "2026-12-02T11:10:38.506029+00:00",
+      "bytes": 412133,
+      "pages": 7,
+      "sha256": "1eea8b7793e05ea6b02c2df7b58120bf5823d74c01671ddc08259389fc006603",
+      "note": "F201, the fuse between the cell and the charging contact.",
+      "first_page_excerpt": "MF-FSMF Series - PTC Resettable Fuses RoHS COMPLIANT* & HALOGEN FREE** Features ■ Compact design to save board space - 0603 footprint ■ Small size results in very fast time to react to fault events ■ Low proﬁle ■ RoHS compliant* and halogen free** ■ Agency recognition: Applications ■ USB port protection ■ HDMI 1.4 Source protection ■ PC motherboards - Plug and Play protection ■ Mobile phones - Battery and port protection ■ PDAs / digital cameras Additional Information Click these links for more information: PRODUCT TECHNICAL LIBRARY INVENTORY SAMPLES CONTACT Environmental Characteristics Item Condition Criteria Operating Temperature -40 °C to +85 °C Recommended Storage +40 °C max. / 70 % R.H. max. Passive Aging +85 °C, 1000 hours ±5 % typical resistance change Humidity Aging +85 °C, 85 % R.H. 1000 hours ±5 % typical resistance change Thermal Shock -40 °C to +85 °C, 20 times ±10 % typical resistance change Solvent Resistance MIL-STD-202, Method 215 No change (Marking still legible) Vibration MIL-STD-883C, Method 2007.1 Condition A No change (Rmin < R < R1max) Moisture Sensitivity Level (MSL) See Note ESD Classiﬁcation Class 6 (per AEC-Q200-2, HBM) * RoHS Directive 2015/863, Mar 31, 2015 and Annex. ** Bourns considers a product to be “halogen free” if (a) the Bromine (Br) content is 900 ppm or less; (b) the Chlorine (Cl) content is 900 ppm or less; and (c) the total Bromine (Br) and Chlorine (Cl) content is 1500 ppm or less. Specifications are subject to change without notice. Users should verify actual device performance in their specific applications. The products described"
     },
     {
       "path": "discretes/Diodes_1N4148W_datasheet.pdf",
@@ -625,18 +820,18 @@
       "first_page_excerpt": "AO3401A P-Ch 30V Fast Switching MOSFETs 1 www.hs-semi.cn V er 2.0 Symbol Parameter Rating Units VDS Drain-Source Voltage -30 V VGS Gate-Source Voltage ±12 V ID@TA=25℃ Continuous Drain Current -4.2 A ID@TA=70℃ Continuous Drain Current -3.5 A IDM Pulsed Drain Current2 -19 A PD@TA=25℃ Total Power Dissipation3 1.0 W PD@TA=70℃ Total Power Dissipation3 0.9 W TSTG Storage Temperature Range -55 to 150 ℃ TJ Operating Junction Temperature Range -55 to 150 ℃ Symbol Parameter Typ. Max. Unit RθJA Thermal Resistance Junction-Ambient 1 --- 125 ℃/W RθJA Thermal Resistance Junction-Ambient 1 (t ≤10s) --- 85 ℃/W VDS -30 V RDS(ON),typ 54 mΩ ID -4.2 A The AO3401A is the high cell density trenched P- ch MOSFETs, which provides excellent RDSON and efficiency for most of the small power switching and load switch applications. The AO3401A meet the RoHS and Green Product requirement with full function reliability approved. ⚫ Green Device Available ⚫ Super Low Gate Charge ⚫ Excellent CdV/dt effect decline ⚫ Advanced high cell density Trench technology Description Absolute Maximum Ratings Thermal Data SOT 23 Pin Configurations Product Summary"
     },
     {
-      "path": "discretes/onsemi_BSS138_datasheet.pdf",
-      "title": "onsemi BSS138 N-Channel MOSFET datasheet",
-      "parts": "BSS138",
-      "source_url": "https://www.onsemi.cn/pdf/datasheet/bss138-d.pdf",
-      "resolved_url": "https://www.onsemi.cn/pdf/datasheet/bss138-d.pdf",
-      "source_page": "https://www.onsemi.com/pdf/datasheet/bss138-d.pdf",
-      "retrieved_utc": "2026-09-05T06:47:24.224431+00:00",
-      "bytes": 420992,
-      "pages": 8,
-      "sha256": "cd98f819a8d80b65f0e855309274a23d51c28d58a8a7d1dea704fe7505bd9883",
-      "note": "Official onsemi China host used because onsemi.com download returned HTTP 403. BOM manufacturer is onsemi.",
-      "first_page_excerpt": "DATA SHEET www.onsemi.com © Semiconductor Components Industries, LLC, 2005 April, 2024 − Rev. 7 1 Publication Order Number: BSS138/D N-Channel Logic Level Enhancement Mode Field Effect Transistor BSS138 General Description These N −Channel enhancement mode field effect transistors are produced using onsemi’s proprietary, high cell density, DMOS technology. These products have been designed to minimize on−state resistance while provide rugged, reliable, and fast switching performance. These products are particularly suited for low voltage, low current applications such as small servo motor control, power MOSFET gate drivers, and other switching applications. Features • 0.22 A, 50 V ♦ RDS(on) = 3.5 /C0087 @ VGS = 10 V ♦ RDS(on) = 6.0 /C0087 @ VGS = 4.5 V • High Density Cell Design for Extremely Low RDS(on) • Rugged and Reliable • Compact Industry Standard SOT−23 Surface Mount Package • HBM Class 0A, MM Class M2 (Note 3) • This Device is Pb−Free and Halogen Free MARKING DIAGRAM Device Package Shipping † ORDERING INFORMATION BSS138, BSS138−G SOT−23−3 (Pb−Free) 3000 / Tape & Reel †For information on tape and reel specifications, including part orientation and tape sizes, please refer to our Tape and Reel Packaging Specification Brochure, BRD8011/D. SOT−23−3 CASE 318−08 S D G SS = Specific Device Code M = Date Code* /C0071 = Pb−Free Package (Note: Microdot may be in either location) *Date Code orientation and/or position may vary depending upon manufacturing location. SSM/C0071 /C0071 3 Drain 1 Gate 2 Source Share FeedbackYour Opinion Matters"
+      "path": "discretes/TI_TPD1E10B06_datasheet.pdf",
+      "title": "TPD1E10B06 single-channel ESD protection diode datasheet",
+      "parts": "TPD1E10B06DPYR",
+      "source_url": "https://www.ti.com/lit/ds/symlink/tpd1e10b06.pdf",
+      "resolved_url": "https://www.ti.com/lit/ds/symlink/tpd1e10b06.pdf",
+      "source_page": null,
+      "retrieved_utc": "2026-12-02T11:10:39.159454+00:00",
+      "bytes": 2368946,
+      "pages": 33,
+      "sha256": "62f83175c720f1b81789501a5b895f9ea5817647bf5bd639ee39bfbfebb43db3",
+      "note": "The unfitted protection footprint at the charge pads.",
+      "first_page_excerpt": "TPD1E10B06 Single-Channel ESD Protection Diode 1 Features • Provides system-level ESD protection for low- voltage I/O interface • IEC 61000-4-2 level 4 ESD protection – ±30kV contact discharge – ±30kV air-gap discharge • IEC 61000-4-5 surge: 6A (8/20µs) • I/O capacitance 12pF (typical) • RDYN 0.4Ω (typical) • DC breakdown voltage ±6V (minimum) • Ultralow leakage current 100nA (maximum) • 10V clamping voltage (maximum at IPP = 1A) • Industrial temperature range: –40°C to 125°C • Small 0402 footprint (1mm × 0.6mm × 0.5mm) • Industry standard SOD-523 package (0.8mm × 1.2mm) 2 Applications • End equipment: – Portable devices – Wearables – Set-top boxes – Electronic point of sale (EPOS) – Appliances – Building automation • Interfaces: – Audio lines – Push-buttons – General-purpose input or output (GPIO) 3 Description The TPD1E10B06 is a single-channel ESD TVS diode in a small 0402 package convenient for space constrained applications and an industry standard SOD-523 package. This TVS protection product offers ±30kV contact ESD, ±30kV IEC air-gap protection, and has an ESD clamp circuit with a back-to-back TVS diode for bipolar or bidirectional signal support. The 12pF line capacitance of this ESD protection diode is an excellent choice for a wide range of applications supporting data rates up to 400Mbps. Typical applications of this ESD protection product are circuit protection for audio lines (microphone, earphone, and speakerphone), SD interfacing, keypad or other buttons, VBUS pin and ID pin of USB ports, and general-purpose I/O ports. This ESD clamp is good for the protectio"
     },
     {
       "path": "discretes/UMW_SS32B_SS320B_SS34B_datasheet.pdf",
@@ -681,18 +876,116 @@
       "first_page_excerpt": "UTD Semiconductor Co.,Limited Nov.2024 1 of 7www.umw-ic.com SOT23-6 4.Pinning information UMW USBLC6-2SC6 1.Features Ultra low leakage: nA level Operating voltage: 5V Low clamping voltage RoHS Compliant Complies with following standards: – IEC 61000-4-2 (ESD) immunity test Air discharge: ±30kV Contact discharge: ±30kV – IEC61000-4-4 (EFT) 40A (5/50ns) –IEC61000-4-5 (Lightning) 6A (8/20μs) 2.Applications USB 2.0 interface 10/100 Ethernet Personal digital assistants (PDA's) Notebooks, Desktops and Servers Portable instrumentation Digital cameras 3.Mechanical Characteristics Package: SOT23-6 Lead Finish: Matte Tin UL Flammability Classification Rating 94V-0 Pb-Free, Halogen Free, RoHS/WEEE Compliant I/O1 I/O1 I/O2 I/O2 GND VBUS"
     },
     {
-      "path": "memory/Alliance_AS9F_parallel_NAND_datasheet.pdf",
-      "title": "Alliance AS9F 1Gb-8Gb parallel x8 SLC NAND datasheet",
-      "parts": "AS9F14G08SA-45BIN; AS9F14G08SA-45BAN",
-      "source_url": "https://www.alliancememory.com/wp-content/uploads/AllianceMemory_AS9Fxx_Series_1Gb_2Gb_4Gb_8Gb_x8bits_SLC_Parallel_NAND_Fl.pdf",
-      "resolved_url": "https://www.alliancememory.com/wp-content/uploads/AllianceMemory_AS9Fxx_Series_1Gb_2Gb_4Gb_8Gb_x8bits_SLC_Parallel_NAND_Fl.pdf",
-      "source_page": "https://www.alliancememory.com/flash-storage-product-portfolio/",
-      "retrieved_utc": "2026-09-07T23:05:25.107361+00:00",
-      "bytes": 1782203,
-      "pages": 54,
-      "sha256": "fec4ae0fb78db2cd73c10e2c02848290ff41968da18b2244dc947a5553a2d84f",
-      "note": "Supply-screened 1.8 V 4Gb candidate, September 7 2026. Proposal only; no schematic substitution.",
-      "first_page_excerpt": "Revision Details Date Rev 1.0 Initial Release Mar. 2023 Revision History AS9Fxx Series : 1Gb / 2Gb / 4Gb / 8Gb, x8bits, 1.8V/3.3V SLC Parallel NAND FLASH Confidential -1ÿ\u000f54- Rev.1.0 Mar. 2023 1Gb / 2Gb / 4Gb / 8Gb, x8bits SLC Parallel NAND FLASH AS9FxxG08SA"
+      "path": "discretes/Vishay_SI2312CDS_datasheet.pdf",
+      "title": "Vishay Siliconix Si2312CDS N-Channel 20 V MOSFET datasheet (document 65900 Rev A, per the study)",
+      "parts": "SI2312CDS-T1-GE3",
+      "source_url": null,
+      "resolved_url": null,
+      "source_page": null,
+      "retrieved_utc": "2026-11-27T04:07:43+00:00",
+      "bytes": 202614,
+      "pages": 9,
+      "sha256": "88c7955eac72ac22c93aec5cf075e15444a4f77db9dc5ce516fa736294b07f04",
+      "note": "Source URL not recorded; the picker's report says the datasheets were downloaded from the makers' sites. Fetched during the November 27, 2026 part-selection study and stored unchanged; retrieved_utc is the modification time of the study's download. Read by the picker and the checker: threshold 0.45 to 1.0 V; on-resistance 41.4 mohm max at 1.8 V gate drive; drain leakage 1 uA max at 20 V; gate rating +/-8 V. The report notes Rev A of 2010 may not be the latest revision. The study's other download named si2312cds.pdf is an HTML error page and was not stored.",
+      "first_page_excerpt": "Si2312CDS www.vishay.com Vishay Siliconix N-Channel 20 V (D-S) MOSFET FEATURES SOT-23 (TO-236) • TrenchFET® power MOSFET D 3 • 100% Rg tested • Material categorization: for definitions of compliance please see www.vishay.com/doc?99912 2 S APPLICATIONS D • DC/DC converters 1 G Top View • Load switch for portable applications Marking code: P5 PRODUCT SUMMARY VDS (V) RDS(on) max. () at VGS = 4.5 V RDS(on) max. () at VGS = 2.5 V RDS(on) max. () at VGS = 1.8 V Qg typ. (nC) ID (A) a, e Configuration G 20 0.0318 0.0356 0.0414 8.8 6 Single S N-Channel MOSFET ORDERING INFORMATION Package Lead (Pb)-"
+    },
+    {
+      "path": "discretes/Vishay_SI2333DDS_datasheet.pdf",
+      "title": "Vishay Siliconix Si2333DDS P-Channel 12 V MOSFET datasheet (document 63861 Rev A, per the study)",
+      "parts": "SI2333DDS-T1-GE3",
+      "source_url": null,
+      "resolved_url": null,
+      "source_page": null,
+      "retrieved_utc": "2026-11-27T04:06:14+00:00",
+      "bytes": 197472,
+      "pages": 9,
+      "sha256": "5f3a5992808d5bb14dd307a9c21563ac130a70e2049853569961fef61a480a1f",
+      "note": "Source URL not recorded; the picker's report says the file was fetched from vishay.com. Fetched during the November 27, 2026 part-selection study and stored unchanged; retrieved_utc is the modification time of the study's download. Read by the picker and the checker: on-resistance 0.063 ohm max at -1.8 V gate drive and 0.150 ohm max at -1.5 V; threshold -0.4 to -1.0 V; gate rating +/-8 V; drain leakage -1 uA max at -12 V. The report notes Rev A of 2012 may not be the latest revision.",
+      "first_page_excerpt": "Si2333DDS Vishay Siliconix P-Channel 12 V (D-S) MOSFET FEATURES MOSFET PRODUCT SUMMARY VDS (V) - 12 • TrenchFET® Power MOSFET • 100 % Rg Tested • Material categorization: For definitions of compliance please see www.vishay.com/doc?99912 RDS(on) () Max. ID (A)a 0.028 at VGS = - 4.5 V - 6e 0.032 at VGS = - 3.7 V - 6e 0.040 at VGS = - 2.5 V - 6e 0.063 at VGS = - 1.8 V - 4.5 APPLICATIONS 0.150 at VGS = - 1.5 V - 3.6 • Smart Phones and Tablet PCs - Load Switch - Battery Switch Qg (Typ.) 9 nC TO-236 (SOT-23) G 1 3 S D 2 Top View Si2333DDS (O4)* * Marking Code Ordering Information: Si2333DDS-T1-GE3 "
+    },
+    {
+      "path": "discretes/onsemi_BSS138_datasheet.pdf",
+      "title": "onsemi BSS138 N-Channel MOSFET datasheet",
+      "parts": "BSS138",
+      "source_url": "https://www.onsemi.cn/pdf/datasheet/bss138-d.pdf",
+      "resolved_url": "https://www.onsemi.cn/pdf/datasheet/bss138-d.pdf",
+      "source_page": "https://www.onsemi.com/pdf/datasheet/bss138-d.pdf",
+      "retrieved_utc": "2026-09-05T06:47:24.224431+00:00",
+      "bytes": 420992,
+      "pages": 8,
+      "sha256": "cd98f819a8d80b65f0e855309274a23d51c28d58a8a7d1dea704fe7505bd9883",
+      "note": "Official onsemi China host used because onsemi.com download returned HTTP 403. BOM manufacturer is onsemi.",
+      "first_page_excerpt": "DATA SHEET www.onsemi.com © Semiconductor Components Industries, LLC, 2005 April, 2024 − Rev. 7 1 Publication Order Number: BSS138/D N-Channel Logic Level Enhancement Mode Field Effect Transistor BSS138 General Description These N −Channel enhancement mode field effect transistors are produced using onsemi’s proprietary, high cell density, DMOS technology. These products have been designed to minimize on−state resistance while provide rugged, reliable, and fast switching performance. These products are particularly suited for low voltage, low current applications such as small servo motor control, power MOSFET gate drivers, and other switching applications. Features • 0.22 A, 50 V ♦ RDS(on) = 3.5 /C0087 @ VGS = 10 V ♦ RDS(on) = 6.0 /C0087 @ VGS = 4.5 V • High Density Cell Design for Extremely Low RDS(on) • Rugged and Reliable • Compact Industry Standard SOT−23 Surface Mount Package • HBM Class 0A, MM Class M2 (Note 3) • This Device is Pb−Free and Halogen Free MARKING DIAGRAM Device Package Shipping † ORDERING INFORMATION BSS138, BSS138−G SOT−23−3 (Pb−Free) 3000 / Tape & Reel †For information on tape and reel specifications, including part orientation and tape sizes, please refer to our Tape and Reel Packaging Specification Brochure, BRD8011/D. SOT−23−3 CASE 318−08 S D G SS = Specific Device Code M = Date Code* /C0071 = Pb−Free Package (Note: Microdot may be in either location) *Date Code orientation and/or position may vary depending upon manufacturing location. SSM/C0071 /C0071 3 Drain 1 Gate 2 Source Share FeedbackYour Opinion Matters"
+    },
+    {
+      "path": "discretes/onsemi_FDN306P_datasheet.pdf",
+      "title": "onsemi FDN306P P-Channel 1.8 V specified MOSFET datasheet (FDN306P/D)",
+      "parts": "FDN306P (alternate for the latch P-FET; DigiKey FDN306PCT-ND)",
+      "source_url": null,
+      "resolved_url": null,
+      "source_page": null,
+      "retrieved_utc": "2026-11-27T04:07:43+00:00",
+      "bytes": 278487,
+      "pages": 6,
+      "sha256": "9b5e57de170a5930c706e4fb6bcca5a700ac32933e27e8620fb57b948e4a5ffd",
+      "note": "Source URL not recorded; the picker's report says the datasheets were downloaded from the makers' sites. Fetched during the November 27, 2026 part-selection study and stored unchanged; retrieved_utc is the modification time of the study's download. Alternate only. Read by the picker and the checker: 80 mohm max at -1.8 V; threshold -0.4 to -1.5 V, so only the 1.8 V row is guaranteed; no 1.5 V row.",
+      "first_page_excerpt": "DATA SHEET www.onsemi.com MOSFET – P-Channel, 1.8 V Specified, POWERTRENCH) FDN306P SOT−23 CASE 527AG General Description This P−Channel 1.8 V specified MOSFET uses onsemi’s advanced low voltage POWERTRENCH process. It has been optimized for battery power management applications. D Features • –2.6 A, –12 V RDS(on) = 40 mW @ VGS = –4.5 V RDS(on) = 50 mW @ VGS = –2.5 V RDS(on) = 80 mW @ VGS = –1.8 V • Fast Switching Speed • High Performance Trench Technology for Extremely Low RDS(on) • SUPERSOTt−3 Provides Low RDS(on) and 30% Higher Power Handling Capability than SOT−23 in the Same Footprint • T"
+    },
+    {
+      "path": "esp32-p4/Espressif_ESP32-P4_datasheet.pdf",
+      "title": "Espressif ESP32-P4 series datasheet",
+      "parts": "ESP32-P4NRW16X, ESP32-P4NRW32X",
+      "source_url": "https://documentation.espressif.com/esp32-p4_datasheet_en.pdf",
+      "resolved_url": "https://documentation.espressif.com/esp32-p4_datasheet_en.pdf",
+      "source_page": "https://www.espressif.com/en/products/socs/esp32-p4",
+      "retrieved_utc": "2026-11-28T23:32:43+00:00",
+      "bytes": 1576185,
+      "pages": 102,
+      "sha256": "fb4f3e91cc2ac519ec08cdec3dac9cb62b546cf5402ead1c5b83595a21bb6bc6",
+      "note": "Downloaded by the assistant on November 28, 2026 and stored unchanged. Fetched from Espressif on November 28.",
+      "first_page_excerpt": "ESP32-P4 Series IN AR Y Datasheet Pre-release v0.7 MCU with one RISC-V 32-bit dual-core high-performance microprocessor and one single-core low-power microprocessor Powerful image and voice processing capability 16 MB or 32 MB PSRAM in the chip’s package 55 GPIOs, rich set of peripherals EL IM QFN104 (10×10 mm) Package Including: ESP32-P4NRW16X PR ESP32-P4NRW32X www.espressif.com"
+    },
+    {
+      "path": "esp32-p4/Espressif_ESP32-P4_hardware_design_guidelines.pdf",
+      "title": "Espressif ESP hardware design guidelines for ESP32-P4 (master)",
+      "parts": "ESP32-P4",
+      "source_url": "https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32p4/esp-hardware-design-guidelines-en-master-esp32p4.pdf",
+      "resolved_url": "https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32p4/esp-hardware-design-guidelines-en-master-esp32p4.pdf",
+      "source_page": "https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32p4/",
+      "retrieved_utc": "2026-11-28T23:32:43+00:00",
+      "bytes": 1783303,
+      "pages": 33,
+      "sha256": "4e54061b79e8019dba7a5c87e26593becd2536b7bbb634de09b6233eee00f196",
+      "note": "Downloaded by the assistant on November 28, 2026 and stored unchanged. Fetched from Espressif on November 28; a rolling \"master\" document.",
+      "first_page_excerpt": "ESP32-P4 Hardware Design Guidelines Release master Espressif Systems Nov 27, 2026"
+    },
+    {
+      "path": "esp32-p4/Espressif_ESP32-P4_technical_reference_manual_Waveshare_copy.pdf",
+      "title": "Espressif ESP32-P4 technical reference manual (copy hosted by Waveshare, created June 2025)",
+      "parts": "ESP32-P4",
+      "source_url": "https://files.waveshare.com/wiki/common/Esp32-p4_technical_reference_manual_en.pdf",
+      "resolved_url": "https://files.waveshare.com/wiki/common/Esp32-p4_technical_reference_manual_en.pdf",
+      "source_page": "https://www.waveshare.com/wiki/ESP32-P4-Module",
+      "retrieved_utc": "2026-11-28T23:32:43+00:00",
+      "bytes": 18666181,
+      "pages": 2548,
+      "sha256": "fb0742e5c9a8f28300793f4b22603196c27e16af4dbc071811daf6db5c2e9a5b",
+      "note": "Downloaded by the assistant on November 28, 2026 and stored unchanged. A copy on Waveshare's server, not Espressif's own; may be older than the current manual.",
+      "first_page_excerpt": "ESP32-P4 PR EL IM IN AR Y Technical Reference Manual Pre-release v0.1 www.espressif.com"
+    },
+    {
+      "path": "esp32-p4/Waveshare_ESP32-P4-Module_V1.1_schematic.pdf",
+      "title": "Waveshare ESP32-P4-Module V1.1 schematic (Waveshare titles the file \"datasheet\"; it is a two-page schematic)",
+      "parts": "Waveshare ESP32-P4-Module (ESP32-P4NRW32X with ESP32-C6FH8)",
+      "source_url": "https://files.waveshare.com/wiki/ESP32-P4-Module/ESP32-P4-Module-datasheet.pdf",
+      "resolved_url": "https://files.waveshare.com/wiki/ESP32-P4-Module/ESP32-P4-Module-datasheet.pdf",
+      "source_page": "https://www.waveshare.com/wiki/ESP32-P4-Module",
+      "retrieved_utc": "2026-11-28T23:32:43+00:00",
+      "bytes": 1148949,
+      "pages": 2,
+      "sha256": "f636c5ed01376a41c1a73712a84f1b1e127770c73327f60509fc3a7be8126b56",
+      "note": "Downloaded by the assistant on November 28, 2026 and stored unchanged. Read November 28: the radio chip's CHIP_PU net has a 10 k pull-up and 1 uF and is wired to ESP32-P4 GPIO54; the radio link uses GPIO14 to GPIO19; the core regulator is an MP1605 with a 1 uH inductor.",
+      "first_page_excerpt": "4 5 6 7 GND DATA GND COJ5 J5 1.2V GND NLGND GND NLC60U0RXD C6_U0RXD NLC60U0TXD C6_U0TXD POWER NLC60IO15 C6_IO15 NLC60IO8 C6_IO8 NLC60IO7 C6_IO7 NLC60IO6 C6_IO6 NLC60IO5 C6_IO5 NLC60IO4 C6_IO4 GND GPIO1 NLGPIO2 GPIO2 NLGPIO3 GPIO3 NLGPIO4 GPIO4 NLGPIO5 GPIO5 NLGPIO6 GPIO6 NLGPIO7 GPIO7 GPIO8 GPIO9 GPIO10 GPIO11 GPIO12 GPIO13 GPIO20 GPIO21 GPIO22 GPIO23 GND DSI_DATAP1 DSI_DATAN1 DSI_CLKN DSI_CLKP DSI_DATAP0 DSI_DATAN0 GND CSI_DATAN0 CSI_DATAP0 CSI_CLKP CSI_CLKN NLC60IO14 C6_IO14 NLC60IO13 C6_IO13 "
     },
     {
       "path": "memory/ATP_microSD_S800Pi_legacy_brief.pdf",
@@ -709,6 +1002,20 @@
       "first_page_excerpt": "Targeted Product Portfolio, Engineered Speci/f_ically for Your Mission Critical Applications ATP Industrial Grade microSD/microSDHC • SLC (Single-Level-Cell) NAND ﬂash and MLC (Multi-Level-Cell / 2-bit per Cell) NAND Flash • Advanced Wear Leveling algorithm • Bad Block Management • Read Disturb Protector - AutoRefresh to ensure data integrity during read operation • IP57 waterproof/Dustproof test (IEC 60529) • Highly reliable and pass environmental test (Bend/Torque/Salt Spray/Solar radiation) • ESD resistance • Life Monitor (Note : The compatibility and support of Life Monitor may vary on diﬀerent platform/operation system) • Industrial PC • Medical devices • Automation • Automotive IVI systems • Test and Measurement • Surveillance systems • Drive recorders • Navigations • Network cameras • Mobile/Handheld computers Key Features Applications ATP Industrial microSD/microSDHC cards are designed for demanding applications, such as navigation system, digital camera, driving recorder, handheld devices, multi- media player and systems. ATP microSD cards with read disturb protector- AutoRefresh technology and Autoscan features are best suited for read intensive applications. For instance ATP microSD cards have been tested and qualiﬁed by major handheld companies such as Motorola and Honeywell. On the other hand, ATP microSD cards with SLC mode and Power cycling solution are ideal for write intensive applications. Such applications include data logging and storage of hospital medical devices and surveillance systems. Moreover, with ATP's SIP (System-In-Packaging) manufacturing pro"
     },
     {
+      "path": "memory/Alliance_AS9F_parallel_NAND_datasheet.pdf",
+      "title": "Alliance AS9F 1Gb-8Gb parallel x8 SLC NAND datasheet",
+      "parts": "AS9F14G08SA-45BIN; AS9F14G08SA-45BAN",
+      "source_url": "https://www.alliancememory.com/wp-content/uploads/AllianceMemory_AS9Fxx_Series_1Gb_2Gb_4Gb_8Gb_x8bits_SLC_Parallel_NAND_Fl.pdf",
+      "resolved_url": "https://www.alliancememory.com/wp-content/uploads/AllianceMemory_AS9Fxx_Series_1Gb_2Gb_4Gb_8Gb_x8bits_SLC_Parallel_NAND_Fl.pdf",
+      "source_page": "https://www.alliancememory.com/flash-storage-product-portfolio/",
+      "retrieved_utc": "2026-09-07T23:05:25.107361+00:00",
+      "bytes": 1782203,
+      "pages": 54,
+      "sha256": "fec4ae0fb78db2cd73c10e2c02848290ff41968da18b2244dc947a5553a2d84f",
+      "note": "Supply-screened 1.8 V 4Gb candidate, September 7 2026. Proposal only; no schematic substitution.",
+      "first_page_excerpt": "Revision Details Date Rev 1.0 Initial Release Mar. 2023 Revision History AS9Fxx Series : 1Gb / 2Gb / 4Gb / 8Gb, x8bits, 1.8V/3.3V SLC Parallel NAND FLASH Confidential -1ÿ\u000f54- Rev.1.0 Mar. 2023 1Gb / 2Gb / 4Gb / 8Gb, x8bits SLC Parallel NAND FLASH AS9FxxG08SA"
+    },
+    {
       "path": "memory/Kingston_SDCIT2_industrial_microSD.pdf",
       "title": "Kingston Industrial microSD SDCIT2 datasheet",
       "parts": "SDCIT2/8GB; SDCIT2/16GB",
@@ -721,6 +1028,20 @@
       "sha256": "fdffa21246496e2738ad6b7bdf27d8811eb8fa41c80b5cb434f67548fc89b85b",
       "note": "Candidate evaluation only. No published current or initialization latency in this brief. Not selected.",
       "first_page_excerpt": "Industrial microSD Memory Card Ideal for Extreme Conditions Kingston’s Industrial Grade microSD card delivers reliable performance in extreme conditions. Built for industrial applications, it offers high endurance, wide temperature resistance and read speeds of up to 100MB/s1. Designed for durability, it ensures consistent operation in harsh environments. Durable in extreme temperatures High endurance UHS-I Speed Class U3, V30, A1 Industrial-grade built-in features Specifications Capacities2 8GB, 16GB, 32GB, 64GB, 128GB Speed1 Up to 100MB/s read, 80MB/s write Performance1 Class 10, UHS-I, U3, V30, A1 Endurance3 Up to 3840TBW 30K P/E cycles NAND TLC in pSLC mode microSDHC card dimensions 11mm x 15mm x 1mm SD adapter dimensions 24mm x 32mm x 2.1mm Format FAT32 for SDHC and ExFAT for SDXC Operating & storage temperature -40°C to 85°C Voltage 3.3V Industrial features • Bad block management • Strong ECC engine • Power failure protection • Wear levelling • Auto-refresh read distribution protection • Dynamic data refresh • SiP – System in Package • Garbage collection • Health monitoring Durability4 Waterproof Temperature proof Protected from airport x-rays Thermal cycle testing Interval testing completed at various extreme temperatures Vigorous temperature humidity bias Several hundred hours of testing to ensure durability at varying levels of humidity Wide temp chamber testing Completed on all SDCIT2 cards prior to production Warranty 5 3 years 1"
+    },
+    {
+      "path": "memory/MX30LF2G18AC_datasheet_PM2129_v1.4.pdf",
+      "title": "Macronix MX30LF2G18AC/MX30LF4G18AC datasheet PM2129 Rev 1.4",
+      "parts": "MX30LF2G18AC-TI",
+      "source_url": "https://www.macronix.com/Lists/Datasheet/Attachments/8461/MX30LF2G18AC%2C%203V%2C%202Gb%2C%20v1.4.pdf",
+      "resolved_url": "https://www.macronix.com/Lists/Datasheet/Attachments/8461/MX30LF2G18AC%2C%203V%2C%202Gb%2C%20v1.4.pdf",
+      "source_page": "https://www.mxic.com.tw/zh-tw/products/NAND-Flash/SLC-NAND-Flash/Pages/spec.aspx?epn=MX30LF2G18AC-XKI&m=SLC+NAND&n=PM2129&p=MX30LF2G18AC",
+      "retrieved_utc": "2026-09-05T06:49:05.288283+00:00",
+      "bytes": 1084203,
+      "pages": 80,
+      "sha256": "b2152b44d1777dd4df8ffe143761fc875cd72ed526bf4c2f19aad340e2ddc1a2",
+      "note": "Exact industrial -TI (48-TSOP) covered. PM2386 v1.5 is J-grade and is not the correct -TI datasheet. Includes command/program/erase, ECC requirements, bad block management, and packaging.",
+      "first_page_excerpt": "1 P/N: PM2129 REV. 1.4, January. 20, 2017 MX30LF2G18AC MX30LF4G18AC 3V, 2G/4G-bit NAND Flash Memory MX30LFxG18AC"
     },
     {
       "path": "memory/Macronix_AN0271_NAND_ECC_introduction.pdf",
@@ -894,20 +1215,6 @@
       "first_page_excerpt": "NAND Flash Memory Serial Peripheral Interface (SPI) MT29F4G01ABBFDWB, MT29F4G01ABBFD12 Features • Single-level cell (SLC) technology • 4Gb density • Organization – Page size ×1: 4352 bytes (4096 + 256 bytes) – Block size: 64 pages (256K + 16K bytes) – Plane size: 1 × 2048 blocks • Standard and extended SPI-compatible serial bus interface – Instruction, address on 1 pin; data out on 1, 2, or 4 pins – Instruction on 1 pin; address, data out on 2 or 4 pins – Instruction, address on 1 pin; data in on 1 or 4 pins – Continuous read within block, boot up ready, or configure-able by feature register • Internal ECC is enabled by default. User-selectable internal ECC supported – 8 bits/sector • Array performance – 83 MHz clock frequency (MAX) – Page read: 25µs (MAX) with on-die ECC disabled; 135µs (MAX) with on-die ECC enabled – Page program: 200µs (TYP) with on-die ECC disa- bled; 240µs (TYP) with on-die ECC enabled – Block erase: 2ms (TYP) • Advanced features – Read page cache mode (×2, ×4, Dual, Quad, and Random) – Read unique ID • Device initialization – Automatic device initialization after power-up • Security – Blocks 7:0 are valid when shipped from factory with ECC enabled – Software write protection with lock register – Hardware write protection to freeze BP bits – Lock tight to freeze BP bits during one power cy- cle instead of WP# – OTP space: 10 pages one-time programmable NAND Flash memory area – Permanent block lock protection • Quality and reliability – Endurance: 100,000 PROGRAM/ERASE cycles – Data retention: JESD47H-compliant; see qualifi- cation report – Uncycled dat"
     },
     {
-      "path": "memory/MX30LF2G18AC_datasheet_PM2129_v1.4.pdf",
-      "title": "Macronix MX30LF2G18AC/MX30LF4G18AC datasheet PM2129 Rev 1.4",
-      "parts": "MX30LF2G18AC-TI",
-      "source_url": "https://www.macronix.com/Lists/Datasheet/Attachments/8461/MX30LF2G18AC%2C%203V%2C%202Gb%2C%20v1.4.pdf",
-      "resolved_url": "https://www.macronix.com/Lists/Datasheet/Attachments/8461/MX30LF2G18AC%2C%203V%2C%202Gb%2C%20v1.4.pdf",
-      "source_page": "https://www.mxic.com.tw/zh-tw/products/NAND-Flash/SLC-NAND-Flash/Pages/spec.aspx?epn=MX30LF2G18AC-XKI&m=SLC+NAND&n=PM2129&p=MX30LF2G18AC",
-      "retrieved_utc": "2026-09-05T06:49:05.288283+00:00",
-      "bytes": 1084203,
-      "pages": 80,
-      "sha256": "b2152b44d1777dd4df8ffe143761fc875cd72ed526bf4c2f19aad340e2ddc1a2",
-      "note": "Exact industrial -TI (48-TSOP) covered. PM2386 v1.5 is J-grade and is not the correct -TI datasheet. Includes command/program/erase, ECC requirements, bad block management, and packaging.",
-      "first_page_excerpt": "1 P/N: PM2129 REV. 1.4, January. 20, 2017 MX30LF2G18AC MX30LF4G18AC 3V, 2G/4G-bit NAND Flash Memory MX30LFxG18AC"
-    },
-    {
       "path": "memory/SkyHigh_S34MS02G2_datasheet_RevH.pdf",
       "title": "SkyHigh S34MS01G2 S34MS02G2 S34MS04G2 1.8 V SLC NAND datasheet Rev H",
       "parts": "S34MS02G200TFI000; S34MS02G2",
@@ -978,18 +1285,31 @@
       "first_page_excerpt": "W25Q128JW Publication Release Date: April 17, 2023 -Revision H 1.8V 128M-BIT SERIAL FLASH MEMORY WITH DUAL, QUAD SPI For Industrial & Industrial Plus Grade"
     },
     {
-      "path": "power/onsemi_NCP115_datasheet.pdf",
-      "title": "onsemi NCP115 300-mA High-PSR LDO datasheet",
-      "parts": "NCP115AMX120TCG",
-      "source_url": "https://www.onsemi.cn/download/data-sheet/pdf/ncp115-d.pdf",
-      "resolved_url": "https://www.onsemi.cn/download/data-sheet/pdf/ncp115-d.pdf",
-      "source_page": "https://www.onsemi.com/pdf/datasheet/ncp115-d.pdf",
-      "retrieved_utc": "2026-09-05T06:47:53.725225+00:00",
-      "bytes": 1817350,
+      "path": "power/ADI_DC1863A_demo_manual.pdf",
+      "title": "DC1863A LTC3621 demonstration board manual",
+      "source_url": "https://www.analog.com/media/en/technical-documentation/user-guides/dc1863af.pdf",
+      "revision": "dc1863af",
+      "archived_utc": "2026-11-11T03:59:19.530793+00:00",
+      "bytes": 237945,
+      "sha256": "2ab44f015143360530486e74977df06a428dd0926a12f6bcaf318e07aa9303f7",
+      "resolved_url": "https://www.analog.com/media/en/technical-documentation/user-guides/dc1863af.pdf",
+      "retrieved_utc": "2026-11-11T03:57:09.615447+00:00",
+      "note": "Downloaded unchanged from the official source using certificate-verified HTTPS.",
+      "pages": 8
+    },
+    {
+      "path": "power/Grepow_GRP292434-1C_210mAh_specification.pdf",
+      "title": "Grepow GRP292434-1C-1S1P-3.7V-210mAh specification approval sheet, Rev A (2021-05-04)",
+      "parts": "GRP292434-1C-3.7V-210mAh with PCM (DigiKey 15285146)",
+      "source_url": null,
+      "resolved_url": null,
+      "source_page": "https://www.digikey.com/en/products/detail/grepow-inc/GRP292434-1C-3-7V-210MAH-WITH-PCM/15285146",
+      "retrieved_utc": "2026-11-25T12:00:00+00:00",
+      "bytes": 1399107,
       "pages": 19,
-      "sha256": "67cb9caa03dcb1450050f77738ffe97ec294aeba2ded907a680f331ba3ee8374",
-      "note": "Official onsemi China host used because onsemi.com download returned HTTP 403. BOM manufacturer is blank; MPN and XDFN4 package identify onsemi.",
-      "first_page_excerpt": "DATA SHEET www.onsemi.com © Semiconductor Components Industries, LLC, 2017 June, 2024 − Rev. 6 1 Publication Order Number: NCP115/D LDO Regulator - High PSRR 300 mA NCP115 The NCP115 is 300 mA LDO that provides the engineer with a very stable, accurate voltage with low noise suitable for space constrained, noise sensitive applications. In order to optimize performance for battery operated portable applications, the NCP115 employs the dynamic quiescent current adjustment for very low I Q consumption at no−load. Features • Operating Input V oltage Range: 1.7 V to 5.5 V • Available in Fixed V oltage Options: 0.8 V to 3.6 V Contact Factory for Other V oltage Options • Very Low Quiescent Current of Typ. 50 /C0109A • Soft Start Feature with Two VOUT Slew Rate Speed • Standby Current Consumption: Typ. 0.1 /C0109A • Low Dropout: 250 mV Typical at 300 mA @ 2.8 V • ±1% Accuracy at Room Temperature • High Power Supply Ripple Rejection: 70 dB at 1 kHz • Thermal Shutdown and Current Limit Protections • Available in XDFN4 and TSOP−5 Packages • Stable with a 1 /C0109F Ceramic Output Capacitor • These are Pb−Free Devices Typical Applicaitons • PDAs, Mobile phones, GPS, Smartphones • Wireless Handsets, Wireless LAN, Bluetooth® , Zigbee® • Portable Medical Equipment • Other Battery Powered Applications Figure 1. Typical Application Schematic NCP115 IN EN OUT GND OFF ON VOUT COUT 1 /C0109F Ceramic CIN VIN MARKING DIAGRAMS See detailed ordering, marking and shipping information on page 15 of this data sheet. NOTE: Some of the devices on this data sheet have been DISCONTINUED. Please refer to t"
+      "sha256": "dab67ed55e0faec69a946f2ff5fe265f672e2bee98bd8b22eba77d654e3bc3e2",
+      "note": "Supplied by the user as an upload on November 25, 2026 and stored unchanged; the review environment could not reach DigiKey or Grepow, so byte identity with the copy DigiKey links is unverified. The sheet carries Grepow customer code 63700 and covers the pack with protection board, 90 mm leads and a JST ACHR-03V-S connector. Pack maximum 3.8 x 24.1 x 36.5 mm (the cell body alone 2.9 x 24.0 x 33.5 mm); over-discharge 2.8 V; over-current 3 to 8 A after 7.2 to 11 ms; protection board draws up to 5.5 uA; charge 10 to 45 C at 0.5C standard, 1C maximum, 4.2 V.",
+      "first_page_excerpt": "SHENZHEN GREPOW BATTERY CO., LTD. Specification Approval Sheet. Battery Type: GRP292434-1C-1S1P-3.7V-210mAh. Customer Code: 63700."
     },
     {
       "path": "power/TI_SLVU437B_TPS6213x_EVM_layout_guide.pdf",
@@ -1076,60 +1396,45 @@
       "first_page_excerpt": "TPS6282x 2.4V to 5.5V Input, 1, 2, 3, 4A Step-Down Converter With 1% Output Accuracy 1 Features • Available as an integrated-inductor power module: TPSM82821, TPSM82822, and TPSM82823 • DCS-Control topology • 1% feedback or output voltage accuracy (full temperature range) • Up to 97% efficiency • 26mΩ and 25mΩ internal power MOSFETs • 2.4V to 5.5V input voltage range • 4μA operating quiescent current • 2.2MHz switching frequency • 0.6V to 4V adjustable output voltage • Power save mode for light load efficiency • 100% duty cycle for lowest dropout • Active output discharge • Power-good output • Thermal shutdown protection • Hiccup short-circuit protection • A forced-PWM version for CCM operation • Create a custom design using the TPS6282x with the WEBENCH® Power Designer 2 Applications • Solid state drive • Portable electronics • Analog security and IP network cameras • Industrial PC • Multifunction printers • Generic point of load 3 Description The TPS6282x is an easy-to-use, synchronous step- down DC/DC converters family with a very low quiescent current of only 4 μA. Based on the DCS- Control topology, the device provides a fast transient response. The internal reference allows to regulate the output voltage down to 0.6V with a high feedback voltage accuracy of 1% over the junction temperature range of –40°C to 125°C. The family devices are pin-to-pin and BOM-to-BOM compatible. The entire design requires a small 470nH inductor, a single 4.7µF input capacitor, and two 10µF or single 22µF output capacitor. The TPS6282x is available in two flavors. The first includes an auto"
     },
     {
-      "path": "processor/STM32_AN1709_EMC_design.pdf",
-      "title": "AN1709 EMC design guide",
-      "parts": "STM32N657X0H3Q",
-      "source_url": "https://www.st.com/resource/en/application_note/an1709-emc-design-guide-for-stm8-stm32-and-legacy-mcus-stmicroelectronics.pdf",
-      "resolved_url": "https://www.st.com/resource/en/application_note/an1709-emc-design-guide-for-stm8-stm32-and-legacy-mcus-stmicroelectronics.pdf",
-      "source_page": null,
-      "retrieved_utc": "2026-09-05T06:55:46.158809+00:00",
-      "bytes": 1074071,
-      "pages": 36,
-      "sha256": "054ffaec3fbaebe6388e1a387e0ad3ecfee87285ebc4efb380a7193eb100b1d5",
-      "note": "Downloaded unchanged through the live manufacturer PDF viewer in the Codex in-app browser; direct HTTPS clients timed out. PDF identity and page count validated.",
-      "first_page_excerpt": "Introduction Continual demand is placed on the semiconductor industry for increased microcontroller performance and complexity, as well as cost reduction. This requires the development of microcontrollers with both high-density design technology and higher clock frequencies. These factors have intrinsically increased the noise emission and noise sensitivity of microcontroller devices. Application developers must therefore apply EMC \"hardening” techniques in their firmware design, PCB layout, and at system level. This application note explains the microcontroller EMC features and compliance standards to help application designers reach the optimum level of EMC performance. EMC design guide for STM8, STM32 and legacy MCUs AN1709 Application note AN1709 - Rev 5 - May 2026 For further information, contact your local STMicroelectronics sales office. www.st.com"
+      "path": "power/TI_TPS63802_datasheet.pdf",
+      "title": "TPS63802 2-A, high-efficient, low IQ buck-boost converter with small solution size datasheet",
+      "source_url": "https://www.ti.com/lit/ds/symlink/tps63802.pdf",
+      "revision": "SLVSEU9D, revised January 2021",
+      "archived_utc": "2026-11-30T03:12:43.229867+00:00",
+      "bytes": 2466159,
+      "sha256": "be07deca1231c5493957bc64c2dc1cad5543bff330e49ae41caf3286fd80dca6",
+      "resolved_url": "https://www.ti.com/lit/ds/symlink/tps63802.pdf",
+      "retrieved_utc": "2026-11-30T03:12:43.229867+00:00",
+      "note": "Downloaded unchanged from the official source using certificate-verified HTTPS.",
+      "pages": 38
     },
     {
-      "path": "processor/STM32_AN2639_package_assembly.pdf",
-      "title": "AN2639 ECOPACK2 soldering and package recommendations",
-      "parts": "STM32N657X0H3Q",
-      "source_url": "https://www.st.com/resource/en/application_note/an2639-soldering-recommendations-and-package-information-for-leadfree-ecopack2-mcus-and-mpus-stmicroelectronics.pdf",
-      "resolved_url": "https://www.st.com/resource/en/application_note/an2639-soldering-recommendations-and-package-information-for-leadfree-ecopack2-mcus-and-mpus-stmicroelectronics.pdf",
+      "path": "power/TI_TPS7A02_datasheet.pdf",
+      "title": "TI TPS7A02 Nanopower IQ, 25-nA, 200-mA LDO datasheet (SBVS277C, Rev. C, September 2022)",
+      "parts": "TPS7A0218PDBVR (proposed RTC supply); TPS7A0218DBVR",
+      "source_url": null,
+      "resolved_url": null,
       "source_page": null,
-      "retrieved_utc": "2026-09-05T06:55:46.057674+00:00",
-      "bytes": 1059723,
-      "pages": 20,
-      "sha256": "ad40a1e1d4b5938d9ced020129ea90e451b38b8f55ad18774e00a73ceac84faf",
-      "note": "Downloaded unchanged through the live manufacturer PDF viewer in the Codex in-app browser; direct HTTPS clients timed out. PDF identity and page count validated.",
-      "first_page_excerpt": "Introduction STMicroelectronics MCUs and MPUs support various types of lead-free ECOPACK2 packages to meet customer requirements. The mounting technologies are surface mount technology (SMT), and through hole technology (THT). Besides the available mounting technology, the choice is often driven by technical and economic concerns. This application note describes the various package types used, introduces the different mounting technologies, and gives soldering recommendations. Soldering recommendations and package information for lead-free ECOPACK2 MCUs and MPUs AN2639 Application note AN2639 - Rev 10 - July 2026 For further information, contact your local STMicroelectronics sales office. www.st.com"
+      "retrieved_utc": "2026-11-27T04:40:15+00:00",
+      "bytes": 3405603,
+      "pages": 48,
+      "sha256": "ed213c153f1db84762558fcac2ff9752e322151a1d44672cf554988b860cebc8",
+      "note": "Source URL not recorded; the checker's report says it was downloaded from ti.com. Fetched during the November 27, 2026 part-selection study and stored unchanged; retrieved_utc is the modification time of the study's download. Read by the checker only: input 1.5 to 6.0 V; ground current 25 nA typical, 46 nA max at 25 C, 60 nA max over -40 to +85 C; accuracy +/-1.5 % specified from 1 uA load; output capacitor 0.5 uF effective minimum; all family members actively discharge the output.",
+      "first_page_excerpt": "TPS7A02 SBVS277C – JULY 2019 – REVISED SEPTEMBER 2022 TPS7A02 Nanopower IQ, 25-nA, 200-mA, Low-Dropout Voltage Regulator With Fast Transient Response 1 Features 3 Description • • • The TPS7A02 is an ultra-small, ultra-low quiescent current low-dropout linear regulator (LDO) that can source 200 mA with excellent transient performance. • • • • • • The TPS7A02, with an ultra-low IQ of 25 nA, is designed specifically for applications where very-low quiescent current is a critical parameter. This device maintains low IQ consumption even in dropout mode to further increase battery life. When in shut"
     },
     {
-      "path": "processor/STM32_AN2867_oscillator_design.pdf",
-      "title": "AN2867 STM32 oscillator design guidelines",
-      "parts": "STM32N657X0H3Q",
-      "source_url": "https://www.st.com/resource/en/application_note/an2867-guidelines-for-oscillator-design-on-stm8afals-and-stm32-mcusmpus-stmicroelectronics.pdf",
-      "resolved_url": "https://www.st.com/resource/en/application_note/an2867-guidelines-for-oscillator-design-on-stm8afals-and-stm32-mcusmpus-stmicroelectronics.pdf",
-      "source_page": null,
-      "retrieved_utc": "2026-09-05T06:55:46.117598+00:00",
-      "bytes": 3207867,
-      "pages": 60,
-      "sha256": "1c92e22e215ca66a159c790589d568830c619d14f31193429787902664eae04e",
-      "note": "Downloaded unchanged through the live manufacturer PDF viewer in the Codex in-app browser; direct HTTPS clients timed out. PDF identity and page count validated.",
-      "first_page_excerpt": "February 2026 AN2867 Rev 24 1/60 1 AN2867 Application note Guidelines for oscillator design on STM8AF/AL/S and STM32 MCUs/MPUs Introduction Many designers know oscillators based on Pierce-Gate topology (Pierce oscillators), but not all of them really understand how they operate, and only a few master their design. In practice, limited attention is paid to the oscillator design, until it is found that it does not operate properly (usually when the final product is already in production). A crystal not working as intended results in project delays, if not overall failure. The oscillator must get the proper amount of attention during the design phase, well before moving to manufacturing, to avoid the nightmare scenario of products failing in application. This document introduces the Pierce oscillator basics, and provides guidelines for its design. It also shows how to determine the external components, and provides guidelines for correct PCB design and for selecting crystals and external components. To speed up the application development, the recommended crystals (HSE and LSE) for the products listed in Table 1 are detailed in Section 5: Recommended resonators for STM32 MCUs/MPUs and Section 6: Recommended crystals for STM8AF/AL/S MCUs. Table 1. Applicable products Type Product categories Microcontrollers STM8S series, STM8AF series and STM8AL series STM32 32-bit Arm® Cortex® MCUs STM32 Wireless MCUs STM32 Ultra Low Power MCUs STM32 High Performance MCUs Microprocessors STM32 Arm ® Cortex® MPUs www.st.com"
-    },
-    {
-      "path": "processor/STM32_AN5050_XSPI_memory_interface.pdf",
-      "title": "AN5050 Octo-SPI, Hexadeca-SPI and XSPI interfaces",
-      "parts": "STM32N657X0H3Q",
-      "source_url": "https://www.st.com/resource/en/application_note/an5050-octospi-interface-on-stm32-microcontrollers-stmicroelectronics.pdf",
-      "resolved_url": "https://www.st.com/resource/en/application_note/an5050-octospi-interface-on-stm32-microcontrollers-stmicroelectronics.pdf",
-      "source_page": null,
-      "retrieved_utc": "2026-09-05T06:58:25.667308+00:00",
-      "bytes": 2777817,
-      "pages": 103,
-      "sha256": "75faeb44b10d00e02a96382a158c6af968525fbb47e94d2d03371613cdc36676",
-      "note": "Downloaded unchanged through the live manufacturer PDF viewer in the Codex in-app browser; direct HTTPS clients timed out. PDF identity and page count validated.",
-      "first_page_excerpt": "June 2026 AN5050 Rev 14 1/103 2 AN5050 Application note Getting started with Octo-SPI, Hexadeca-SPI, and XSPI interfaces on STM32 MCUs Introduction The growing demand for richer graphics, wider range of multimedia and other data-intensive content, drives embedded designers to enable more sophisticated features in embedded applications. These sophisticated features require higher data throughputs and extra demands on the often limited MCU on-chip memory. External parallel memories have been widely used so far to provide higher data throughput and to extend the MCU on-chip memory, solving the memory size and the performance limitation. However, this action compromises the pin count and implies a need of more complex designs and higher cost. To meet these requirements, STMicroelectronics offers several MCU products in the market with the new integrated high-throughput Octo/Hexadeca/XSPI interface (see the table below). The Octo/Hexadeca/XSPI interface enables the connection of the external compact- footprint Octo-SPI/16-bit and the HyperBus™/regular protocol high-speed volatile and non- volatile memories available today in the market. Thanks to its low-pin count, the Octo/Hexadeca/XSPI interface allows easier PCB designs and lower costs. Its high throughput allows in-place code execution (XIP) and data storage. Thanks to the memory-mapped mode, the external memory can be accessed as if it was an internal memory allowing the system masters (such as DMA, LTDC, DMA2D, GFXMMU, SDMMC or GPU2D) to access autonomously even in low-power mode when the CPU is stopped, which is ideal for"
+      "path": "power/onsemi_NCP115_datasheet.pdf",
+      "title": "onsemi NCP115 300-mA High-PSR LDO datasheet",
+      "parts": "NCP115AMX120TCG",
+      "source_url": "https://www.onsemi.cn/download/data-sheet/pdf/ncp115-d.pdf",
+      "resolved_url": "https://www.onsemi.cn/download/data-sheet/pdf/ncp115-d.pdf",
+      "source_page": "https://www.onsemi.com/pdf/datasheet/ncp115-d.pdf",
+      "retrieved_utc": "2026-09-05T06:47:53.725225+00:00",
+      "bytes": 1817350,
+      "pages": 19,
+      "sha256": "67cb9caa03dcb1450050f77738ffe97ec294aeba2ded907a680f331ba3ee8374",
+      "note": "Official onsemi China host used because onsemi.com download returned HTTP 403. BOM manufacturer is blank; MPN and XDFN4 package identify onsemi.",
+      "first_page_excerpt": "DATA SHEET www.onsemi.com © Semiconductor Components Industries, LLC, 2017 June, 2024 − Rev. 6 1 Publication Order Number: NCP115/D LDO Regulator - High PSRR 300 mA NCP115 The NCP115 is 300 mA LDO that provides the engineer with a very stable, accurate voltage with low noise suitable for space constrained, noise sensitive applications. In order to optimize performance for battery operated portable applications, the NCP115 employs the dynamic quiescent current adjustment for very low I Q consumption at no−load. Features • Operating Input V oltage Range: 1.7 V to 5.5 V • Available in Fixed V oltage Options: 0.8 V to 3.6 V Contact Factory for Other V oltage Options • Very Low Quiescent Current of Typ. 50 /C0109A • Soft Start Feature with Two VOUT Slew Rate Speed • Standby Current Consumption: Typ. 0.1 /C0109A • Low Dropout: 250 mV Typical at 300 mA @ 2.8 V • ±1% Accuracy at Room Temperature • High Power Supply Ripple Rejection: 70 dB at 1 kHz • Thermal Shutdown and Current Limit Protections • Available in XDFN4 and TSOP−5 Packages • Stable with a 1 /C0109F Ceramic Output Capacitor • These are Pb−Free Devices Typical Applicaitons • PDAs, Mobile phones, GPS, Smartphones • Wireless Handsets, Wireless LAN, Bluetooth® , Zigbee® • Portable Medical Equipment • Other Battery Powered Applications Figure 1. Typical Application Schematic NCP115 IN EN OUT GND OFF ON VOUT COUT 1 /C0109F Ceramic CIN VIN MARKING DIAGRAMS See detailed ordering, marking and shipping information on page 15 of this data sheet. NOTE: Some of the devices on this data sheet have been DISCONTINUED. Please refer to t"
     },
     {
       "path": "processor/STM32N657X0_DS14791_datasheet.pdf",
@@ -1230,6 +1535,62 @@
       "first_page_excerpt": "Introduction This document describes the boot ROM code for the STMicroelectronics Arm® Cortex®‑M55 core-based STM32N6 microcontroller (MCU) cluster, mainly from a black-box perspective, and serves as a guideline for users of boot ROM code functionality. It provides a description of how boot ROM code interacts with other components in the system, covering both hardware and software interfaces. It also describes the application boot image formats supported by the boot ROM code. This document applies to the STM32N6 MCU devices. It focuses on the startup firmware located in the boot ROM of the STM32N6 MCU, which executes on the Arm® Cortex®‑M55. This specification follows a commonly used syntax to represent requirements: the key words \"MUST,\" \"MUST NOT,\" \"REQUIRED,\" \"SHOULD,\" \"SHOULD NOT,\" \"RECOMMENDED,\" \"MAY,\" and \"OPTIONAL\" are interpreted as described in RFC 2119 [13]. • MUST: This word, or the terms \"REQUIRED\" or \"SHALL,\" means that the definition is an absolute requirement of the specification. • MUST NOT: This phrase, or the phrase \"SHALL NOT,\" means that the definition is an absolute prohibition of the specification. • SHOULD: This word, or the adjective \"RECOMMENDED,\" means that there may exist valid reasons in particular circumstances to ignore a particular item. However, the full implications must be understood and carefully weighed before choosing a different course. • SHOULD NOT: This phrase, or the phrase \"NOT RECOMMENDED,\" means that there may exist valid reasons in particular circumstances when the particular behavior is acceptable or even useful. However, the fu"
     },
     {
+      "path": "processor/STM32_AN1709_EMC_design.pdf",
+      "title": "AN1709 EMC design guide",
+      "parts": "STM32N657X0H3Q",
+      "source_url": "https://www.st.com/resource/en/application_note/an1709-emc-design-guide-for-stm8-stm32-and-legacy-mcus-stmicroelectronics.pdf",
+      "resolved_url": "https://www.st.com/resource/en/application_note/an1709-emc-design-guide-for-stm8-stm32-and-legacy-mcus-stmicroelectronics.pdf",
+      "source_page": null,
+      "retrieved_utc": "2026-09-05T06:55:46.158809+00:00",
+      "bytes": 1074071,
+      "pages": 36,
+      "sha256": "054ffaec3fbaebe6388e1a387e0ad3ecfee87285ebc4efb380a7193eb100b1d5",
+      "note": "Downloaded unchanged through the live manufacturer PDF viewer in the Codex in-app browser; direct HTTPS clients timed out. PDF identity and page count validated.",
+      "first_page_excerpt": "Introduction Continual demand is placed on the semiconductor industry for increased microcontroller performance and complexity, as well as cost reduction. This requires the development of microcontrollers with both high-density design technology and higher clock frequencies. These factors have intrinsically increased the noise emission and noise sensitivity of microcontroller devices. Application developers must therefore apply EMC \"hardening” techniques in their firmware design, PCB layout, and at system level. This application note explains the microcontroller EMC features and compliance standards to help application designers reach the optimum level of EMC performance. EMC design guide for STM8, STM32 and legacy MCUs AN1709 Application note AN1709 - Rev 5 - May 2026 For further information, contact your local STMicroelectronics sales office. www.st.com"
+    },
+    {
+      "path": "processor/STM32_AN2639_package_assembly.pdf",
+      "title": "AN2639 ECOPACK2 soldering and package recommendations",
+      "parts": "STM32N657X0H3Q",
+      "source_url": "https://www.st.com/resource/en/application_note/an2639-soldering-recommendations-and-package-information-for-leadfree-ecopack2-mcus-and-mpus-stmicroelectronics.pdf",
+      "resolved_url": "https://www.st.com/resource/en/application_note/an2639-soldering-recommendations-and-package-information-for-leadfree-ecopack2-mcus-and-mpus-stmicroelectronics.pdf",
+      "source_page": null,
+      "retrieved_utc": "2026-09-05T06:55:46.057674+00:00",
+      "bytes": 1059723,
+      "pages": 20,
+      "sha256": "ad40a1e1d4b5938d9ced020129ea90e451b38b8f55ad18774e00a73ceac84faf",
+      "note": "Downloaded unchanged through the live manufacturer PDF viewer in the Codex in-app browser; direct HTTPS clients timed out. PDF identity and page count validated.",
+      "first_page_excerpt": "Introduction STMicroelectronics MCUs and MPUs support various types of lead-free ECOPACK2 packages to meet customer requirements. The mounting technologies are surface mount technology (SMT), and through hole technology (THT). Besides the available mounting technology, the choice is often driven by technical and economic concerns. This application note describes the various package types used, introduces the different mounting technologies, and gives soldering recommendations. Soldering recommendations and package information for lead-free ECOPACK2 MCUs and MPUs AN2639 Application note AN2639 - Rev 10 - July 2026 For further information, contact your local STMicroelectronics sales office. www.st.com"
+    },
+    {
+      "path": "processor/STM32_AN2867_oscillator_design.pdf",
+      "title": "AN2867 STM32 oscillator design guidelines",
+      "parts": "STM32N657X0H3Q",
+      "source_url": "https://www.st.com/resource/en/application_note/an2867-guidelines-for-oscillator-design-on-stm8afals-and-stm32-mcusmpus-stmicroelectronics.pdf",
+      "resolved_url": "https://www.st.com/resource/en/application_note/an2867-guidelines-for-oscillator-design-on-stm8afals-and-stm32-mcusmpus-stmicroelectronics.pdf",
+      "source_page": null,
+      "retrieved_utc": "2026-09-05T06:55:46.117598+00:00",
+      "bytes": 3207867,
+      "pages": 60,
+      "sha256": "1c92e22e215ca66a159c790589d568830c619d14f31193429787902664eae04e",
+      "note": "Downloaded unchanged through the live manufacturer PDF viewer in the Codex in-app browser; direct HTTPS clients timed out. PDF identity and page count validated.",
+      "first_page_excerpt": "February 2026 AN2867 Rev 24 1/60 1 AN2867 Application note Guidelines for oscillator design on STM8AF/AL/S and STM32 MCUs/MPUs Introduction Many designers know oscillators based on Pierce-Gate topology (Pierce oscillators), but not all of them really understand how they operate, and only a few master their design. In practice, limited attention is paid to the oscillator design, until it is found that it does not operate properly (usually when the final product is already in production). A crystal not working as intended results in project delays, if not overall failure. The oscillator must get the proper amount of attention during the design phase, well before moving to manufacturing, to avoid the nightmare scenario of products failing in application. This document introduces the Pierce oscillator basics, and provides guidelines for its design. It also shows how to determine the external components, and provides guidelines for correct PCB design and for selecting crystals and external components. To speed up the application development, the recommended crystals (HSE and LSE) for the products listed in Table 1 are detailed in Section 5: Recommended resonators for STM32 MCUs/MPUs and Section 6: Recommended crystals for STM8AF/AL/S MCUs. Table 1. Applicable products Type Product categories Microcontrollers STM8S series, STM8AF series and STM8AL series STM32 32-bit Arm® Cortex® MCUs STM32 Wireless MCUs STM32 Ultra Low Power MCUs STM32 High Performance MCUs Microprocessors STM32 Arm ® Cortex® MPUs www.st.com"
+    },
+    {
+      "path": "processor/STM32_AN5050_XSPI_memory_interface.pdf",
+      "title": "AN5050 Octo-SPI, Hexadeca-SPI and XSPI interfaces",
+      "parts": "STM32N657X0H3Q",
+      "source_url": "https://www.st.com/resource/en/application_note/an5050-octospi-interface-on-stm32-microcontrollers-stmicroelectronics.pdf",
+      "resolved_url": "https://www.st.com/resource/en/application_note/an5050-octospi-interface-on-stm32-microcontrollers-stmicroelectronics.pdf",
+      "source_page": null,
+      "retrieved_utc": "2026-09-05T06:58:25.667308+00:00",
+      "bytes": 2777817,
+      "pages": 103,
+      "sha256": "75faeb44b10d00e02a96382a158c6af968525fbb47e94d2d03371613cdc36676",
+      "note": "Downloaded unchanged through the live manufacturer PDF viewer in the Codex in-app browser; direct HTTPS clients timed out. PDF identity and page count validated.",
+      "first_page_excerpt": "June 2026 AN5050 Rev 14 1/103 2 AN5050 Application note Getting started with Octo-SPI, Hexadeca-SPI, and XSPI interfaces on STM32 MCUs Introduction The growing demand for richer graphics, wider range of multimedia and other data-intensive content, drives embedded designers to enable more sophisticated features in embedded applications. These sophisticated features require higher data throughputs and extra demands on the often limited MCU on-chip memory. External parallel memories have been widely used so far to provide higher data throughput and to extend the MCU on-chip memory, solving the memory size and the performance limitation. However, this action compromises the pin count and implies a need of more complex designs and higher cost. To meet these requirements, STMicroelectronics offers several MCU products in the market with the new integrated high-throughput Octo/Hexadeca/XSPI interface (see the table below). The Octo/Hexadeca/XSPI interface enables the connection of the external compact- footprint Octo-SPI/16-bit and the HyperBus™/regular protocol high-speed volatile and non- volatile memories available today in the market. Thanks to its low-pin count, the Octo/Hexadeca/XSPI interface allows easier PCB designs and lower costs. Its high throughput allows in-place code execution (XIP) and data storage. Thanks to the memory-mapped mode, the external memory can be accessed as if it was an internal memory allowing the system masters (such as DMA, LTDC, DMA2D, GFXMMU, SDMMC or GPU2D) to access autonomously even in low-power mode when the CPU is stopped, which is ideal for"
+    },
+    {
       "path": "reference/CR2032_Energizer_reference.pdf",
       "title": "Energizer CR2032 reference datasheet",
       "parts": "CR2032 (manufacturer not selected)",
@@ -1256,6 +1617,20 @@
       "sha256": "1ecf78d8e85a81b2988767244a9ce5725ef25832ae455f01f4f5521edd959d6d",
       "note": "Design reference only; does not establish characteristics of the project's unselected capacitors.",
       "first_page_excerpt": "1Copyright © Murata Manufacturing Co., Ltd. All rights reserved. Dynamic Model of High Dielectric Constant Type Chip Monolithic Ceramic Capacitors and Power Inductors v1.02 2025/4"
+    },
+    {
+      "path": "reference/TI_AN043_SWRA117D_small_size_2G4_PCB_antenna.pdf",
+      "title": "TI AN043: Small Size 2.4 GHz PCB antenna (SWRA117D)",
+      "parts": "AE701",
+      "source_url": "https://www.ti.com/lit/an/swra117d/swra117d.pdf",
+      "resolved_url": "https://www.ti.com/lit/an/swra117d/swra117d.pdf",
+      "source_page": null,
+      "retrieved_utc": "2026-12-02T11:10:36.710639+00:00",
+      "bytes": 2320715,
+      "pages": 22,
+      "sha256": "5e1a8153fd8987d628f4d550501610b932be939e3a3e9afdf3809f7d176cae4f",
+      "note": "The printed antenna AE701 follows this note's dimensions (tools/build_antenna_footprint.py).",
+      "first_page_excerpt": "Application Note AN043 Small Size 2.4 GHz PCB antenna By Audun Andersen 1 KEYWORDS • CC25xx • CC24xx • CC2480 • PCB antenna • USB dongle • 2.4 GHz • Inverted F Antenna 2 INTRODUCTION The PCB antenna used on the CC2511 USB dongle reference design is described in this application note. Even if the antenna presented is for a USB dongle design it can be used in all 2.4 GHz designs, especially where small space is required for the antenna. This application note describes the antenna dimensions, the RF performance and considerations for complying with regulatory limits when using this design. The suggested antenna design requires no more than 15.2 x 5.7 mm of space and ensures a VSWR ratio of less than 2 across the 2.4 GHz ISM band when connected to a 50 ohm source. Figure 1: CC2511 USB Dongle SWRA117D Page 1 of 21"
     },
     {
       "path": "sensors_timing/CX3225SA40000D0PTWCC_specification_TI_forum_copy.pdf",
@@ -1340,6 +1715,34 @@
       "sha256": "09f2641f2388a92ecaa5473fe1faa5a454048b53a12d7e6028106025a0352e0f",
       "note": "Exact C8 package, TA/QC standard commercial variant; ordering table included.",
       "first_page_excerpt": "DIMENSIONS RV-3028-C8 Extreme Low Power RTC Module DESCRIPTION The RV-3028-C8 is an SMD Real-Time Clock Module that incorporates an integrated CMOS circuit together with an XTAL. It operates under vacuum in a hermetically sealed ceramic package with metal lid. APPLICATIONS IoT Metering Industrial Automotive Health Care Wearables, Portables Package: Recommended Solder Pad: 0,60 max 0,54 2,0 0,27 1,2 0,42 1,89 0,54 0,54 0,27 0,7 0,7 0,3 0,54 1 1 2 2 4 4 3 3 8 8 7 7 5 5 6 6 FEATURES Ultra-small size, low profile, lightweight (4.4 mg). Extreme low power consumption: 70 nA @ 3 V. Wide operating voltage range: 1.1 V to 5.5 V. Time accuracy: Factory calibrated to ±1 ppm @ 25°C User progr. password for write protection of time and configuration. Automatic Backup Switchover and Trickle Charger function. Provides year, month, date, weekday, hours, minutes, seconds, UNIX. Timer, Alarm and External event input with Time Stamp function. Clock output: 32.768 kHz, 8192 Hz, 1024 Hz, 64 Hz, 32 Hz, 1 Hz. 43 bytes non-volatile user memory, 2 bytes user RAM. I2C-bus interface: 400 kHz. 100% Pb-free, RoHS-compliant. Automotive qualification according to AEC-Q200 available. BLOCK DIAGRAM EVI INT RESET CLKOUT SCL SDA VSS VDD POWER CONTROL UNIX Time 1 UNIX Time 0 UNIX Time 2 UNIX Time 3 User RAM 1 00 0F Seconds Weekday Control 2 Control 1 Status Timer Status 1 Timer Status 0 Timer Value 1 Weekday Alarm Date Alarm Hours Alarm Minutes Alarm Year Month Hours Minutes Count TS Event Control CLKIM Timer Value 0 Year TS Month TS Minutes TS Seconds TS Hours TS Date 1F 7 5 3 4 1 2 8 I2C-BUS INTERFACE SYSTE"
+    },
+    {
+      "path": "sensors_timing/RV-3032-C7_application_manual_mirror_copy.pdf",
+      "title": "Micro Crystal RV-3032-C7 Application Manual Rev. 1.3, May 2023 (third-party mirror copy)",
+      "parts": "RV-3032-C7-32.768KHZ-2.5PPM-TA-QC; RV-3032-C7-32.768KHZ-2.5PPM-TA-QA",
+      "source_url": null,
+      "resolved_url": null,
+      "source_page": null,
+      "retrieved_utc": "2026-11-27T04:18:45+00:00",
+      "bytes": 3717199,
+      "pages": 154,
+      "sha256": "f07894dcc414b58a889f4e200cfdb53c6f63e22951d10b7febc6698df7aba504",
+      "note": "Source unknown: a public third-party mirror, not the maker's site; the picker's report does not give the URL. Fetched during the November 27, 2026 part-selection study and stored unchanged; retrieved_utc is the modification time of the study's download. Not a controlled document. Every RV-3032 figure in the parts list was read from this copy and must be re-checked against Micro Crystal's own document or the owner's upload.",
+      "first_page_excerpt": "RV-3032-C7 Application Manual Application Manual RV-3032-C7 DTCXO Temp. Compensated Real-Time Clock Module with I2C-Bus Interface May 2023 1/154 Rev. 1.3"
+    },
+    {
+      "path": "sensors_timing/RV-3032-C7_datasheet_mirror_copy.pdf",
+      "title": "Micro Crystal RV-3032-C7 datasheet v1.3, 02.2022 per the study (third-party mirror copy)",
+      "parts": "RV-3032-C7-32.768KHZ-2.5PPM-TA-QC; RV-3032-C7-32.768KHZ-2.5PPM-TA-QA",
+      "source_url": null,
+      "resolved_url": null,
+      "source_page": null,
+      "retrieved_utc": "2026-11-27T04:18:44+00:00",
+      "bytes": 517217,
+      "pages": 2,
+      "sha256": "f840368903bc49289d2a043a1ed4996b07da809e59c438ff153d0a337fee0459",
+      "note": "Source unknown: a public third-party mirror, not the maker's site; the picker's report does not give the URL (the study's file was named rv3032_ds_sparkfun.pdf). Fetched during the November 27, 2026 part-selection study and stored unchanged; retrieved_utc is the modification time of the study's download. Not a controlled document; re-check against Micro Crystal's own datasheet or the owner's upload.",
+      "first_page_excerpt": "RV-3032-C7 Real-Time Clock Module with I2C-Bus DIMENSIONS Package: Recommended Solder Pad: 0,9 3,2 0,9 0,9 0,9 0,4 0,8 0,5 1,5 0,8 0,5 0,4 0,8 max 0,15 3,2 Metal lid is connected to VSS (pin #5) All dimensions in mm typical APPLICATIONS DESCRIPTION IoT Metering Industrial Automotive Health Care Wearables, Portables The RV-3032-C7 is a SMD Real-Time Clock Module that incorporates an integrated CMOS circuit together with an XTAL. It operates under vacuum in a hermetically sealed ceramic package with metal lid. FEATURES Ultra low power consumption: 160 nA @ 3 V Wide operating voltage range: 1.3 V"
     }
   ]
 }

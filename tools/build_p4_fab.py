@@ -1,24 +1,32 @@
 """Fabrication files for the ESP32-P4 beta board, from the finished board file.
 
-Reads hardware/beta/p4/gxb.kicad_pcb (written by tools/build_p4_board.py and routed by tools/route_p4.py) and
-the circuit files, and writes hardware/beta/p4/fab/:
+Reads hardware/beta/p4/gxb.kicad_pcb (written by tools/build_p4_all.py), the circuit files and the "order" and
+"assembly" sections of hardware/beta/p4/fab-rules.json, and writes hardware/beta/p4/fab/:
 
   gerbers/                 one Gerber X2 file per layer: four copper layers, both masks, both pastes, both
                            silkscreens, the board outline; and KiCad's job file
   drill/                   Excellon drill files, plated and non-plated holes separately, with a PDF drill map
   gxb-pos-front.csv        position file for the parts side (every part is on the front)
-  gxb-bom.csv              parts list from the circuit files: grouped by value, part number and footprint, with
-                           quantities for one board and for ten; fitted parts and unfitted footprints apart
+  gxb-bom.csv              parts list from the circuit files: one line per part number and footprint, with the
+                           quantity for one board, for ten, and to order (with spares); fitted parts, unfitted
+                           footprints and the things bought separately (magnets, camera modules, adapter parts) apart
+  gxb-assembly-refs.svg/.png, gxb-assembly-values.svg/.png
+                           assembly drawings of the parts side: every part's outline with its reference, and the
+                           same with its value; unfitted footprints dashed
+  ASSEMBLY-NOTES.txt       the build order and the handling notes
   pdf/                     a PDF plot of each layer
   gxb-front.svg/.png, gxb-back.svg/.png, gxb-front-back.png     pictures; the back is mirrored, as it is seen
   gxb-3d-top.png, gxb-3d-bottom.png                             3D renders, if kicad-cli can render here
-  ORDER-NOTES.txt          what to ask the fabricator for
+  ORDER-NOTES.txt          the order form's options, the note to paste, the stencil order
   gxb-beta-p4-r1-fab.zip   the Gerbers, the drill files and the notes, for upload
 
-kicad-cli does every export it has a command for. The parts list is this script's own, because the circuit
-files and not the board hold the part numbers. The script also checks what the order depends on: nothing on the
-back silkscreen, and the logo's openings in the back mask exactly as the logo footprint draws them (a mask
-setting that reshaped them would change the count).
+kicad-cli does every export it has a command for. The parts list and the assembly drawings are this script's own,
+because the circuit files and not the board hold the part numbers and say which footprints get no part.
+
+The script also checks what the order depends on, and fails rather than write a note that is not true: nothing on
+the back silkscreen; the lettering's and the contact row's openings in the back mask exactly as their footprints
+draw them; no mask opening on any via; the six contact holes open in both masks; and the hole counts, the slot's
+size and the corner radius that the note states are taken from the files it describes.
 
 Coordinates in the Gerber, drill and position files are measured from the board's top-left corner (the
 auxiliary origin that build_p4_board.py sets), so they match hardware/beta/p4/README.md's board coordinates.
@@ -28,6 +36,7 @@ Run:  python3 tools/build_p4_fab.py [--board FILE] [--circuit DIR] [--out DIR]
 import argparse
 import json
 import csv
+import math
 import re
 import shutil
 import subprocess
@@ -39,6 +48,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_contacts_footprint as contacts  # the contact row's gold artwork
 import build_p4_board as board_tool          # the circuit loader, kicad-cli's environment, the SVG to PNG helper
 import build_logo_footprint as logo
+
+import pcbnew
 
 P4 = board_tool.P4
 BOARD = P4 / f'{board_tool.NAME}.kicad_pcb'
@@ -91,30 +102,48 @@ def positions(board, out):
     return path
 
 
-def parts_list(circuit, out):
-    """Grouped by value, part number and footprint. Fitted parts first, unfitted footprints after."""
+def order_quantity(footprint, per_board):
+    """What to buy for BOARDS boards: small passives are lost by the handful, the rest by ones."""
+    total = per_board * BOARDS
+    if re.match(r'(R|C|L|Fuse)_(0402|0603)_', footprint.split(':')[-1]):
+        return max(math.ceil(total * 1.3), total + 10)
+    return total + 2
+
+
+def parts_list(circuit, out, bought=()):
+    """One line per part number and footprint (per value where a part has no number). Fitted parts first, unfitted
+    footprints after, then the things that are bought but are not parts on the board."""
     parts, _, problems = board_tool.load_circuit(circuit)
     groups = {}
     for ref in sorted(parts, key=board_tool.ref_key):
         p = parts[ref]
-        key = (p.get('fit', True) is not False, str(p.get('value', '')), str(p.get('mpn') or ''), p.get('footprint', ''))
-        g = groups.setdefault(key, dict(refs=[], manufacturer=str(p.get('manufacturer') or ''), description=str(p.get('description') or '')))
+        mpn = str(p.get('mpn') or '')
+        key = (p.get('fit', True) is not False, mpn or 'value ' + str(p.get('value', '')), p.get('footprint', ''))
+        g = groups.setdefault(key, dict(refs=[], values=[], mpn=mpn, manufacturer=str(p.get('manufacturer') or ''), description=str(p.get('description') or '')))
         g['refs'].append(ref)
+        if str(p.get('value', '')) not in g['values']:
+            g['values'].append(str(p.get('value', '')))
     path = out / 'gxb-bom.csv'
     counts = {}
     with path.open('w', newline='') as f:
         w = csv.writer(f)
         for fitted, title in ((True, 'FITTED PARTS'), (False, 'UNFITTED FOOTPRINTS (on the board, no part)')):
             w.writerow([title])
-            w.writerow(['Qty per board', f'Qty for {BOARDS} boards', 'References', 'Value', 'MPN', 'Manufacturer', 'Footprint', 'Description'])
+            w.writerow(['Qty per board', f'Qty for {BOARDS} boards', f'Order for {BOARDS} boards (with spares)' if fitted else '', 'References', 'Value', 'MPN',
+                        'Manufacturer', 'Footprint', 'Description (of the first reference)'])
             rows = [(k, g) for k, g in groups.items() if k[0] == fitted]
             rows.sort(key=lambda kg: board_tool.ref_key(kg[1]['refs'][0]))
-            for (_, value, mpn, footprint), g in rows:
+            for (_, _, footprint), g in rows:
                 n = len(g['refs'])
-                w.writerow([n, n * BOARDS, ' '.join(g['refs']), value, mpn, g['manufacturer'], footprint, g['description']])
+                w.writerow([n, n * BOARDS, order_quantity(footprint, n) if fitted else '', ' '.join(g['refs']), ' / '.join(g['values']), g['mpn'],
+                            g['manufacturer'], footprint, g['description']])
             counts[fitted] = (len(rows), sum(len(g['refs']) for _, g in rows))
             w.writerow([])
-    no_mpn = sorted((g['refs'][0] for k, g in groups.items() if k[0] and not k[2]), key=board_tool.ref_key)
+        w.writerow(['BOUGHT SEPARATELY (not parts on the board; quantities for the whole build)'])
+        w.writerow(['Item', 'Quantity', 'Notes'])
+        for item in bought:
+            w.writerow([item.get('item', ''), item.get('quantity', ''), item.get('notes', '')])
+    no_mpn = sorted((g['refs'][0] for k, g in groups.items() if k[0] and not g['mpn']), key=board_tool.ref_key)
     return path, counts, problems, no_mpn
 
 
@@ -180,8 +209,49 @@ def renders(board, out):
     return made, notes
 
 
-def checks(gerber_files, circuit):
-    """What the order depends on."""
+def flashes(text):
+    """Centres of every flash (D03) in a Gerber file, in millimetres."""
+    m = re.search(r'%FSLAX(\d)(\d)Y\d\d\*%', text)
+    scale = 10 ** int(m.group(2))
+    x = y = 0
+    out = []
+    for line in text.splitlines():
+        m = re.fullmatch(r'(?:X(-?\d+))?(?:Y(-?\d+))?D0([123])\*', line)
+        if not m:
+            continue
+        x = int(m.group(1)) if m.group(1) is not None else x
+        y = int(m.group(2)) if m.group(2) is not None else y
+        if m.group(3) == '3':
+            out.append((x / scale, y / scale))
+    return out
+
+
+def hole_counts(drill_files):
+    """{'PTH': {diameter: count}, 'NPTH': {...}} from the Excellon files."""
+    out = {}
+    for f in drill_files:
+        if f.suffix != '.drl':
+            continue
+        tools, current, counts = {}, None, {}
+        for line in f.read_text().splitlines():
+            m = re.fullmatch(r'T(\d+)C([\d.]+)', line)
+            if m:
+                tools[m.group(1)] = float(m.group(2))
+                continue
+            m = re.fullmatch(r'T(\d+)', line)
+            if m:
+                current = tools[m.group(1)]
+            elif current is not None and re.match(r'X-?[\d.]+Y-?[\d.]+', line):
+                counts[current] = counts.get(current, 0) + 1
+        out['NPTH' if 'NPTH' in f.name else 'PTH'] = counts
+    return out
+
+
+NUMBER_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten']
+
+
+def checks(board_path, gerber_files, drill_files, circuit):
+    """What the order depends on. Returns the notes and the facts the order note quotes."""
     notes = []
     by = {f.name: f.read_text() for f in gerber_files}
     parts = board_tool.load_circuit(circuit)[0]
@@ -194,38 +264,114 @@ def checks(gerber_files, circuit):
     assert draws == 0, f'the back silkscreen is not empty ({draws} draw or flash commands)'
     notes.append('back silkscreen Gerber: empty, as required')
     back_mask = next(text for name, text in by.items() if 'B_Mask' in name)
+    front_mask = next(text for name, text in by.items() if 'F_Mask' in name)
     regions, want = back_mask.count('G36*'), len(logo.polygons()) + len(contacts.artwork()[0])
     assert regions == want, f'the back mask has {regions} filled regions; the logo and the contact row draw {want}'
     notes.append(f'back mask Gerber: {regions} filled regions: the logo\'s letters and the contact row\'s outline and collar, and nothing else')
-    return notes
+
+    # Vias are covered on both faces; the contact holes are open on both.
+    board = pcbnew.LoadBoard(str(board_path))
+    ox, oy = board_tool.ORIGIN
+    at = lambda item: (round(pcbnew.ToMM(item.GetPosition().x) - ox, 3), round(-(pcbnew.ToMM(item.GetPosition().y) - oy), 3))
+    vias = [at(t) for t in board.GetTracks() if t.Type() == pcbnew.PCB_VIA_T]
+    drills = {round(pcbnew.ToMM(t.GetDrillValue()), 3) for t in board.GetTracks() if t.Type() == pcbnew.PCB_VIA_T}
+    row = next(fp for fp in board.GetFootprints() if fp.GetFPID().GetLibItemName().wx_str() == contacts.NAME)
+    dots = sorted({at(p) for p in row.Pads() if p.GetNumber() and p.GetDrillSizeX() > 0})
+    assert len(dots) == len(contacts.PADS), f'{len(dots)} plated contact holes on the board; the contact row has {len(contacts.PADS)} contacts'
+    opened = {name: {(round(x, 3), round(y, 3)) for x, y in flashes(text)} for name, text in (('front', front_mask), ('back', back_mask))}
+    for face, flashed in opened.items():
+        bare = [v for v in vias if v in flashed]
+        assert not bare, f'{len(bare)} vias have an opening in the {face} mask (first at {bare[0]}): every via must be covered'
+        closed = [d for d in dots if d not in flashed]
+        assert not closed, f'contact holes with no opening in the {face} mask: {closed}'
+    notes.append(f'mask Gerbers: no opening on any of the {len(vias)} vias; the {len(dots)} contact holes are open on both faces')
+
+    holes = hole_counts(drill_files)
+    small = min(holes['PTH'])
+    assert holes['PTH'].get(small, 0) >= len(vias) + len(dots) and drills <= {small}, f'vias are not all {small} mm: {sorted(drills)}'
+    unplated = sorted(holes['NPTH'].items())
+    total = sum(n for _, n in unplated)
+    slot = board_tool.mechanical()['slot']
+    facts = dict(unplated_holes=f'{NUMBER_WORDS[total] if total < len(NUMBER_WORDS) else total} non-plated holes: '
+                                + ' and '.join(f'{n} x {d:g} mm' for d, n in unplated),
+                 via_hole=f'{small:g}', contact_holes=NUMBER_WORDS[len(dots)].lower(), contact_pad=f'{contacts.PAD_GOLD:g}', contact_copper=f'{contacts.PAD_COPPER:g}',
+                 slot=f'{slot[2] - slot[0]:.1f} x {slot[3] - slot[1]:.1f} mm', slot_corner=f'{board_tool.SLOT_CORNER_R:g}', corner=f'{board_tool.CORNER_R:g}')
+    notes.append(f'drill files: {sum(holes["PTH"].values())} plated holes, {facts["unplated_holes"][0].lower() + facts["unplated_holes"][1:]}')
+    return notes, facts
 
 
-ORDER_NOTES = '''Global X camera, ESP32-P4 beta board, revision beta-p4 r1
-Generated by tools/build_p4_fab.py. Nothing here has been checked against parts in hand.
-
-Board:            85.60 x 53.98 mm, corners R{r:g}, one board per piece
-Layers:           4 (F.Cu, In1.Cu, In2.Cu, B.Cu), finished thickness 1.6 mm
-Stack-up:         as in the board file's setup; outer copper 35 um, inner 17.5 um unless the fabricator's standard differs
-Solder mask:      MATTE BLACK, both sides
-Surface finish:   ENIG (the gold is the colour of the lettering on the back)
-Silkscreen:       white, FRONT ONLY. The back has no silkscreen.
-Stencil:          front only. The paste file has no openings for the unfitted (DNP) footprints.
-Vias:             0.3 mm drill, 0.6 mm pad, tented both sides (covered, not plugged)
-Minimum track/gap: see the board's design rules ({track:g} / {gap:g} mm used)
-Internal cut-outs: one slot (camera), milled; inside corners R0.5
-Unplated holes:   see the NPTH drill file (two dial windows, one LED window)
-Impedance:        the CSI pairs are drawn for 100 ohm differential on F.Cu over In1.Cu; say so if impedance control is ordered
-
-PLEASE DO NOT ADD ANY ORDER NUMBER, DATE CODE OR OTHER MARKING ON THE BACK (BOTTOM) SIDE.
-The back is the visible face of the product. If a marking is required, place it on the FRONT (top) side,
-or omit it ("remove order number" / "specify a location": front side only).
-
-The lettering on the back is made by openings in the bottom solder mask over the copper pour. Do not
-modify, thicken or remove these mask openings, and do not add mask web or "mask bridge" corrections there.
-
-Files:
-{files}
-'''
+def assembly(board_path, circuit, out):
+    """Two drawings of the parts side for the bench: every footprint's outline with its reference, and with its value."""
+    board = pcbnew.LoadBoard(str(board_path))
+    parts = board_tool.load_circuit(circuit)[0]
+    ox, oy = board_tool.ORIGIN
+    W, H, R = board_tool.W, board_tool.H, board_tool.CORNER_R
+    mm = pcbnew.ToMM
+    shapes, holes = [], []
+    for fp in board.GetFootprints():
+        ref = fp.GetReference()
+        for pad in fp.Pads():
+            if pad.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH:
+                holes.append((mm(pad.GetPosition().x) - ox, mm(pad.GetPosition().y) - oy, mm(pad.GetDrillSizeX()) / 2))
+        if fp.IsFlipped() or ref not in parts:
+            continue
+        fp.BuildCourtyardCaches()
+        court = fp.GetCourtyard(pcbnew.F_CrtYd)
+        pads = []
+        for pad in fp.Pads():
+            b = pad.GetBoundingBox()
+            pads.append((mm(b.GetLeft()) - ox, mm(b.GetTop()) - oy, mm(b.GetWidth()), mm(b.GetHeight()), pad.GetNumber() in ('1', 'A1')))
+        if court.OutlineCount():
+            line = court.Outline(0)
+            pts = [(mm(line.CPoint(i).x) - ox, mm(line.CPoint(i).y) - oy) for i in range(line.PointCount())]
+        else:
+            x0, y0 = min(p[0] for p in pads), min(p[1] for p in pads)
+            x1, y1 = max(p[0] + p[2] for p in pads), max(p[1] + p[3] for p in pads)
+            pts = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+        shapes.append(dict(ref=ref, value=str(parts[ref].get('value', '')), fitted=parts[ref].get('fit', True) is not False, pts=pts, pads=pads))
+    slot = board_tool.mechanical()['slot']
+    fitted = sum(1 for sh in shapes if sh['fitted'])
+    made = []
+    for kind, title in (('refs', 'references'), ('values', 'values')):
+        o = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -4 {W + 4} {H + 11}" width="{(W + 4) * 4}mm" height="{(H + 11) * 4}mm" font-family="Helvetica, Arial, sans-serif">',
+             f'<rect x="-2" y="-4" width="{W + 4}" height="{H + 11}" fill="#ffffff"/>',
+             f'<text x="0" y="{H + 3}" font-size="1.7">Global X camera, {board_tool.REVISION}: assembly, parts side, {title}.</text>',
+             f'<text x="0" y="{H + 5.4}" font-size="1.7">{fitted} fitted parts (filled), {len(shapes) - fitted} footprints with no part (dashed). '
+             f'Dark pad: pad 1. Circles: holes.</text>',
+             f'<rect x="0" y="0" width="{W}" height="{H}" rx="{R}" fill="#f4f4f4" stroke="#000" stroke-width="0.15"/>',
+             f'<rect x="{slot[0]}" y="{slot[1]}" width="{slot[2] - slot[0]}" height="{slot[3] - slot[1]}" rx="{board_tool.SLOT_CORNER_R}" fill="#ffffff" stroke="#000" stroke-width="0.15"/>']
+        rings = [f'<circle cx="{x:.3f}" cy="{y:.3f}" r="{r:.3f}" fill="#ffffff" fill-opacity="0.6" stroke="#000" stroke-width="0.1"/>' for x, y, r in holes]
+        labels = []                                      # drawn last, over the outlines and the holes
+        for sh in sorted(shapes, key=lambda sh: -(max(p[0] for p in sh['pts']) - min(p[0] for p in sh['pts'])) * (max(p[1] for p in sh['pts']) - min(p[1] for p in sh['pts']))):
+            xs, ys = [p[0] for p in sh['pts']], [p[1] for p in sh['pts']]
+            x0, y0, x1, y1 = min(xs), min(ys), max(xs), max(ys)
+            pts = ' '.join(f'{x:.3f},{y:.3f}' for x, y in sh['pts'])
+            if sh['fitted']:
+                o.append(f'<polygon points="{pts}" fill="#fff3c4" stroke="#222" stroke-width="0.06"/>')
+            else:
+                o.append(f'<polygon points="{pts}" fill="none" stroke="#999" stroke-width="0.05" stroke-dasharray="0.25 0.2"/>')
+            for px, py, pw, ph, first in sh['pads']:
+                shade = ('#555' if first else '#d9c98a') if sh['fitted'] else ('#bbb' if first else '#e8e8e8')
+                o.append(f'<rect x="{px:.3f}" y="{py:.3f}" width="{pw:.3f}" height="{ph:.3f}" fill="{shade}"/>')
+            label = sh['ref'] if kind == 'refs' else (sh['value'] if sh['fitted'] else '')
+            if not label:
+                continue
+            w, h = x1 - x0, y1 - y0
+            turned = h > 1.25 * w
+            long, short = (h, w) if turned else (w, h)
+            size = min(0.8 * short, 0.95 * long / (0.6 * len(label)), 2.2)
+            cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+            turn = f' transform="rotate(-90 {cx:.3f} {cy:.3f})"' if turned else ''
+            labels.append(f'<text x="{cx:.3f}" y="{cy:.3f}" font-size="{size:.3f}" text-anchor="middle" dominant-baseline="central" '
+                          f'fill="{"#000" if sh["fitted"] else "#888"}" stroke="#ffffff" stroke-width="{size * 0.12:.3f}" paint-order="stroke"{turn}>'
+                          f'{label.replace("&", "&amp;").replace("<", "&lt;")}</text>')
+        o += rings + labels + ['</svg>']
+        svg = out / f'gxb-assembly-{kind}.svg'
+        svg.write_text('\n'.join(o) + '\n')
+        made.append(svg)
+        if board_tool.svg_to_png(svg, out / f'gxb-assembly-{kind}.png', width=6000):
+            made.append(out / f'gxb-assembly-{kind}.png')
+    return made
 
 
 def main():
@@ -242,30 +388,38 @@ def main():
     prl = board.with_suffix('.kicad_prl')
     had_prl = prl.exists()
 
+    fab_rules = json.loads((board.parent / 'fab-rules.json').read_text())
+    order, build = fab_rules['order'], fab_rules.get('assembly', {})
+
     g = gerbers(board, out)
     d = drill(board, out)
     pos = positions(board, out)
-    bom, counts, problems, no_mpn = parts_list(a.circuit, out)
-    notes = checks(g, a.circuit)
+    bom, counts, problems, no_mpn = parts_list(a.circuit, out, order.get('bought_separately', []))
+    notes, facts = checks(board, g, d, a.circuit)
     plots = pdfs(board, out)
-    pics = pictures(board, out)
+    pics = pictures(board, out) + assembly(board, a.circuit, out)
     r, render_notes = ([], ['3D renders skipped']) if a.no_render else renders(board, out)
 
-    rules, _ = board_tool.load_rules(board.parent / 'fab-rules.json')
-    listing = '\n'.join(f'  {p.relative_to(out)}' for p in g + d)
-    notes_text = ORDER_NOTES.format(r=board_tool.CORNER_R, track=rules['signal_track'], gap=rules['clearance'], files=listing)
-    fab_rules = board.parent / 'fab-rules.json'
-    if fab_rules.exists():                                   # the researched order: form options and the note to paste
-        order = json.loads(fab_rules.read_text()).get('order', {})
-        notes_text = (f'Global X camera, ESP32-P4 beta board, revision beta-p4 r1\n'
-                      f'Generated by tools/build_p4_fab.py from hardware/beta/p4/fab-rules.json. Nothing here has been checked against parts in hand.\n\n'
-                      f'Fabricator: {order.get("fabricator", "")}\n\nOrder form options:\n'
-                      + ''.join(f'  {k}: {v}\n' for k, v in order.get('options', {}).items())
-                      + '\nText for "Other special request":\n\n' + order.get('note_text', '') + '\n\nFiles:\n' + listing + '\n')
+    # The order: form options, the note to paste (its numbers filled in from the files above), the stencil.
+    zipped = g + [p for p in d if p.suffix != '.pdf'] + [out / 'ORDER-NOTES.txt']
+    stencil = order.get('stencil', {})
+    notes_text = (f'Global X camera, ESP32-P4 beta board, revision {board_tool.REVISION}\n'
+                  f'Generated by tools/build_p4_fab.py from hardware/beta/p4/fab-rules.json. Nothing here has been checked against parts in hand.\n\n'
+                  f'Fabricator: {order.get("fabricator", "")}\n\nOrder form options:\n'
+                  + ''.join(f'  {k}: {v}\n' for k, v in order.get('options', {}).items())
+                  + '\nText for "Other special request":\n\n' + order['note_text'].format(**facts)
+                  + '\n\nStencil (order it with the boards):\n' + ''.join(f'  {k}: {v}\n' for k, v in stencil.items() if k != 'why')
+                  + f'\nFiles in {ZIP_NAME} (all in one folder):\n' + ''.join(f'  {p.name}\n' for p in zipped))
     (out / 'ORDER-NOTES.txt').write_text(notes_text)
+    (out / 'ASSEMBLY-NOTES.txt').write_text(
+        f'Global X camera, ESP32-P4 beta board, revision {board_tool.REVISION}: building a board\n'
+        f'Generated by tools/build_p4_fab.py from hardware/beta/p4/fab-rules.json ("assembly"). Not yet tried on a board.\n'
+        f'Drawings: gxb-assembly-refs.png (references), gxb-assembly-values.png (values); parts: gxb-bom.csv; places: gxb-pos-front.csv.\n\n'
+        + 'Order of work:\n' + ''.join(f'  {i}. {step}\n' for i, step in enumerate(build.get('steps', []), 1))
+        + '\nHandling:\n' + ''.join(f'  - {line}\n' for line in build.get('handling', [])))
     zip_path = out / ZIP_NAME
     with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as z:
-        for p in g + [p for p in d if p.suffix != '.pdf'] + [out / 'ORDER-NOTES.txt']:
+        for p in zipped:
             z.write(p, p.name)
     if not had_prl and prl.exists():
         prl.unlink()

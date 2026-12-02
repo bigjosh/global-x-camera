@@ -58,7 +58,7 @@
    "mask": "Black and matte black keep a mask bridge only where pads are 0.22 mm or more apart. J301 and U602 will have none: say so in the order note (done) and expect to clear bridges with flux and braid."
   },
   "thermal_relief": "Pads in a pour: thermal relief, 4 spokes of 0.3 mm, 0.25 mm gap, so an iron can heat them (the module's ground and 3.3 V pads above all). Vias: solid connection. Back pour: solid to every via.",
-  "teardrops": "On for vias and plated holes (the 0.6/0.3 mm via has exactly PCBWay's 0.15 mm ring; PCBWay's annular-ring page recommends teardrops against drill wander). On for 0402 and larger pads where the track is under half the pad width. Off on the CSI and RF nets and inside the courtyards of J301 and U602.",
+  "teardrops": "NOT on the board: the generated board has no teardrops (final review, December 2). They were intended for vias and plated holes (the 0.6/0.3 mm via has exactly PCBWay's 0.15 mm ring; PCBWay's annular-ring page recommends teardrops against drill wander), and are left for a later revision.",
   "vias": "One size: 0.3 mm drill, 0.6 mm pad, tented both sides. No via in a pad. No via under 0.3 mm drill: it moves the order to a dearer hole tier.",
   "zones": "Clearance 0.25 mm, minimum width 0.25 mm, islands removed. No copper thieving. No copper on any layer in the antenna keep-out.",
   "kicad_dru": "(version 1)\n(rule \"csi_pair_geometry\"\n\t(condition \"A.NetClass == 'CSI'\")\n\t(constraint track_width (min 0.15mm) (opt 0.17mm) (max 0.19mm))\n\t(constraint diff_pair_gap (min 0.15mm) (opt 0.18mm) (max 0.21mm))\n\t(constraint diff_pair_uncoupled (max 3mm)))\n(rule \"csi_skew_within_pair\"\n\t(condition \"A.NetClass == 'CSI'\")\n\t(constraint skew (max 0.25mm) (within_diff_pairs)))\n(rule \"csi_to_other_tracks\"\n\t(condition \"A.NetClass == 'CSI' && A.Type == 'Track' && B.Type == 'Track' && B.NetName != 'GND' && !AB.isCoupledDiffPair()\")\n\t(constraint clearance (min 0.36mm)))\n(rule \"csi_to_pour\"\n\t(condition \"A.NetClass == 'CSI' && A.Type == 'Track' && B.Type == 'Zone'\")\n\t(constraint clearance (min 0.4mm)))\n(rule \"rf_to_pour\"\n\t(condition \"A.NetClass == 'RF' && A.Type == 'Track' && B.Type == 'Zone'\")\n\t(constraint clearance (min 0.5mm)))\n(rule \"npth_to_copper\"\n\t(condition \"A.Pad_Type == 'NPTH, mechanical'\")\n\t(constraint hole_clearance (min 0.3mm)))\n(rule \"hole_to_hole\"\n\t(constraint hole_to_hole (min 0.3mm)))\n(rule \"via_size\"\n\t(condition \"A.Type == 'Via'\")\n\t(constraint via_diameter (min 0.6mm))\n\t(constraint hole_size (min 0.3mm))\n\t(constraint annular_width (min 0.15mm)))\n(rule \"silk_text\"\n\t(condition \"A.Type == 'Text' || A.Type == 'Text Box'\")\n\t(layer \"?.Silkscreen\")\n\t(constraint text_height (min 0.8mm))\n\t(constraint text_thickness (min 0.15mm)))\n# Added for tools/route_p4_camera.py: under and beside the camera connector (rule area \"camera_neck\", drawn by that\n# script) tracks and gaps go down to 0.127 mm and the pairs run closer to each other than 0.36 mm. Order \"5/5mil\".\n# The pair-gap rule is for the whole pair, not for the area: KiCad 10.0.8 takes ONE gap range per pair (tried: with an\n# area-only rule the necked half of CSI_D1 was counted as uncoupled). 0.127 mm is the neck; up to 0.36 mm where a pair\n# leaves two pads at 0.35 mm pitch. Outside the area the 0.15 mm clearance and track-width rules still hold.\n(rule \"camera_neck_clearance\"\n\t(condition \"A.intersectsArea('camera_neck') && B.intersectsArea('camera_neck')\")\n\t(constraint clearance (min 0.127mm)))\n(rule \"camera_neck_width\"\n\t(condition \"A.Type == 'Track' && A.intersectsArea('camera_neck')\")\n\t(constraint track_width (min 0.127mm)))\n(rule \"camera_pair_gap\"\n\t(condition \"A.NetClass == 'CSI'\")\n\t(constraint diff_pair_gap (min 0.127mm) (opt 0.18mm) (max 0.36mm)))\n",
@@ -249,7 +249,7 @@
    "fab": "PCBWay",
    "source": "pcbway.com/pcb_prototype/PCB_Manufacturing_tolerances.html",
    "verified": true,
-   "note": "\"Normal PTH pad single side width\" 0.2 mm at 1 oz. The Advanced table on the capabilities page asks 10 mil (0.254 mm) round a component hole in the normal process and calls 8 mil medium difficulty. The seven contact pads under the logo (J201) have a 0.4 mm hole in a 0.8 mm land: 0.2 mm, on the first figure and just under the second's 8 mil. A 0.9 mm land would clear both; the footprint belongs to the module block and was not changed here."
+   "note": "\"Normal PTH pad single side width\" 0.2 mm at 1 oz. The Advanced table on the capabilities page asks 10 mil (0.254 mm) round a component hole in the normal process and calls 8 mil medium difficulty. The six contacts of the contact row (J201) have a 0.3 mm hole in a 0.8 mm land: a 0.25 mm ring, on the first figure and just under the second's 10 mil. The export marks them as component holes (drill tool T2), apart from the vias."
   },
   {
    "name": "hole to hole, vias",
@@ -576,7 +576,7 @@
    "fab": "PCBWay",
    "source": "own choice, margin over the figures above",
    "verified": false,
-   "note": "Ring 0.15 mm: PCBWay's stated minimum and normal figure, with nothing to spare, so vias get teardrops. 0.65 mm would add margin if space allows."
+   "note": "Ring 0.15 mm: PCBWay's stated minimum and normal figure, with nothing to spare. The board has no teardrops; 0.65 mm would add margin if space allows."
   },
   {
    "name": "hole to hole",
@@ -736,23 +736,25 @@
    "UL marking": "None",
    "Date code": "None",
    "Add serial numbers": "None",
-   "Impedance control": "TICK (the hardware document says to order it for the pairs; price is set at review)",
+   "Impedance control": "NOT ticked. The camera pairs are short (under 15 mm) and two of the three are 0.127 / 0.127 mm all the way from the connector, which calculates to about 100 ohm on the standard structure as drawn.",
    "Custom stackup": "not ticked (a listed standard structure is used)",
    "Half-cut/Castellated holes": "NOT ticked (the module is castellated, this board is not)",
    "Edge plating, Via in pad, All vias filled with resin and capped, Z-axis milling, Countersink": "not ticked",
    "Paper between PCBs": "tick (protects the matte back; price not stated)",
    "Other special request": "paste the note below"
   },
-  "note_text": "4 layers, 1.6 mm, MATTE BLACK mask both sides, white legend on TOP only, ENIG. All parts are on top. The BOTTOM is the visible face of the product.\n\n1. Stack-up: your standard 4-layer 1.6 mm structure (1 oz finished outer, 1 oz inner, 7628 prepreg, 1.03 mm core, inner residual copper above 60 %). L2 is a solid ground plane.\n2. Impedance: nets CSI_D0_P/N, CSI_CK_P/N, CSI_D1_P/N on L1 are 100 ohm differential +/-10 %, reference L2, drawn 0.17 mm track / 0.18 mm gap. You may change track and gap by up to 0.03 mm to reach 100 ohm; tell me the final values. Net RF_OUT / ANT_FEED on L1 (0.30 mm) is 50 ohm, for reference only: do not change it, no coupon needed.\n3. Vias: 0.3 mm hole, 0.6 mm pad, ALL tented (covered by solder mask) on both sides. Not plugged, not filled.\n4. Bottom solder mask: the \"GLOBAL X\" lettering (about 30 x 3 mm) is made of mask openings over copper and must be produced exactly as in the bottom mask file. Do not remove, resize, join or \"repair\" these openings. The square pads with a plated hole under the letters are intended.\n5. NO factory marking on the BOTTOM side: no product number, date code, UL mark or text. \"Remove product No.\" is selected. If a mark cannot be avoided, put it on the TOP silkscreen inside the outline of U201.\n6. Routing: one internal cut-out (camera slot, about 7.1 x 9.2 mm, inside corners R0.5 mm: use a 1.0 mm cutter) and the outline with R3 corners, as on the outline layer. Three non-plated holes: 2 x 2.8 mm and 1 x 3.2 mm. Your standard tolerances apply: routing +/-0.2 mm, drilled non-plated holes +/-0.05 mm.\n7. Solder mask on pads: keep a mask bridge wherever pads are 0.22 mm or more apart. At J301 (0.35 mm pitch) and U602 (LGA-12) open the mask across each pad row instead; do not reduce any pad. Pad openings may be compensated for your process; the lettering in item 4 may not.\n8. One area at the board edge has no copper on any layer (antenna). Do not add copper balancing or thieving anywhere.\n9. Deliver as single boards, no X-out, with paper between boards so the matte face is not scratched.",
-  "note_depends_on": "Item 2: net names and widths as in design_rules. Item 4: the logo footprint GLOBAL_X_Logo_30mm (J201) on the back. Item 5: U201 is the module. Item 6: slot 7.1 x 9.2 mm with R0.5 from tools/build_p4_board.py; dial windows 2.8 mm (RV501, RV502), LED hole 3.2 mm (D501). Item 6 asks for no tighter tolerance than PCBWay's own: the slot is 0.3 mm clear of the 6.5 mm camera head on each side (tools/build_p4_placement_preview.py), so +/-0.2 mm still leaves 0.2 mm a side; +/-0.1 mm is in the \"medium difficulty\" column of PCBWay's table and was dropped by the second check. Item 7: J301 pad gap 0.17 mm, U602 0.15 mm. Edit the note if any of these change. Also put the note in the Gerber zip as a text file.",
-  "if_impedance_control_is_refused_or_dear": "Untick it and delete item 2. The pair is 10 mm long and its drawn geometry is already on target; the risk is small (see impedance, how_tolerant).",
+  "note_text": "4 layers, 1.6 mm, MATTE BLACK mask both sides, white legend on TOP only, ENIG. All parts are on top. The BOTTOM is the visible face of the product.\n\n1. Stack-up: your standard 4-layer 1.6 mm structure (1 oz finished outer, 1 oz inner, 7628 prepreg, 1.03 mm core, inner residual copper above 60 %). Layer order top to bottom: F_Cu, In1_Cu, In2_Cu, B_Cu. In1 is a solid ground plane. No impedance control is ordered: produce every track as drawn. The 0.127 mm tracks and gaps within 5 mm of J301 (the 30-pad 0.35 mm pitch connector beside the cut-out) are intended.\n2. Holes of {via_hole} mm: all are vias, TENTED (covered by solder mask) on both sides, not plugged, not filled, EXCEPT the {contact_holes} in the round gold pads on the bottom (item 4).\n3. Bottom solder mask, lettering: the \"GLOBAL X\" lettering (about 30 x 3 mm) is made of mask openings over copper and must be produced exactly as in the bottom mask file. Do not remove, resize, join or \"repair\" these openings.\n4. Bottom solder mask, contacts: beside the lettering there are {contact_holes} round gold contact pads, each a {contact_pad} mm mask opening on a {contact_copper} mm copper disc (the opening is smaller than the copper on purpose: do not enlarge it), each with a {via_hole} mm plated hole at its centre that is open in the mask on BOTH sides, as in the mask files. Round them is a rounded-rectangle outline 0.3 mm wide, and round one of the 3.2 mm holes a ring. The outline and the ring are mask openings over the copper pour with no pad under them: they are intended gold artwork. Do not remove, resize or join any of these. If your process needs these {contact_holes} holes treated differently for a clean gold finish, please tell me before production.\n5. NO factory marking on the BOTTOM side: no product number, date code, UL mark or text. \"Remove product No.\" is selected. If a mark cannot be avoided, put it on the TOP silkscreen inside the outline of U201.\n6. Routing: one internal cut-out (camera slot, about {slot}, inside corners R{slot_corner} mm: use a 1.0 mm cutter) and the outline with R{corner} mm corners, as on the outline layer. {unplated_holes}. Your standard tolerances apply: routing +/-0.2 mm, drilled non-plated holes +/-0.05 mm.\n7. Solder mask on pads: keep a mask bridge wherever pads are 0.22 mm or more apart. At J301 (0.35 mm pitch) and U602 (LGA-12) open the mask across each pad row instead; do not reduce any pad. Other pad openings may be compensated for your process; the lettering (item 3) and the contact pads, outline and ring (item 4) may not.\n8. One area at the board edge has no copper on any layer (antenna). Do not add copper balancing or thieving anywhere.\n9. The bottom silkscreen and bottom paste files are empty on purpose.\n10. Deliver as single boards, no X-out, with paper between boards so the matte face is not scratched.",
+  "note_depends_on": "The words in braces in note_text are filled in by tools/build_p4_fab.py from the files it has just written: the count and sizes of the non-plated holes from the NPTH drill file, the via hole size, the number of contacts, the contact pad's opening and copper from tools/build_contacts_footprint.py, the slot's size and the corner radii from tools/build_p4_board.py. The script fails if a via has a mask opening or a contact hole has none. Still by hand, edit if they change: item 1's 0.127 mm fan-out at J301 (tools/route_p4_camera.py); item 3: the logo footprint GLOBAL_X_Logo_30mm (G1); item 4: the contact row (J201) with its outline and collar; item 5: U201 is the module; item 6's tolerances are PCBWay's own (the slot is 0.3 mm clear of the 6.5 mm camera head on each side, so +/-0.2 mm still leaves room); item 7: J301 pad gap 0.17 mm, U602 0.15 mm. Item 4's last sentence is there because a plated hole covered on one face only can trap plating chemistry; the holes are open on both faces for that reason (tools/build_contacts_footprint.py).",
   "stencil": {
    "why": "Not asked for in the P4 documents; the frozen STM32 notes planned a stencil with the boards. My suggestion for hot-plate work.",
    "Stencil type": "Non-framework",
    "Stencil side": "Top",
    "Thickness": "0.08mm (J301's 0.18 x 0.31 mm pads release poorly from 0.10 mm: area ratio 0.57 against 0.71)",
    "Existing fiducials": "None",
-   "Quantity": "1"
+   "Quantity": "1",
+   "Source file": "gxb-F_Paste.gbr, cut 1:1 with no reduction beyond the maker's default",
+   "Module pads (U201)": "keep the 88 openings of U201 (0.7 x 1.5 mm): they tin the lands thinly on the hot plate, and the module is soldered to them afterwards with an iron. This is the lead's choice, recorded in module.json; the owner may instead ask the maker to leave those 88 openings out.",
+   "Unfitted footprints": "the paste file has no opening for any footprint that gets no part"
   },
   "fallback_jlcpcb": {
    "warning": "JLCPCB's capabilities page lists no matte black, only black. Moving there changes the look the owner chose; do it only with the owner's consent.",
@@ -774,7 +776,50 @@
     "Confirm production file": "Yes"
    },
    "note": "The option names above are from memory of JLCPCB's form, not read today. The stack-up, limits and the marking default are from its pages. Change the antenna feed to 0.35 mm first (see impedance)."
-  }
+  },
+  "impedance_control": "Not ordered (final review, December 2). The note used to ask for 100 ohm on pairs 'drawn 0.17 / 0.18 mm' and allowed the fabricator 0.03 mm of adjustment; on the board the clock pair and lane 0 are 0.127 / 0.127 mm throughout and only lane 1 has a 0.17 / 0.18 mm stretch, so the request did not match the files and the adjustment would have broken the 5 mil gap. Both geometries calculate to about 100 ohm on the standard structure (see impedance). To order it after all: tick the option and add an item stating both drawn geometries, naming the nets, and allowing no change without asking.",
+  "bought_separately": [
+   {
+    "item": "Disc magnet 3 mm diameter x 1 mm, nickel-plated NdFeB (N35 or stronger), magnetised through its thickness",
+    "quantity": "30 (2 per board, 2 per adapter, and spares)",
+    "notes": "Glued flush with the back in the two 3.2 mm holes of the contact row. As the back is read: the left magnet (bare, below the LED window) has its north pole out, the right one (in the gold collar, below the exposure dial's window) its south pole out. The adapter carries the opposite pair. Mark the poles before gluing; a pair by area holds about 2 N (estimated, not measured)."
+   },
+   {
+    "item": "Camera module CAM-6G3-073CLR (ST VD56G3, 73 degree lens, 30-pin flex)",
+    "quantity": "10, and 1 or 2 spare",
+    "notes": "Plugs into J301 from the back through the slot; decided by the owner (docs/custom-pcb/beta-parts-list.md)."
+   },
+   {
+    "item": "microSD card, low idle current",
+    "quantity": "10",
+    "notes": "The card is on the 3.3 V rail whenever the camera is on (its power switch was removed on December 2), so its idle current is paid on every exposure. Not chosen yet."
+   },
+   {
+    "item": "Stencil, front side, 0.08 mm, non-framework",
+    "quantity": "1",
+    "notes": "Ordered with the boards: see ORDER-NOTES.txt."
+   },
+   {
+    "item": "Programming and charging adapter: 6 spring pins with rounded or crown tips, 2 magnets (above), 470 ohm for BOOT, 2 series resistors for the UART lines, a 3.3 V supply limited to between 500 mA and 1 A, a USB serial converter at 3.3 V levels, a single-cell charger set to 210 mA or less",
+    "quantity": "1 adapter (parts for 2)",
+    "notes": "Not designed yet. Pin places and the rules it must keep are printed by tools/build_contacts_footprint.py and stated at J201 in module.json."
+   },
+   {
+    "item": "Polyimide tape",
+    "quantity": "1 roll",
+    "notes": "Over the contact lands and the magnet pockets on the parts side before the cell is fitted, and to insulate the pack's cut white (NTC) wire."
+   },
+   {
+    "item": "Glue for the magnets (slow epoxy or thick cyanoacrylate)",
+    "quantity": "-",
+    "notes": "The holes are smooth and unplated and the adapter pulls the magnets toward the back: glue them against tape stretched over the back face."
+   },
+   {
+    "item": "0402 capacitors and inductors for tuning the antenna (C701, C702 positions)",
+    "quantity": "a small kit",
+    "notes": "The printed antenna is untuned; values come from a measurement on the first board."
+   }
+  ]
  },
  "castellated_module_notes": [
   "No fabricator guidance exists for soldering a castellated module to a carrier; these are general practice, not PCBWay's or Waveshare's words.",
@@ -801,7 +846,7 @@
   "Lead times.",
   "The 0.76 mm length match between pairs is not checked by any design rule (KiCad applies one skew rule per net; the within-pair rule has it). Read it from the router's report.",
   "PCBWay gives no minimum width for a solder mask opening. The logo's thinnest gold stroke is 0.30 mm and its thinnest mask web 0.35 mm (tools/build_logo_footprint.py), well above the bridge figures; that such strokes come out clean in matte black is not on any page.",
-  "Whether PCBWay counts the 0.4 mm holes in the logo's contact pads as vias or as component holes. As component holes their 0.2 mm ring is its normal figure on one page and under it on another (see rules).",
+  "Whether PCBWay accepts the six 0.3 mm plated holes in the contact row's gold pads as drawn (component holes with a 0.25 mm ring, open in the mask on both faces). The order note asks them to say so before production if not.",
   "Whether the router keeps pairs 0.36 mm from each other: the rule that checks it was added by the second check and the board had no tracks when it was tried."
  ],
  "sources": {
@@ -847,6 +892,29 @@
    "antenna feed figure with the fill at 0.5 mm (48.2 ohm)",
    "one rules row added (plated pad hole ring), two notes extended",
    "unverified list extended"
+  ]
+ },
+ "assembly": {
+  "steps": [
+   "Paste the front through the stencil and place every fitted part that is reflowed: all of them except the module (U201), the two dials (RV501, RV502), the shutter switch (SW101), the cell and the magnets. Footprints drawn dashed on the assembly drawing get no part. The LED (D501) goes lens down through its hole.",
+   "Hot plate, once. The back is the product's visible face with its gold lettering: rest it on a clean flat carrier or on foil.",
+   "Inspect J301 (0.35 mm pitch, no mask between its pads) and U602 under magnification.",
+   "Before the module goes on: check 3V3, VLATCH and the three camera rails for shorts to ground with a meter.",
+   "Solder the module (U201) with an iron to its tinned lands; do the side nearest R113 and R114 last, with a fine tip (those two parts are 1 mm from the lands). Pad 1 is at the chamfered corner bracket on the silkscreen.",
+   "Solder the dials and the shutter switch.",
+   "Glue the two magnets flush with the back (poles: see the parts list), against tape stretched over the back face; keep glue below the front face.",
+   "Try the adapter on a bare board before any cell is fitted.",
+   "Cover the six contact lands and the magnet pockets on the parts side with polyimide tape.",
+   "Fit the cell last. Red wire to the pad marked + (J101), black to the pad marked - (J102); cut the white wire short and insulate its end. Lead the two wires across the antenna feed once, at a right angle. Nothing on the board survives a reversed cell.",
+   "Plug the camera module into J301 from the back through the slot."
+  ],
+  "handling": [
+   "The LED (XZMDKCBDDG45S-9) is moisture level 3 and allows at most two soldering passes: keep its bag sealed until the hot-plate session and do not rework it twice.",
+   "U602 and J301 are reflow only: their lands are under the body.",
+   "The charge pads CHARGE+ and CHARGE- (J103, J104, marked + and -) and the BAT+ contact on the back are the live cell.",
+   "Download mode: hold BOOT low through the adapter's 470 ohm while power comes on. On the first board try it once with a card in the socket, or flash with the card out: the card is powered in download mode since its switch was removed.",
+   "Module pad 21 is not connected on the board, on purpose (it is the radio chip's wire inside the module).",
+   "The orientation sensor's interrupt pins are not connected; firmware reads it over the bus."
   ]
  }
 }
