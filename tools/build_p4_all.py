@@ -11,6 +11,7 @@ One command for the whole chain, in the order the pieces depend on each other:
      and every supply net's loads joined          tools/route_p4_power.py --loads   (at class width, before any signal)
   7. the rest of the routing                      tools/route_p4_b.py
   8. ground stitching vias, where they block nothing   tools/route_p4_power.py --stitch
+     and the board's name cut into the front mask     tools/mark_p4_id.py          (over solid ground, once the copper is known)
   9. zone fill and the design-rule check, with schematic parity
  10. the supply checks on the filled board        tools/check_p4_routing.py    (resistances, widths, via counts, keep-outs; into the route report)
  11. fabrication files                            tools/build_p4_fab.py        (only with --fab)
@@ -99,6 +100,7 @@ def main():
     for t in report.get('back_tracks', []):
         print('  back track:', json.dumps(t)[:160])
     run(TOOLS / 'route_p4_power.py', '--stitch', '--in-place', quiet=True)
+    run(TOOLS / 'mark_p4_id.py', '--in-place')
     sys.path.insert(0, str(TOOLS))
     import build_p4_board as board                      # its kicad-cli environment and DRC summary
     drc = P4 / 'gxb.drc.json'

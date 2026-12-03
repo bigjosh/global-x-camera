@@ -25,6 +25,7 @@ KiCad 10.0.8 (`kicad-cli`, and the `pcbnew` Python module with the system `pytho
 | `tools/route_p4_camera.py` | Routes the camera connector's fan-out and the CSI pairs by rule. |
 | `tools/route_p4_power.py` | Lays the supply copper by rule before the router, locked: the regulator corner, the cell trunk, the 3.3 V spine and its branches, the module's 22 uF, CAM_2V8. A second run (`--loads`) joins the supply loads of every other supply net at class width, also before the router. After the router (`--stitch`) it adds the ground stitching vias: a row along the antenna keep-out with no gap over 2.8 mm where a via fits, none nearer than 1.0 mm to the feed's centre line, and one wherever the board is far from any. |
 | `tools/route_p4_b.py` | Routes the rest of the board. This is the router the build uses. |
+| `tools/mark_p4_id.py` | After the stitching vias: cuts the board's name into the front solder mask ("GLOBAL X CAMERA", "BETA P4-01", "(c) josh.com 2026", 1.3 mm letters) where the filled board has solid ground copper and nothing else, so it reads gold on black. Stops the build if there is no such place. |
 | `tools/check_p4_routing.py` | Measures the supply copper on the filled board (resistances, pour widths, via counts, the antenna's ground edge, tracks on the back, supply loads behind a narrow branch or a stretch under class width, vias in the keep-outs of the back's artwork) and fails the build if a limit is missed. The figures go into `gxb.route-report.json`. |
 | `tools/route_p4.py`, `tools/route_p4_freerouting.py` | An earlier router and a wrapper round Freerouting. Neither completes the board; kept for comparison, not used. |
 | `tools/build_p4_fab.py` | Writes the fabrication files, the parts list, the assembly drawings and the order notes from the finished board and `fab-rules.json`. |
@@ -143,6 +144,8 @@ Other shared nets: `CONTACT_BAT` (the charging contact, behind its fuse, in modu
 ## Layers
 
 Four layers, 1.6 mm, matte black mask, ENIG.
+
+Silkscreen (white) on the front only: polarity marks and the references that fit. Nothing is printed on the back. Lettering is cut into the mask instead: the logo on the back (`tools/build_logo_footprint.py`) and the board's name on the front (`tools/mark_p4_id.py`), each over ground copper.
 
 | Layer | Use |
 |---|---|

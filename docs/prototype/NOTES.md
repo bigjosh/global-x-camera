@@ -729,3 +729,17 @@ wiring change; target left in recovery with HIGH HOLD for the user's meter.
 - The second reader of the circuit files' text corrections did not run (the agents' spend limit); those edits were proved by machine to touch text fields only and were not re-read statement by statement.
 - PCBWay's site could not be reached: the stencil form's 0.08 mm and the capability figures in `fab-rules.json` were not re-read.
 **Evidence:** the build of December 3: 0 unconnected, 4 accepted courtyard overlaps, 23 of 23 supply checks, copper identical to the build before (1727 tracks and vias, same hash), placement byte-identical; six 0.2 mm silkscreen strokes at J101 to J104.
+
+## 2026-12-03  ESP32-P4 board: the board's name cut into the front mask, nothing on the back silkscreen
+
+**Why:** the owner asked for no silkscreen on the back and for the board's name, in three lines ("GLOBAL X CAMERA", "BETA P4-01", "(c) josh.com 2026"), cut into the front mask rather than printed.
+- **The back silkscreen was already empty** (its Gerber has no draw; `tools/build_p4_fab.py` fails otherwise). What read as back legend in the pictures was the fabrication-drawing layer (the contact names, "CONTACTS", "Global X logo"), which is not sent to the fabricator. The pictures of the back now show only copper, mask, silkscreen and outline.
+- **The name is placed after routing** (`tools/mark_p4_id.py`, after `--stitch`), because an opening shows whatever copper is under it: it must stand on the front ground fill and on nothing else. It reads the fill of a copy filled by kicad-cli and takes the place on a 0.25 mm grid farthest from any track, via, pad, part or legend, outside rule areas that forbid parts (the cell, the housing's wall). It landed on the front side of the back logo's no-via box, where the ground is unbroken by design.
+- **Size:** 1.3 mm letters, 0.18 mm stroke, 1.7 mm between lines. The least mask left between two openings is 0.130 mm (under the j's dot; 0.19 mm between letters), above PCBWay's 4.5 mil (0.114 mm) bridge for black; the script stops below 0.12 mm.
+**Rejected:**
+- Placing the name with the silkscreen, before routing: the router could then run a track under an opening and expose it. A rule area to keep tracks out first would change the router's input, and it has little margin.
+- 1.0 mm letters: KiCad's spacing leaves 0.106 mm of mask between capitals and 0.058 mm under the j's dot. 1.4 mm letters (0.20 mm): no place on the ground pour is large enough.
+- The copyright sign (©) for "(c)": not for want of room (at 1.3 mm it leaves 0.22 mm of mask between its ring and its c), but the owner wrote "(c)". It is one character in `LINES`.
+- Dropping the empty back silkscreen file from the package: some fabricators read a missing layer as a mistake; the order note says it is empty on purpose.
+**Constraint learned:** a drawing on a mask layer is not seen by the zone filler or by the clearance rules; only placement after the fill keeps the copper under it clean. KiCad's solder-mask-bridge check would still report an opening across two nets.
+

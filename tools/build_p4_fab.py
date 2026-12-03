@@ -48,6 +48,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_contacts_footprint as contacts  # the contact row's gold artwork
 import build_p4_board as board_tool          # the circuit loader, kicad-cli's environment, the SVG to PNG helper
 import build_logo_footprint as logo
+import mark_p4_id as mark_id                # the board name in the front mask
 
 import pcbnew
 
@@ -274,6 +275,15 @@ def checks(board_path, gerber_files, drill_files, circuit):
     ox, oy = board_tool.ORIGIN
     at = lambda item: (round(pcbnew.ToMM(item.GetPosition().x) - ox, 3), round(-(pcbnew.ToMM(item.GetPosition().y) - oy), 3))
     vias = [at(t) for t in board.GetTracks() if t.Type() == pcbnew.PCB_VIA_T]
+    # The board's name: three lines cut into the front mask (tools/mark_p4_id.py), and nothing else drawn there.
+    cut = [d for d in board.GetDrawings() if d.GetLayer() == pcbnew.F_Mask]
+    assert [d.GetText() for d in cut if d.Type() == pcbnew.PCB_TEXT_T] == list(mark_id.LINES) and len(cut) == len(mark_id.LINES), \
+        f'the front mask should carry the board name {mark_id.LINES} and nothing else: {[getattr(d, "GetText", lambda: "?")() for d in cut]}'
+    bb = cut[0].GetBoundingBox()
+    for d in cut[1:]:
+        bb.Merge(d.GetBoundingBox())
+    id_box = (pcbnew.ToMM(bb.GetWidth()), pcbnew.ToMM(bb.GetHeight()))
+    notes.append(f'front mask: the board name, {len(cut)} lines, {id_box[0]:.1f} x {id_box[1]:.1f} mm, cut over the ground pour')
     drills = {round(pcbnew.ToMM(t.GetDrillValue()), 3) for t in board.GetTracks() if t.Type() == pcbnew.PCB_VIA_T}
     row = next(fp for fp in board.GetFootprints() if fp.GetFPID().GetLibItemName().wx_str() == contacts.NAME)
     dots = sorted({at(p) for p in row.Pads() if p.GetNumber() and p.GetDrillSizeX() > 0})
@@ -295,7 +305,7 @@ def checks(board_path, gerber_files, drill_files, circuit):
     facts = dict(unplated_holes=f'{NUMBER_WORDS[total] if total < len(NUMBER_WORDS) else total} non-plated holes: '
                                 + ' and '.join(f'{n} x {d:g} mm' for d, n in unplated),
                  via_hole=f'{small:g}', contact_holes=NUMBER_WORDS[len(dots)].lower(), contact_pad=f'{contacts.PAD_GOLD:g}', contact_copper=f'{contacts.PAD_COPPER:g}',
-                 slot=f'{slot[2] - slot[0]:.1f} x {slot[3] - slot[1]:.1f} mm', slot_corner=f'{board_tool.SLOT_CORNER_R:g}', corner=f'{board_tool.CORNER_R:g}')
+                 id_box=f'{id_box[0]:.0f} x {id_box[1]:.0f}', slot=f'{slot[2] - slot[0]:.1f} x {slot[3] - slot[1]:.1f} mm', slot_corner=f'{board_tool.SLOT_CORNER_R:g}', corner=f'{board_tool.CORNER_R:g}')
     notes.append(f'drill files: {sum(holes["PTH"].values())} plated holes, {facts["unplated_holes"][0].lower() + facts["unplated_holes"][1:]}')
 
     # Where the copper under 0.15 mm is: the order note tells the fabricator, so it is measured, not remembered.

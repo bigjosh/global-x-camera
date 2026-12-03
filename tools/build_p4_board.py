@@ -61,7 +61,6 @@ CIRCUIT = P4 / 'circuit'
 GXB = ROOT / 'hardware/beta/GXB.pretty'
 STANDARD = Path('/usr/share/kicad/footprints')
 NAME = 'gxb'
-BOARD_TITLE = 'GLOBAL X CAMERA'
 REVISION = 'beta-p4 r1'
 
 ORIGIN = (60.0, 50.0)                    # the board's top-left corner on the KiCad page, mm (README)
@@ -1425,7 +1424,7 @@ def build_board(parts, nets, placement, rules, lib, roles, tmp_pcb, date, sch_ne
                                'opening, so the stencil has none for a part that is not fitted')
     check_logo(placed.get(logo_ref), lib, placement.get(logo_ref), report)
     check_contacts(placed.get(roles.get('pogo')), report)
-    silkscreen(board, B, placed, parked, M, report, date)
+    silkscreen(board, B, placed, parked, M, report)
     dimensions(B, M, placed, roles)
     return board, report
 
@@ -1492,9 +1491,9 @@ def ref_key(ref):
     return (int(m.group(2)) // 100, m.group(1), int(m.group(2))) if m else (99, ref, 0)
 
 
-def silkscreen(board, B, placed, parked, M, report, date):
+def silkscreen(board, B, placed, parked, M, report):
     """Front: polarity marks at the cell and charge pads, small reference designators where there is room (hidden
-    where there is not), the board's name. Back: nothing at all."""
+    where there is not). Back: nothing at all. (The board's name is in the front mask: tools/mark_p4_id.py.)"""
     REF_SIZE, REF_LINE = B.rules['silk_text_height_min'], B.rules['silk_line']       # the fabricator's smallest legible text
     size = pcbnew.VECTOR2I(mm(REF_SIZE), mm(REF_SIZE))
     obstacles, own = [], {}
@@ -1613,20 +1612,8 @@ def silkscreen(board, B, placed, parked, M, report, date):
             for g in list(fp.GraphicalItems()):
                 if g.GetLayer() == pcbnew.B_SilkS:
                     fp.Remove(g)
-    # The board's name, revision and date, small, near an edge where nothing sits.
-    label = f'{BOARD_TITLE}  {REVISION}  {date}'
-    w, h = 0.82 * REF_SIZE * len(label) + 0.2, REF_SIZE + 0.3
-    spots = [(x, y, 0) for y in (H - 1.3, 1.3) for x in (W - 1.5 - w / 2 - CORNER_R / 2, W / 2, CORNER_R + w / 2)]
-    spots += [(x, y, 90) for x in (W - 1.3, 1.3) for y in (H / 2, H - CORNER_R - w / 2, CORNER_R + w / 2)]
-    for x, y, angle in spots:
-        box = (x - w / 2, y - h / 2, x + w / 2, y + h / 2) if angle == 0 else (x - h / 2, y - w / 2, x + h / 2, y + w / 2)
-        if (all(on_board(px, py, 0.4) for px in (box[0], box[2]) for py in (box[1], box[3])) and not any(overlap(box, f) for f in fixed + taken)
-                and not any(overlap(box, b) for _, b in obstacles)):
-            B.text(x, y, label, pcbnew.F_SilkS, REF_SIZE, REF_LINE, angle)
-            report['notes'].append(f'board name on the front silkscreen at ({r3(x)}, {r3(y)}), angle {angle}')
-            break
-    else:
-        report['notes'].append('no free spot near an edge for the board name: it is not printed')
+    # The board's name is not printed: it is cut into the front solder mask after routing (tools/mark_p4_id.py),
+    # where the copper under it is known.
 
 
 def dimensions(B, M, placed, roles):
@@ -1889,7 +1876,7 @@ def svg_to_png(svg, png, width=2400, background='#ffffff'):
 
 
 FRONT_LAYERS = 'F.Cu,F.Mask,F.SilkS,F.Fab,F.CrtYd,Dwgs.User,Cmts.User,Edge.Cuts'
-BACK_LAYERS = 'B.Cu,B.Mask,B.SilkS,B.Fab,B.CrtYd,Edge.Cuts'
+BACK_LAYERS = 'B.Cu,B.Mask,B.SilkS,Edge.Cuts'     # only what is made: the back's fabrication-drawing labels would read as a legend
 
 
 def export_svg(pcb, out, layers, mirror=False, black_and_white=False):
@@ -2036,7 +2023,7 @@ def main():
     ap.add_argument('--out', default=P4, help='where the board, project and rules go (default: hardware/beta/p4)')
     ap.add_argument('--placement', help='placement file (default: <out>/placement.json)')
     ap.add_argument('--fab-rules', help='fabrication rules (default: <out>/fab-rules.json)')
-    ap.add_argument('--date', help='date printed on the board (default: today)')
+    ap.add_argument('--date', help='date in the title block (default: today)')
     ap.add_argument('--keep-locked', action='store_true', help='do not refresh locked entries of placement.json when the mechanical design has changed')
     ap.add_argument('--seed-only', action='store_true', help='update placement.json and stop')
     ap.add_argument('--placement-problems', action='store_true', help='print only the placement problems, as JSON')
