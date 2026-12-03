@@ -37,7 +37,7 @@ Qty per board,Qty for 10 boards,Order for 10 boards (with spares),References,Val
 2,20,22,RV501 RV502,RK10J11E0034 10k,RK10J11E0034,Alps Alpine,GXB:ALPS_RK10J11E0034_FaceDown,"ASA dial: 14 mm thumbwheel potentiometer, 10 k linear (taper 1B), mounted face-down, read through a hole"
 1,10,12,U601,RV-3032-C7,RV-3032-C7-32.768KHZ-2.5PPM-TA-QC,Micro Crystal,Package_SON:MicroCrystal_C7_SON-8_1.5x3.2mm_P0.9mm,"Real-time clock with built-in crystal, I2C address 0x51"
 1,10,12,U602,LIS2DW12,LIS2DW12TR,STMicroelectronics,Package_LGA:LGA-12_2x2mm_P0.5mm,"3-axis accelerometer for orientation, I2C address 0x19"
-1,10,12,AE701,"IFA 2.4 GHz, printed",,,GXB:TI_AN043_IFA_2G4,"Printed meandered inverted-F antenna, an exact copy of TI AN043 (CC2511 USB dongle), in the 15.2 x 5.7 mm copper-free patch at the bottom board edge"
+1,10,,AE701,"IFA 2.4 GHz, printed",,,GXB:TI_AN043_IFA_2G4,"Printed meandered inverted-F antenna, an exact copy of TI AN043 (CC2511 USB dongle), in the 15.2 x 5.7 mm copper-free patch at the bottom board edge"
 1,10,20,R701,0,RC0402JR-070RL,Yageo,Resistor_SMD:R_0402_1005Metric,"Antenna matching network, series position: 0 ohm link"
 
 "UNFITTED FOOTPRINTS (on the board, no part)"
@@ -74,11 +74,11 @@ Qty per board,Qty for 10 boards,,References,Value,MPN,Manufacturer,Footprint,Des
 1,10,,TP309,CAM_1V2,,,TestPoint:TestPoint_Pad_D1.0mm,"Test pad, sensor 1.2 V rail"
 1,10,,TP310,VO4,,,TestPoint:TestPoint_Pad_D1.0mm,"Test pad, VO4, module pad 66: shows its level before the hook, its rise and its settled voltage"
 1,10,,C405,10pF,,,Capacitor_SMD:C_0402_1005Metric,"Tuning capacitor on SD CLK to ground, not fitted"
-1,10,,R413,10k,RC0402FR-0710KL,Yageo,Resistor_SMD:R_0402_1005Metric,"Pull-up on SD CLK to the switched card rail, not fitted"
-1,10,,TP401,SD_CLK,,,TestPoint:TestPoint_Pad_D1.0mm,"Test pad: SD CLK, socket side of the series resistor"
-1,10,,TP402,SD_CMD,,,TestPoint:TestPoint_Pad_D1.0mm,"Test pad: SD CMD, socket side of the series resistor"
-1,10,,TP403,SD_D0,,,TestPoint:TestPoint_Pad_D1.0mm,"Test pad: SD D0, socket side of the series resistor"
-1,10,,U402,TPD6E05U06,TPD6E05U06RVZR,Texas Instruments,Package_SON:Texas_R-PUSON-N14,"Six-line ESD array on the card lines at the socket, 0.5 pF a line, not fitted"
+1,10,,R413,10k,RC0402FR-0710KL,Yageo,Resistor_SMD:R_0402_1005Metric,"Pull-up on SD CLK to 3.3 V, not fitted"
+1,10,,TP401,SD_CLK,,,TestPoint:TestPoint_Pad_D1.0mm,Test pad: SD CLK
+1,10,,TP402,SD_CMD,,,TestPoint:TestPoint_Pad_D1.0mm,Test pad: SD CMD
+1,10,,TP403,SD_D0,,,TestPoint:TestPoint_Pad_D1.0mm,Test pad: SD D0
+1,10,,U402,TPD6E05U06,TPD6E05U06RVZR,Texas Instruments,Package_SON:Texas_R-PUSON-N14,"Six-line ESD array on the card lines, 0.5 pF a line, not fitted"
 2,20,,C701 C702,DNF,,,Capacitor_SMD:C_0402_1005Metric,"Antenna matching network, shunt position on the module side: not fitted"
 
 BOUGHT SEPARATELY (not parts on the board; quantities for the whole build)
@@ -91,3 +91,5 @@ Item,Quantity,Notes
 Polyimide tape,1 roll,"Over the contact lands and the magnet pockets on the parts side before the cell is fitted, and to insulate the pack's cut white (NTC) wire."
 Glue for the magnets (slow epoxy or thick cyanoacrylate),-,The holes are smooth and unplated and the adapter pulls the magnets toward the back: glue them against tape stretched over the back face.
 "0402 capacitors and inductors for tuning the antenna (C701, C702 positions)",a small kit,The printed antenna is untuned; values come from a measurement on the first board.
+"Solder paste, type 4 or finer",1 syringe or jar,J301's stencil openings are 0.18 mm wide; type 3 paste is too coarse for them.
+Thin tinned wire or strip for the dials' metal tabs,a few centimetres,"Each dial's two folded tabs are soldered to its MP pads through a formed wire or strip (controls.json, RV501); it also grounds the dial's frame."

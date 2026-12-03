@@ -38,7 +38,7 @@
 # area-only rule the necked half of CSI_D1 was counted as uncoupled). 0.127 mm is the neck; up to 0.36 mm where a pair
 # leaves two pads at 0.35 mm pitch. Outside the area the 0.15 mm clearance and track-width rules still hold.
 (rule "camera_neck_clearance"
-	(condition "A.intersectsArea('camera_neck') && B.intersectsArea('camera_neck')")
+	(condition "A.Type != 'Zone' && B.Type != 'Zone' && A.intersectsArea('camera_neck') && B.intersectsArea('camera_neck')")
 	(constraint clearance (min 0.127mm)))
 (rule "camera_neck_width"
 	(condition "A.Type == 'Track' && A.intersectsArea('camera_neck')")

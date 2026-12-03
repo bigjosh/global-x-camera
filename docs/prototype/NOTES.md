@@ -707,3 +707,25 @@ wiring change; target left in recovery with HIGH HOLD for the user's meter.
 **Rejected:** a separate measurement of the trunk's and the switch nodes' widths (the rule in `tools/route_p4_power.py` lays them, locked, and stops the build if 1.0 mm does not fit; the lower resistance limit catches a thin trunk); reading capacitor values so that a 1 uF 0402 counts as a supply load (C302 stays on a 0.2 mm spur: the router and the check would both need the table, and the regulator's 100 nF and 10 uF are on the wide path).
 **Not solved:** the 3.3 V pour is in eight pieces and no check lists what hangs on each; the feed line has two ground vias beside it where `antenna.json` lists four.
 **Evidence:** the build of December 2, 22:01: 23 of 23 supply checks, placement byte-identical to the build before these changes.
+
+## 2026-12-03  ESP32-P4 board: what the independent check of the fabrication files changed
+
+**Why:** three checkers read the regenerated package with their own Gerber and drill readers, and a second reader challenged each serious finding. The Gerbers and drills were exact plots of the board; four things were wrong beside them.
+- **Three of the four polarity marks were not on the silkscreen.** The mark rule tried four places of one size at each pad, found room only at J102, listed the rest under a heading about pin lists and went on. A mark now tries every place within 1.2 mm of its pad at 1.2, 1.0 and 0.8 mm, must stand at least 1 mm nearer its own pad than any other cell or charge pad, and a mark with no place stops the build. All four are 1.2 mm on the built board.
+- **A reference is printed only where it is plainly its own part's** (its middle 0.1 mm nearer its own part than any other), with 0.15 mm between texts: several had stood as near a neighbour as their own part. 42 are printed (57 before); parts are placed from the assembly drawings.
+- **The ground pour stood 0.1275 mm from the camera connector's pads 11 to 21** and from four of its tracks. The fine clearance rule for the connector's area had no item type, so it governed the pour too. It now leaves zones out: 0.2505 mm to every pad and track, 0.4005 mm to the pairs, measured on the built board. The copper tracks and vias did not change.
+- **The order note is measured where it was remembered.** The layers and reach of the 0.127 mm tracks (layers 1 and 3, 7 mm from J301: the note had said 5 mm) and the antenna area's size come from the board; the antenna sentence says that layer 1 carries the antenna there (it had said no copper on any layer).
+- **The stack-up no longer says "dielectric constraints yes"**: the Gerber job file repeated it as impedance control, which is not ordered.
+**Constraints learned:**
+- A check that only lists a failure is not a check. The mark rule was added on December 2 and its result was not looked at on the board; the build's "clean" did not cover it.
+- KiCad applies a clearance rule with no item type to zones as well, and the rule check then agrees with the fill it made.
+**Rejected:**
+- A polarity mark inside the pad's own silkscreen outline: 0.2 mm of room, on the gold.
+- Widening the three 0.127 mm stubs the router left outside the connector's area (CAM_CLK twice, CAM_SCL): the order is 5/5 mil either way, and the router has little margin for a rule change.
+- Moving the edge of the connector's no-fill area instead of changing the rule: it clears the pads and leaves the pour at 0.1275 mm from the tracks.
+**Not solved:**
+- Six covered vias stand inside 7.3 mm of the dial centres (five at RV501, 1.5 to 5.2 mm; one at RV502, 2.8 mm), against `hardware/beta/README.md`. The placer keeps pads out; the router and the stitching pass do not know the discs. Not tried: a via keep-out there changes what the router has to solve.
+- U302's reference touches U302's own pin 1 mark (one silkscreen warning): a reference under its own body is not tested against the part's own drawing.
+- The second reader of the circuit files' text corrections did not run (the agents' spend limit); those edits were proved by machine to touch text fields only and were not re-read statement by statement.
+- PCBWay's site could not be reached: the stencil form's 0.08 mm and the capability figures in `fab-rules.json` were not re-read.
+**Evidence:** the build of December 3: 0 unconnected, 4 accepted courtyard overlaps, 23 of 23 supply checks, copper identical to the build before (1727 tracks and vias, same hash), placement byte-identical; six 0.2 mm silkscreen strokes at J101 to J104.
