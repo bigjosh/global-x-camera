@@ -100,18 +100,22 @@ def free_area(filled):
     return fill.buffer(-MARGIN).difference(unary_union(avoid).buffer(MARGIN))
 
 
+def filled_copy(board_path, tmp, who='mark_p4_id'):
+    """A copy of the board in the folder `tmp`, its zones filled by kicad-cli, loaded."""
+    for name in ('gxb.kicad_pro', 'gxb.kicad_dru'):
+        if (board_path.parent / name).exists():
+            shutil.copy(board_path.parent / name, tmp / name)
+    shutil.copy(board_path, tmp / 'gxb.kicad_pcb')
+    r = subprocess.run(['kicad-cli', 'pcb', 'drc', '--refill-zones', '--save-board', '-o', str(tmp / 'drc.rpt'), str(tmp / 'gxb.kicad_pcb')],
+                       capture_output=True, text=True)
+    if r.returncode != 0:
+        sys.exit(f'{who}: kicad-cli could not fill a copy of the board: {r.stderr[-600:]}')
+    return pcbnew.LoadBoard(str(tmp / 'gxb.kicad_pcb'))
+
+
 def place(board_path, out_path):
     with tempfile.TemporaryDirectory() as tmp:
-        tmp = Path(tmp)
-        for name in ('gxb.kicad_pro', 'gxb.kicad_dru'):
-            if (board_path.parent / name).exists():
-                shutil.copy(board_path.parent / name, tmp / name)
-        shutil.copy(board_path, tmp / 'gxb.kicad_pcb')
-        r = subprocess.run(['kicad-cli', 'pcb', 'drc', '--refill-zones', '--save-board', '-o', str(tmp / 'drc.rpt'), str(tmp / 'gxb.kicad_pcb')],
-                           capture_output=True, text=True)
-        if r.returncode != 0:
-            sys.exit(f'mark_p4_id: kicad-cli could not fill a copy of the board: {r.stderr[-600:]}')
-        filled = pcbnew.LoadBoard(str(tmp / 'gxb.kicad_pcb'))
+        filled = filled_copy(board_path, Path(tmp))
         free = free_area(filled)
         web = narrowest_web(filled)                     # after free_area: it leaves its texts on the copy
         if web < MIN_WEB:

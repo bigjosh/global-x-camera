@@ -23,6 +23,9 @@ header of '#' lines, one row per footprint of the circuit (the logo is not one),
 Y-Loc, Rotation, Side, Type, X-Size, Y-Size, Value, Footprint, Populate, MPN. X and Y are the middle of the part's
 pads, in mils from the lower-left corner of the outline; X-Size and Y-Size the extent of its pads as placed;
 rotation in whole degrees counter-clockwise as KiCad has it (360 minus that on the bottom); Side 1 top, 2 bottom;
+X-Size and Y-Size as placed, so swapped at 90 and 270 degrees, as in MacroFab's example file (its Eagle exporter
+writes them in the library's frame, unrotated: which one the importer expects is asked first); non-plated holes
+are not pads here (D501's lens hole);
 Type 2 if the footprint has a plated through pad, else 1. Populate is 0 for footprints that get no part, for the
 parts KiCad keeps out of placement files (the cell's pad, the printed antenna), and for the parts fitted by hand
 after delivery ("hand_fitted" in fab-rules.json); a row with Populate 0 has no MPN, so nothing is bought for it.
@@ -49,6 +52,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_p4_board as board_tool          # circuit loader, kicad-cli environment, SVG to PNG
 import build_p4_fab as fab                   # kicad-cli wrapper, the package checks, the assembly drawings
+import mark_p4_fiducials as fiducials        # the fiducials' footprint name
 
 import pcbnew
 
@@ -112,10 +116,13 @@ def excellon(board, folder):
 
 
 def pads_box(fp):
-    """Bounding box of the footprint's pads as placed, in board millimetres (x right, y down from the top-left)."""
+    """Bounding box of the footprint's copper pads as placed, in board millimetres (x right, y down from the top-left).
+    Non-plated holes are left out, as MacroFab's exporter counts only contacts (D501's lens hole would add 1 mm)."""
     ox, oy = board_tool.ORIGIN
     xs, ys = [], []
     for pad in fp.Pads():
+        if pad.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH:
+            continue
         b = pad.GetBoundingBox()
         xs += [pcbnew.ToMM(b.GetLeft()) - ox, pcbnew.ToMM(b.GetRight()) - ox]
         ys += [pcbnew.ToMM(b.GetTop()) - oy, pcbnew.ToMM(b.GetBottom()) - oy]
@@ -190,8 +197,8 @@ def bom(rows, rules, path):
     return len(groups)
 
 
-def close_plated_holes(board_path):
-    """Plated holes nearer than PTH_GAP wall to wall: their count, the closest, and whether each pair shares a net."""
+def close_plated_holes(board_path, gap=PTH_GAP):
+    """Plated holes nearer than `gap` wall to wall: (wall, centre, same net) for each pair, closest first."""
     board = pcbnew.LoadBoard(str(board_path))
     holes = [(pcbnew.ToMM(v.GetPosition().x), pcbnew.ToMM(v.GetPosition().y), pcbnew.ToMM(v.GetDrillValue()), v.GetNetname())
              for v in board.GetTracks() if v.Type() == pcbnew.PCB_VIA_T]
@@ -204,7 +211,7 @@ def close_plated_holes(board_path):
         for b in holes[i + 1:]:
             centre = math.hypot(a[0] - b[0], a[1] - b[1])
             wall = centre - (a[2] + b[2]) / 2
-            if wall < PTH_GAP:
+            if wall < gap - 1e-6:                       # 0.3 mm holes 0.8 mm apart are 0.5 mm wall to wall, not under it
                 close.append((wall, centre, a[3] == b[3]))
     close.sort()
     return close
@@ -286,12 +293,19 @@ def main():
     missing_paste = sorted({r['ref'] for r in populated} - pasted, key=board_tool.ref_key)
     close = close_plated_holes(board)
     other = [c for c in close if not c[2]]
+    at_limit = sum(1 for c in close_plated_holes(board, PTH_GAP + 1e-6) if c[0] >= PTH_GAP - 1e-6)
     facts['plated_close'] = (f'{len(close)} pairs of plated holes stand less than {PTH_GAP} mm apart wall to wall, {len(other)} of them on different nets '
                              f'(closest {close[0][0]:.2f} mm wall to wall, {close[0][1]:.2f} mm centre to centre'
                              + (f'; closest on different nets {other[0][0]:.2f} mm wall to wall, {other[0][1]:.2f} mm centre to centre' if other else '')
-                             + f'). None is nearer than {min(c[1] for c in close):.2f} mm centre to centre. Please tell us whether your 0.5 mm drill-to-drill '
-                             f'figure is wall to wall or centre to centre before production.'
+                             + f'){f", and {at_limit} more pairs at exactly {PTH_GAP} mm" if at_limit else ""}. None is nearer than {min(c[1] for c in close):.2f} mm '
+                             f'centre to centre. Please tell us whether your 0.5 mm drill-to-drill figure is wall to wall or centre to centre before production.'
                              if close else f'No two plated holes stand closer than {PTH_GAP} mm wall to wall.')
+    fids = sorted((fp for fp in pcb.GetFootprints() if fp.GetFPID().GetLibItemName().wx_str() == fiducials.NAME), key=lambda fp: board_tool.ref_key(fp.GetReference()))
+    assert len(fids) >= 2, f'{len(fids)} fiducials on the board: MacroFab asks for at least two (tools/mark_p4_fiducials.py)'
+    ox, oy = board_tool.ORIGIN
+    fid_at = [((pcbnew.ToMM(fp.GetPosition().x) - ox) / MIL, (board_tool.H - (pcbnew.ToMM(fp.GetPosition().y) - oy)) / MIL) for fp in fids]
+    facts['fiducials'] = (f'{fab.NUMBER_WORDS[len(fids)]} global fiducials on the top, 1 mm bare copper discs in 2 mm mask openings, at '
+                          + ' and '.join(f'X {x:.2f}, Y {y:.2f} mil' for x, y in fid_at) + ' (as in gxb.XYRS: from the lower-left corner of the outline)')
 
     # Notes: the order's choices, the PCB note, the assembly instructions, the questions, and the PDF.
     hand = rules.get('hand_fitted', {})
@@ -311,7 +325,7 @@ def main():
             + f'\nFiles in {ZIP_NAME} (all in one folder):\n' + ''.join(f'  {p.name}\n' for p in list(layers.values()) + [xln]))
     (out / 'MACROFAB-NOTES.txt').write_text(text)
     with tempfile.TemporaryDirectory() as tmp:
-        drawings = [p for p in fab.assembly(board, a.circuit, Path(tmp)) if p.suffix == '.png']
+        drawings = [p for p in fab.assembly(board, a.circuit, Path(tmp), placed={r['ref'] for r in populated}, by='MacroFab') if p.suffix == '.png']
         notes_pdf(text, drawings, out / 'gxb-assembly-notes.pdf')
     zip_path = out / ZIP_NAME
     with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as z:

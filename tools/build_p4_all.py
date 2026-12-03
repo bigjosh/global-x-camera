@@ -12,6 +12,7 @@ One command for the whole chain, in the order the pieces depend on each other:
   7. the rest of the routing                      tools/route_p4_b.py
   8. ground stitching vias, where they block nothing   tools/route_p4_power.py --stitch
      and the board's name cut into the front mask     tools/mark_p4_id.py          (over solid ground, once the copper is known)
+     and two or three fiducials for assembly          tools/mark_p4_fiducials.py   (on the ground pour, clear of the name)
   9. zone fill and the design-rule check, with schematic parity
  10. the supply checks on the filled board        tools/check_p4_routing.py    (resistances, widths, via counts, keep-outs; into the route report)
  11. fabrication files                            tools/build_p4_fab.py        (only with --fab)
@@ -69,9 +70,10 @@ def main():
     # is taken; failing that, the best of them, and the build then ends "not clean". The router is given a number
     # of fresh attempts (ROUTER_ATTEMPTS) and a time limit it does not reach (ROUTER_SECONDS), so that its result
     # does not depend on the clock; it also reads the board in an order that does not depend on KiCad's random
-    # identifiers. Two builds from the same files therefore give the same routing (December 2 evening: 375 s, first
-    # run, five of the eight fresh attempts used; the route report's notes list them). How long the router takes
-    # is not stable under changes to the rules or the placement: the same board took 88 s that morning.
+    # identifiers. Even so, two builds from the same files do NOT always give the same routing: on December 3 two
+    # builds from the same files took 396 and 486 s and gave 220 and 231 vias; their first two fresh attempts left
+    # the same nets over, the third did not (route report notes). The cause is not found. How long the router takes
+    # is not stable under changes to the rules or the placement either: the same board took 88 s one morning.
     best = None
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
@@ -102,6 +104,7 @@ def main():
         print('  back track:', json.dumps(t)[:160])
     run(TOOLS / 'route_p4_power.py', '--stitch', '--in-place', quiet=True)
     run(TOOLS / 'mark_p4_id.py', '--in-place')
+    run(TOOLS / 'mark_p4_fiducials.py', '--in-place')
     sys.path.insert(0, str(TOOLS))
     import build_p4_board as board                      # its kicad-cli environment and DRC summary
     drc = P4 / 'gxb.drc.json'

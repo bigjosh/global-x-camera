@@ -65,7 +65,7 @@ REVISION = 'beta-p4 r1'
 
 ORIGIN = (60.0, 50.0)                    # the board's top-left corner on the KiCad page, mm (README)
 W, H, CORNER_R = cluster.BOARD_W, cluster.BOARD_H, cluster.CORNER_R
-SLOT_CORNER_R = 0.8                      # the camera slot's inside corners: MacroFab routes no inside corner under R0.8 (R1.0 left the router one connection short)
+SLOT_CORNER_R = 0.8                      # the camera slot's inside corners: MacroFab routes no inside corner under R0.8 (R1.0 left one connection open in one build; the router varies between builds)
 CU_LAYERS = (pcbnew.F_Cu, pcbnew.In1_Cu, pcbnew.In2_Cu, pcbnew.B_Cu)
 
 # Chosen here, not by a mechanical script. Each is a judgement; change it in one place.

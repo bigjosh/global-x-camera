@@ -279,9 +279,10 @@ def checks(board_path, gerber_files, drill_files, circuit):
     cut = [d for d in board.GetDrawings() if d.GetLayer() == pcbnew.F_Mask]
     assert [d.GetText() for d in cut if d.Type() == pcbnew.PCB_TEXT_T] == list(mark_id.LINES) and len(cut) == len(mark_id.LINES), \
         f'the front mask should carry the board name {mark_id.LINES} and nothing else: {[getattr(d, "GetText", lambda: "?")() for d in cut]}'
-    bb = cut[0].GetBoundingBox()
-    for d in cut[1:]:
-        bb.Merge(d.GetBoundingBox())
+    opening = pcbnew.SHAPE_POLY_SET()                   # the openings themselves (a text's bounding box has padding round it)
+    for d in cut:
+        d.TransformShapeToPolygon(opening, pcbnew.F_Mask, 0, pcbnew.FromMM(0.005), pcbnew.ERROR_INSIDE)
+    bb = opening.BBox()
     id_box = (pcbnew.ToMM(bb.GetWidth()), pcbnew.ToMM(bb.GetHeight()))
     notes.append(f'front mask: the board name, {len(cut)} lines, {id_box[0]:.1f} x {id_box[1]:.1f} mm, cut over the ground pour')
     drills = {round(pcbnew.ToMM(t.GetDrillValue()), 3) for t in board.GetTracks() if t.Type() == pcbnew.PCB_VIA_T}
@@ -337,8 +338,9 @@ def checks(board_path, gerber_files, drill_files, circuit):
     return notes, facts
 
 
-def assembly(board_path, circuit, out):
-    """Two drawings of the parts side for the bench: every footprint's outline with its reference, and with its value."""
+def assembly(board_path, circuit, out, placed=None, by=None):
+    """Two drawings of the parts side for the bench: every footprint's outline with its reference, and with its value.
+    Filled: the parts the circuit files fit, or, given `placed` (a set of references), those an assembler places (`by`)."""
     board = pcbnew.LoadBoard(str(board_path))
     parts = board_tool.load_circuit(circuit)[0]
     ox, oy = board_tool.ORIGIN
@@ -365,7 +367,8 @@ def assembly(board_path, circuit, out):
             x0, y0 = min(p[0] for p in pads), min(p[1] for p in pads)
             x1, y1 = max(p[0] + p[2] for p in pads), max(p[1] + p[3] for p in pads)
             pts = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
-        shapes.append(dict(ref=ref, value=str(parts[ref].get('value', '')), fitted=parts[ref].get('fit', True) is not False, pts=pts, pads=pads))
+        shapes.append(dict(ref=ref, value=str(parts[ref].get('value', '')), pts=pts, pads=pads,
+                           fitted=(ref in placed) if placed is not None else parts[ref].get('fit', True) is not False))
     slot = board_tool.mechanical()['slot']
     fitted = sum(1 for sh in shapes if sh['fitted'])
     made = []
@@ -373,7 +376,9 @@ def assembly(board_path, circuit, out):
         o = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -4 {W + 4} {H + 11}" width="{(W + 4) * 4}mm" height="{(H + 11) * 4}mm" font-family="Helvetica, Arial, sans-serif">',
              f'<rect x="-2" y="-4" width="{W + 4}" height="{H + 11}" fill="#ffffff"/>',
              f'<text x="0" y="{H + 3}" font-size="1.7">Global X camera, {board_tool.REVISION}: assembly, parts side, {title}.</text>',
-             f'<text x="0" y="{H + 5.4}" font-size="1.7">{fitted} fitted parts (filled), {len(shapes) - fitted} footprints on this side with no part (dashed; wire pads among them).</text>',
+             (f'<text x="0" y="{H + 5.4}" font-size="1.7">{fitted} fitted parts (filled), {len(shapes) - fitted} footprints on this side with no part (dashed; wire pads among them).</text>'
+              if placed is None else
+              f'<text x="0" y="{H + 5.4}" font-size="1.7">{fitted} parts placed by {by} (filled), {len(shapes) - fitted} footprints on this side not placed by {by} (dashed; wire pads and parts we fit by hand among them).</text>'),
              f'<text x="0" y="{H + 7.8}" font-size="1.7">Dark pad: pad 1. Circles: holes.</text>',
              f'<rect x="0" y="0" width="{W}" height="{H}" rx="{R}" fill="#f4f4f4" stroke="#000" stroke-width="0.15"/>',
              f'<rect x="{slot[0]}" y="{slot[1]}" width="{slot[2] - slot[0]}" height="{slot[3] - slot[1]}" rx="{board_tool.SLOT_CORNER_R}" fill="#ffffff" stroke="#000" stroke-width="0.15"/>']

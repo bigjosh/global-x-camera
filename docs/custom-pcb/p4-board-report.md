@@ -1,6 +1,6 @@
 # ESP32-P4 beta board: report on the generated board package
 
-**Status, December 2, 2026: a complete routed board with fabrication files exists. Nothing has been ordered and nothing has been checked against a part, a module or a board. The package was built by scripts while the owner was away and then cut down with the owner on December 2; it has had one independent review (circuit, routing, fabrication), a routing pass checked in three rounds, and a last independent check of the fabrication files; their findings are acted on below. On December 3 the camera slot's inside corners went from R0.5 to R0.8 and the board was rebuilt and rerouted as a whole; a MacroFab package was added beside the PCBWay one.**
+**Status, December 2, 2026: a complete routed board with fabrication files exists. Nothing has been ordered and nothing has been checked against a part, a module or a board. The package was built by scripts while the owner was away and then cut down with the owner on December 2; it has had one independent review (circuit, routing, fabrication), a routing pass checked in three rounds, and a last independent check of the fabrication files; their findings are acted on below. On December 3 the camera slot's inside corners went from R0.5 to R0.8, two fiducials were added after routing, and a MacroFab package was added beside the PCBWay one. The rebuilt board's routing is the reviewed one of December 2 but for 14 of its 1727 tracks and vias, and its supply figures are the same.**
 
 This report states what the package is, what was decided without the owner, what was checked and how, and what must be looked at with parts in hand. The reasons for decisions are in the notes ([decisions](../decisions/NOTES.md), [prototype](../prototype/NOTES.md), [power](../power/NOTES.md)). The conventions of the build are in [hardware/beta/p4/README.md](../../hardware/beta/p4/README.md). The [hardware questions document](p4-hardware-questions.md) is the study the design started from; where the two differ, this report and the circuit files are the board.
 
@@ -55,7 +55,7 @@ Each of these is mine and can be reversed. The ones marked **(reverses a reply)*
 | One camera data pair has P and N exchanged at the connector | It lets all three pairs reach the module on one layer with no vias; the sensor undoes it with one register | See "Firmware must" below |
 | Polarity marks printed on the front silkscreen at the cell and charge pads: + at J101 and J103, - at J102 and J104. The build stops if a mark finds no place | The cell is wired by hand and nothing survives a reversed cell | `silkscreen()` in `tools/build_p4_board.py` |
 
-The slot's connector-side edge moved 0.5 mm (owner agreed, December 2). Its inside corners are R0.8 since December 3, the smallest inside radius MacroFab mills; PCBWay's order note asks for a 1.6 mm cutter or smaller. The contact row itself, its place and the magnets are the owner's choice (candidate B).
+The slot's connector-side edge moved 0.5 mm (owner agreed, December 2). Its inside corners are R0.8 since December 3, the smallest inside radius MacroFab mills; PCBWay's order note asks for a 1.6 mm cutter or smaller. Two fiducials (1 mm copper in 2 mm mask openings) stand on the front ground pour, placed after routing by `tools/mark_p4_fiducials.py`: MacroFab asks for at least two. The contact row itself, its place and the magnets are the owner's choice (candidate B).
 
 ## What was checked, and how
 
@@ -69,7 +69,7 @@ The slot's connector-side edge moved 0.5 mm (owner agreed, December 2). Its insi
 
 ## Routing
 
-All 68 nets of the circuit are routed and nothing is unconnected (KiCad and the route report count 125, because every unconnected pin gets a net of its own). KiCad's rule check on the filled board reports four errors, all courtyard overlaps inside the control group (the switch between the two dials, and the LED's resistors: by design), and two silkscreen warnings. No track runs on the back. The build's own supply checks, 23 of them, all pass; a failed one stops the build. The figures in this section are from the build of December 3, rerouted after the slot's corners went to R0.8: the route report's totals are 220 vias and 1957 mm of track (231 and 2083 mm on December 2).
+All 68 nets of the circuit are routed and nothing is unconnected (KiCad and the route report count 125, because every unconnected pin gets a net of its own). KiCad's rule check on the filled board reports four errors, all courtyard overlaps inside the control group (the switch between the two dials, and the LED's resistors: by design), and two silkscreen warnings. No track runs on the back. The build's own supply checks, 23 of them, all pass; a failed one stops the build.
 
 The review found the supply copper weak: the router treats every net alike, so the cell's current ran on 0.4 mm tracks through single vias, and the module's 3.3 V depended on whatever was left of the pour. The supply copper is now laid by rule before the router and locked (`tools/route_p4_power.py`), and measured afterwards on the filled board (`tools/check_p4_routing.py`).
 
@@ -77,9 +77,9 @@ The review found the supply copper weak: the router treats every net alike, so t
 |---|---|---|---|
 | Cell pad to regulator input, tracks and vias (the FET not counted) | 171 mOhm, single vias | 22.5 mOhm on a 1.5 mm trunk, two or three vias at each of six layer changes | under 30 mOhm; at least 2 vias, none carrying over 0.85 of the current |
 | Regulator pins to their nearest capacitor | 2.5 and 1.0 mOhm, front ground in two pieces | 0.67 and 0.65 mOhm, ground in one piece with 4 vias, 4 output vias into the pour | under 1.5 mOhm each; one piece; at least 3 vias each |
-| Regulator output to module pad 85 | 29.4 mOhm | 7.3 mOhm; narrowest 3.3 V copper on the way 2.7 mm | width at least 2.0 mm |
-| Module's 22 uF (C201) to pad 85 | about 18 mOhm, 16.7 mm away | 2.1 mOhm, 7.4 mm away, on the supply pads' own front copper | under 3.5 mOhm |
-| Card socket supply pad to its capacitors | not measured | 4.5 mOhm, capacitors on one piece with 2 vias | under 10 mOhm |
+| Regulator output to module pad 85 | 29.4 mOhm | 7.8 mOhm; narrowest 3.3 V copper on the way 2.6 mm | width at least 2.0 mm |
+| Module's 22 uF (C201) to pad 85 | about 18 mOhm, 16.7 mm away | 2.8 mOhm, 7.4 mm away, on the supply pads' own front copper | under 3.5 mOhm |
+| Card socket supply pad to its capacitors | not measured | 5.0 mOhm, capacitors on one piece with 2 vias | under 10 mOhm |
 | CAM_2V8, regulator to connector | 46.8 mOhm through two vias | 17.0 mOhm on the front, no via, both capacitors on the path | under 18.5 mOhm |
 | CAM_1V8, CAM_1V2 | 20.5, 15.0 mOhm | 16.6, 13.1 mOhm | supply loads never behind a narrow track |
 | Ground vias along the antenna's keep-out | VCELL and EN tracks 0.03 mm from the keep-out | a row of 15, largest gap 2.5 mm, 2.0 mm at the feed; nothing but ground and the two radio nets within 1.5 mm, on any layer | gap at most 3.0 mm, 3.5 mm at the feed; 0 other nets |
@@ -89,17 +89,17 @@ The review found the supply copper weak: the router treats every net alike, so t
 
 **What moved to make it fit.** The regulator group is turned half a turn, so its output leaves along the top edge and the cell trunk arrives from below. The module's 22 uF stands below the module's lower left corner. The 1.8 V and 1.2 V camera regulators each stand on their own pin's side of the connector. The enable network (R112, C108) stands right of the cell pads. The camera pairs are unchanged.
 
-**How it was checked.** Two independent checkers measured the rebuilt board with their own code in three rounds, and planted faults on copies of the board (a via removed, a track thinned, a track on the back, a via in the logo's keep-out) to see that each check fails when it should. They refuted three of the routing pass's claims on the way; each became a rule or a check, and the last round found nothing that must be fixed. Each rebuilt the board and got the same copper. Those rounds measured the copper of December 2; the copper rerouted on December 3 has passed the build's own checks.
+**How it was checked.** Two independent checkers measured the rebuilt board with their own code in three rounds, and planted faults on copies of the board (a via removed, a track thinned, a track on the back, a via in the logo's keep-out) to see that each check fails when it should. They refuted three of the routing pass's claims on the way; each became a rule or a check, and the last round found nothing that must be fixed. Each rebuilt the board and got the same copper.
 
 **Left as it is, knowingly:**
 
-- **The router has little margin.** It takes about seven minutes and used three of its eight fresh attempts on December 3 (five on December 2). A change to the placement or the rules may leave a net open and need work on the router; the build then says "not clean".
+- **The router has little margin.** It takes about seven minutes and uses five of its eight fresh attempts. A change to the placement or the rules may leave a net open and need work on the router; the build then says "not clean".
 - **CAM_2V8's first 4.1 mm** (regulator to C308) is 0.3 mm wide instead of the class's 0.4 mm, because C310 stands 0.63 mm from C308. It is the one net excused from the width check, by name.
 - **C302, C306 and C310** hang on 0.2 mm spurs. C302, a 1 uF at the 2.8 V regulator's output, is on 6.4 mm of track through two vias (15 mOhm). The 100 nF and 10 uF on the same output are on the wide path. C306, the 1 uF at the 1.2 V regulator's output, is on 8.1 mm of front track. C310, the 100 nF on the same rail, is on 6.9 mm of track through two vias. The 10 uF on that rail (C309) is on the wide path.
-- **The 3.3 V pour is in four pieces** (eight before the reroute of December 3). The clock and the orientation sensor are now on the main piece, 13 to 14 mOhm from the regulator (about 47 mOhm on an island before). The other three are small, under 4 square millimetres each, round single vias by U301, U302 and R413.
+- **The 3.3 V pour is in eight pieces.** The clock and the orientation sensor sit on an island fed by 0.4 mm tracks, about 47 mOhm from the regulator. They draw milliamps.
 - **Beside the antenna feed** there are two ground vias 0.95 mm from its centre line and the two row vias; `antenna.json` asks for four at 1.0 mm. The ground via left of the feed has its land 0.08 mm from the keep-out's edge, the only place it fits.
 - **Switch-node and trunk widths** are held by the rule that lays them, with no separate measurement.
-- **Four covered vias stand under the dials**, inside the 7.3 mm round each knob centre that `hardware/beta/README.md` asks to keep free of vias, pads and silkscreen: three at RV501 (1.5 to 6.9 mm from its centre) and one at RV502 (2.8 mm). The placer keeps pads out of those discs; nothing keeps the router's or the stitching pass's vias out. A covered via is no higher than a track, so the knob should not catch on it, but the rule is broken. Keeping them out means a change to the router, which has little margin; it was not tried.
+- **Six covered vias stand under the dials**, inside the 7.3 mm round each knob centre that `hardware/beta/README.md` asks to keep free of vias, pads and silkscreen: five at RV501 (1.5 to 5.2 mm from its centre) and one at RV502 (2.8 mm). The placer keeps pads out of those discs; nothing keeps the router's or the stitching pass's vias out. A covered via is no higher than a track, so the knob should not catch on it, but the rule is broken. Keeping them out means a change to the router, which has little margin; it was not tried.
 
 The figures, each with its limit, are in `hardware/beta/p4/gxb.route-report.json` under "supply_checks". The reasons, the layouts that were tried and failed, and the constraints learned are in [docs/prototype/NOTES.md](../prototype/NOTES.md), the three entries of December 2 on the supply copper.
 
@@ -109,7 +109,7 @@ The figures, each with its limit, are in `hardware/beta/p4/gxb.route-report.json
 - **No reset supervisor.** After power-off the rail takes an estimated 0.1 to 0.15 s to fall far enough for a clean restart. A second press inside that time may not start the chip.
 - **The antenna is a copy on a different board, untuned.** Its copper is 1.7 mm from the cell's area (its keep-out 1.2 mm) and 4.4 mm from the nearer magnet. It should give a close-range link; its resonance is unknown until measured.
 - **The camera pairs.** The clock pair and lane 0 are 0.127 / 0.127 mm for their whole length, and lane 1 for about 4.6 mm at the connector. Lane 1 is 5.9 mm longer than the clock, and lane 0 runs 6.3 mm beside the clock pair at a 0.15 mm gap. All are small against the bit period at 804 Mbit/s over these lengths; none was simulated.
-- **0.127 mm copper outside the pairs.** The camera connector's fan-out has 0.127 mm tracks, and the router left one short stub at 0.127 mm, 1.3 mm of CAM_SCL on the front. All 0.127 mm track is on the front, within 2.75 mm of J301's nearest pad (up to 7 mm, and on layer 3 too, before the reroute of December 3). Gaps of 0.127 mm are only between tracks and pads within 3 mm of J301; the ground pour keeps 0.25 mm from them. The order is 5/5 mil, which covers both.
+- **0.127 mm copper outside the pairs.** The camera connector's fan-out has 0.127 mm tracks, and the router left three short stubs at 0.127 mm up to 7 mm from J301: CAM_CLK on the front and on layer 3, CAM_SCL on the front. Gaps of 0.127 mm are only between tracks and pads within 3 mm of J301; the ground pour keeps 0.25 mm from them. The order is 5/5 mil, which covers both.
 - **The card is powered in download mode** since its switch was removed. An idle card drives none of the lines the boot ROM could use, so this is probably harmless; flash the first board once with a card in to find out.
 - **Between the six contact dots** the back pour cannot fit, so that small clover-shaped area is mask over bare laminate and may read as a slightly different black.
 - **Stack height** is about 4.9 mm nominal against the 5 mm target, and the cell's protection-board end is thicker than its body.
@@ -168,4 +168,4 @@ With the module on:
 - Stock and price were not checked for any part. One listing calls the 10 uF capacitor (GRM188R61A106KE69D, 104 to buy) discontinued and another shows it active: check before buying; any 10 uF 10 V X5R 0603 will do.
 - Whether PCBWay's stencil form offers 0.08 mm, and its current capability pages: the fabricator's site could not be reached from this session.
 - The cell's name: the stored Grepow specification calls it GRP292434-1C-1S1P-3.7V-210mAh; the parts list uses the distributor's shorter name.
-- The four vias under the dials (see "Routing").
+- The six vias under the dials (see "Routing").
