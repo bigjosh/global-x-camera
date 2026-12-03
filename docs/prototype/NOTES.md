@@ -743,3 +743,19 @@ wiring change; target left in recovery with HIGH HOLD for the user's meter.
 - Dropping the empty back silkscreen file from the package: some fabricators read a missing layer as a mistake; the order note says it is empty on purpose.
 **Constraint learned:** a drawing on a mask layer is not seen by the zone filler or by the clearance rules; only placement after the fill keeps the copper under it clean. KiCad's solder-mask-bridge check would still report an opening across two nets.
 
+
+## 2026-12-03  Programming adapter: first study of contacts, magnets and electronics
+
+**Why:** the owner proposed USB-C on the adapter's top side with the cable leaving past the camera's bottom edge, a simple charger, low-profile compliant contacts below, and magnets glued on or sunk in holes, and asked for thoughts. The study is [p4-adapter-study.md](../custom-pcb/p4-adapter-study.md); nothing is drawn or bought.
+**Constraints learned:**
+- The magnets touching are the hard stop, so the gap between the boards is the adapter magnets' protrusion. No catalogue contact is as light as a third of the seated pull: six contacts push at least 2.3 N against about 3.9 N (3x1/3x1) or 4.8 N (3x1/3x2) estimated practical pull.
+- A larger adapter magnet (4 or 5 mm) pulls less at contact than a matched 3 mm one and hardly centres.
+- Friction leaves the adapter anywhere within about ±0.2–0.33 mm of the magnetic centre; with build errors the contacts can stand 0.35–0.6 mm off the dots against about 0.55 mm allowed. The magnets alone do not locate it.
+- The firmware's HOLD latch (set at every reset) means a power cycle from the adapter does not reset a camera with a charged cell: automatic download needs a firmware rule.
+- A ground-referenced ESD diode on the adapter's BOOT pin would join BAT+ to 3V3 when seated one row up.
+**Rejected:**
+- SMT pogo pins as the low-profile choice: the lowest work at 1.5–2.1 mm and are no lighter than spring fingers (0.39 N and up).
+- Elastomer sheets (Shin-Etsu MT, Fujipoly W): about 0.1 mm of usable travel, no force data for a full 1.4 mm dot, and silicone residue on the visible back. Zebra strips (too stiff), Fuzz Buttons (custom quote, strands near the 0.3 mm holes), ball contacts (none under 3 mm).
+- A blind milled pocket for the adapter magnets: ±0.1 mm or worse.
+**Deferred (owner's choice):** spring fingers (Harwin S7231-45R / S7241-45R, 1.0 mm gap) with 3x2 adapter magnets, or flex pads on PORON foam with the force set by foam area; recessing the camera's magnets 0.25–0.35 mm so the adapter's nest (an assembly change that marks the visible back); the HOLD firmware rule. Measure one real magnet pair first.
+**Evidence:** research run of December 3 (16 agents; each part's figures re-read from the maker's datasheet by a second agent; magnet model computed two independent ways and calibrated on supermagnete's published pulls).

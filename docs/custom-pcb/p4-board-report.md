@@ -126,7 +126,7 @@ The figures, each with its limit, are in `hardware/beta/p4/gxb.route-report.json
 
 ## The adapter (not designed yet)
 
-Six spring pins with rounded or crown tips on a 2.2 mm grid and two 3 x 1 mm magnets 13 mm apart, opposite poles to the camera's. `python3 tools/build_contacts_footprint.py` prints the pin places as seen on the adapter's contact face. Rules it must keep: BOOT to ground only through about 470 ohm; series resistors in both UART lines; a 3.3 V supply limited to between 500 mA and 1 A; a charger set to 210 mA or less on BAT+; never a link between BAT+ and 3V3. To program: hold BOOT low, apply 3.3 V, release.
+Six spring pins with rounded or crown tips on a 2.2 mm grid and two 3 x 1 mm magnets 13 mm apart, opposite poles to the camera's. `python3 tools/build_contacts_footprint.py` prints the pin places as seen on the adapter's contact face. Rules it must keep: BOOT to ground only through about 470 ohm; series resistors in both UART lines; a 3.3 V supply limited to between 500 mA and 1 A; a charger set to 210 mA or less on BAT+; never a link between BAT+ and 3V3. To program: hold BOOT low, apply 3.3 V, release. A first study of contacts, magnets and electronics, with the problems still to settle (among them that the firmware's HOLD latch defeats a power-cycle reset), is in [p4-adapter-study.md](p4-adapter-study.md).
 
 ## To check with parts in hand
 
