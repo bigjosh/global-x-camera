@@ -165,3 +165,357 @@ blind retries after unresolved mutation, including serial reset before a SWD
 halt. Original firmware release assets stay immutable; the guided installer
 is a separately identified additive asset. `CURRENT_RELEASE_NOTES.md` supplies
 the current release body; its older attached notes remain the publication snapshot.
+
+## 2026-11-16  First Mac hardware install needed 200 kHz SWD and two output filters
+
+The guided installer first completed on a Mac (Apple Silicon, STM32CubeProgrammer
+2.23.0, ST-LINK V3J15M6 serial 002100203335511035383531) only after three local
+changes to `installer/camera_install.py`, all still uncommitted:
+
+- strip ANSI colour codes from CLI output (they hid the `-coreReg` lines from
+  the `^`-anchored parser, giving a false "not the reviewed recovery context");
+- drop `libusb: warning` lines before the `Error:` check;
+- `freq=200` instead of `freq=1000`.
+
+**Rejected:** keeping 1000 kHz. With the camera parked in recovery, hot-plug
+reads and `-halt -coreReg` were reliable, but RAM downloads froze the ST-LINK
+USB interface (`device not responding`, then `DEV_USB_COMM_ERR` until replug)
+after roughly 30-70 KiB sent, on two different Mac ports. Splitting the 64 KiB
+download into 4 KiB pieces did not help (failed on the ninth). At 200 kHz about
+1.5 MB of RAM downloads and the full install passed with no libusb warning.
+Cause not established; a hub and a newer ST-LINK firmware were not tried.
+
+**Evidence:** `~/global-x-camera-installs/20261116-125222-144111` on that Mac
+(`complete.json`, verified sector hashes 6ddf4499... / 206da4c0..., backup of the
+D8 image 1a9278ab... / ed6d4169...). Knob behaviour, D8 latch and capture on
+the r2 image were not checked in this session. `test_camera_transport` has two
+path tests that fail on macOS (`/var` vs `/private/var`).
+
+## 2026-11-16  Mac reproduces r2 byte-for-byte; installer gains a second pinned image
+
+ST's macOS build of the same compiler (GNU Tools for STM32
+12.3.rel1.20240612-1315, plugin `...gnu-tools-for-stm32.12.3.rel1.macos64_1.0.200.202406191456`
+from ST's public STM32CubeIDE 1.16.0 update site, SHA-256 `c11d71cc...1bbb`
+as published in that site's index) rebuilds r2 exactly: `package.py` on
+unmodified source with the committed `2026-11-13-knob-controls` USB and capture
+inputs, HAL v1.3.0 and the committed CMSIS gives sector0 `6ddf4499...` and
+sector1 `206da4c0...`. Arm's stock 12.3.Rel1 does not (selector ~300 bytes
+larger, hook one word over its slot). Only `package.py` is needed for a
+controls-table change; the Windows-only `build.py` scripts are not.
+
+The same build with the 1/8 s exposure table gives sector0 `dadacbe3...2595`,
+sector1 `f07fa113...5506`, recovery prefix `0633756f...c783`. Against r2 it
+differs in 148 bytes of sector1 (the 65-entry table and the 500000 -> 125000
+literal) and 5 bytes of sector0 (boot-header checksum byte at 0x64 and the
+4-byte word at hook offset 0x1b4). Nothing else changed; sizes are identical.
+
+Installer: `--target eighth-second-2026-11-16` selects this image from
+`assets/firmware-eighth-second`; the default stays r2. The image is added to
+`camera_recovery.APPROVED` and `profiles.json` so a camera running it is
+recognised and can be rolled back to r2. That allowlist says adding an image
+needs review: the review here is the byte diff above, done on the Mac at the
+camera owner's request, not an independent one.
+
+Rejected: retargeting the installer's single pinned image (the original
+installer would then not recognise the camera, leaving no rollback path).
+Not done: release packaging, tag, README/profile wording, knob label.
+
+## 2026-11-16  1/8 s image installed on hardware from the Mac
+
+`camera_install.py --target eighth-second-2026-11-16` over r2 at 200 kHz:
+backup matched r2 (`6ddf4499...` / `206da4c0...`), independent readbacks match
+`dadacbe3...` / `f07fa113...`, the following 4096 bytes are unchanged, and
+post-install UART recovery identified the new prefix. No libusb warnings.
+Evidence is the installer's own log folder on the Mac
+(`global-x-camera-installs/20261116-213908-892559`, not committed). Photos and
+knob behaviour on this image were not checked in this entry.
+
+## 2026-11-16  Third installer image: 1/8 s maximum with ASA fixed at 200
+
+`--target asa200-eighth-second-2026-11-16` (assets in `firmware-asa200`):
+sector0 `653b5b29...ed9b`, sector1 `5ac715ac...2ea5`, recovery prefix
+`571ea294...03fc`, same compiler and committed inputs as the entries above.
+Unlike the 1/8 s image this is a code change, not a table change: the selector
+is 72 bytes shorter (7644), so most of sector1 differs and the hook's selector
+length and checksum words change. Checked by host test and by disassembly of
+`capture_controls_map` (stores gain code 16 and ASA 200 unconditionally); not
+independently reviewed. Reason for the change is in `firmware/usb-ptp/NOTES.md`.
+
+## 2026-11-16  ASA-200 image installed on hardware from the Mac
+
+`camera_install.py --target asa200-eighth-second-2026-11-16` over the 1/8 s
+image at 200 kHz: backup matched `dadacbe3...` / `f07fa113...`, independent
+readbacks match `653b5b29...` / `5ac715ac...`, the following 4096 bytes are
+unchanged, and post-install UART recovery identified the new prefix. Photos on
+this image were not checked in this entry.
+
+## 2026-11-20  Fourth installer image: exposure 1/6000-1/8 s with ASA fixed at 100
+
+`--target fast-asa100-2026-11-20` (assets in `firmware-fast-asa100`): sector0
+`32a29fb2...5e7a`, sector1 `26b3e31b...baae`, recovery prefix
+`f9ded0b0...850a`, same compiler and committed inputs as the 2026-11-16
+entries. Selector is 7644 bytes, as in the ASA-200 image; the new 65-entry
+table is present in `selector.bin` and the disassembly stores ASA 100. Host
+test passes; not independently reviewed. `camera_install.py --check` passes
+for this target. The two `test_camera_transport` path failures on this Mac
+(`/private/var` versus `/var`) are the same without this change. Reason for
+the change is in `firmware/usb-ptp/NOTES.md`.
+
+## 2026-11-21  1/6000 s, ASA-100 image installed with `--restart` after three power-on waits found no recovery park
+
+`camera_install.py --target fast-asa100-2026-11-20 --restart` over the ASA-200
+image at 200 kHz: readbacks match `32a29fb2...` / `26b3e31b...`, the following
+4096 bytes are unchanged, and post-install UART recovery identified the new
+prefix (installer log `global-x-camera-installs/20261121-013225-521720` on the
+Mac, not committed). Photos on this image were not checked in this entry.
+
+Three attempts without `--restart` (logs `20261120-232448-445382`,
+`20261120-233533-945612`, `20261121-011719-711868`) each stopped after 600 s
+with "Not a requested early recovery park" and wrote nothing. In the third the
+user moved the selector to BATTERY and back to USB while the stream was armed
+(Image Capture logged the camera removed 01:17:10 and added 01:17:31 local;
+stream armed 01:17:20), yet every status read from 01:17:22 on succeeded and
+returned the same record, state 2 / reason 0. On 2026-11-16 the same wait
+showed `cube_timeout` until the switch reached USB. So on this day the MCU
+stayed powered and readable with the selector on BATTERY and the ST-LINK
+attached, and the selector did not produce a power-on reset. Why is not
+established; the ST-LINK had been replugged into a different Mac port. The
+first attempt's failure was put down to an early flip at the time; that
+explanation is not supported by the third attempt.
+
+## 2026-11-21  1/6000 s image withdrawn as a target; fifth image (1/8 s maximum, ASA 100) built and installed
+
+`fast-asa100-2026-11-20` is removed from `TARGETS` and its sector files are
+deleted; its entry stays in `APPROVED` and `profiles.json` (marked
+superseded) so a camera carrying it is recognised and can be replaced. Reason
+in `firmware/usb-ptp/NOTES.md` of this date.
+
+`--target asa100-eighth-second-2026-11-21` (assets in `firmware-asa100`):
+sector0 `95c65f79...99c3`, sector1 `17b5381b...0062`, recovery prefix
+`55f69301...6785`. Host test passes, `--check` passes, not independently
+reviewed. Installed with `--restart` over the 1/6000 s image at 200 kHz:
+backup matched `32a29fb2...` / `26b3e31b...`, readbacks match, the following
+4096 bytes are unchanged, post-install UART recovery identified the new prefix
+(log `global-x-camera-installs/20261121-014418-738162`, not committed). Photos
+on this image were not checked in this entry.
+
+## 2026-11-21  Sixth installer image: 1/6000-1/8 s, ASA 100, with rebuilt capture receiver and USB app
+
+`--target sixthousandth-asa100-2026-11-21` (assets in
+`firmware-sixthousandth-asa100`): sector0 `98e1eb4e...c60d`, sector1
+`27205e4e...fadf`, recovery prefix `509fd796...d2e5`. Unlike every earlier
+image from this Mac it is not the 2026-11-13 capture and USB binaries with a
+new selector: both were rebuilt from source with the exposure floor at 167 µs
+(`firmware/usb-ptp/NOTES.md`, same date). Against the installed ASA-100 image
+the 7160-byte prefix differs in 12 bytes: two receiver-CRC words and the
+selector checksum word. Not independently reviewed. `--check` passes.
+
+Installed with `--restart` over `asa100-eighth-second-2026-11-21` at 200 kHz:
+backup matched `95c65f79...` / `17b5381b...`, readbacks match, the following
+4096 bytes are unchanged, post-install UART recovery identified the new prefix
+(log `global-x-camera-installs/20261121-021233-105583`, not committed). Photos
+on this image were not checked in this entry.
+
+## 2026-11-21  Seventh installer image: 1/25000-1/8 s (5-line floor), ASA 100
+
+`--target twentyfivethousandth-asa100-2026-11-21` (assets in
+`firmware-twentyfivethousandth-asa100`): sector0 `b57a840d...0a21`, sector1
+`cb0d52eb...8c59`, recovery prefix `784fc201...6376`. Same macOS rebuild as the
+sixth image with the exposure floor lowered from 167 µs to 39 µs
+(`firmware/usb-ptp/NOTES.md`, same date). Against the installed 1/6000 s image
+the 7160-byte prefix differs in 12 bytes. Not independently reviewed.
+`--check` passes.
+
+Installed with `--restart` over `sixthousandth-asa100-2026-11-21` at 200 kHz
+with the camera on USB: backup matched `98e1eb4e...` / `27205e4e...`,
+readbacks match, the following 4096 bytes are unchanged, post-install UART
+recovery passed (log `global-x-camera-installs/20261121-121653-473561`, not
+committed). The photo importer was paused for the write and restarted after.
+No photo taken on this image yet.
+
+## 2026-11-25  Eighth installer image built (raw knob reading in the photo comment); NOT installed, ST-LINK did not answer
+
+`knob-reading-asa100-2026-11-25`: same capture receiver as
+`twentyfivethousandth-asa100-2026-11-21`; the USB app's photo comment gains
+`knob_raw`, `knob_low`, `knob_high` (12-bit ADC counts of the exposure wiper
+and the two references sampled with it), to find where the knob's travel goes
+dead (`firmware/usb-ptp/NOTES.md`, same date). Only `storage/photo_store.c`
+changed, but sector 0 and the stage1 prefix change too because the boot hook
+and selector embed the USB app's size and CRC. `--check` passes.
+
+Two install attempts stopped at 5%. Each did the UART BREAK and stimulus, then
+the first SWD read failed (`cube_call` 1, return 1); no helper ran and no write
+was issued. Attempt 1: "Access port is not valid" with the camera off USB
+power. Attempt 2, camera on USB: `ST-LINK error (DEV_USB_COMM_ERR)`, and
+`STM32_Programmer_CLI -l stlink` then listed the probe with no serial, so the
+probe's debug interface is not answering the Mac at all. The camera still
+enumerates and lists its photos on the previous image. The first safety record
+was moved to
+`~/global-x-camera-installs/20261125-201222-711807/cleared-safety-record.json`
+with the operator's go-ahead; the second is still in place at
+`~/.global-x-camera/installer/`. Note the lock is taken as soon as the BREAK is
+sent, so a dead probe leaves a record even though nothing reached the MCU.
+
+## 2026-11-25  `knob-reading-asa100-2026-11-25` installed after replugging the ST-LINK
+
+Third attempt, after the operator unplugged and replugged the ST-LINK cable
+(`-l stlink` then showed serial and firmware V3J15M6 again): installer exit 0,
+both sections read back identical, neighbouring flash unchanged, post-install
+UART recovery passed. The backup matched the previous image (`b57a840d…`,
+`cb0d52eb…`). Log: `~/global-x-camera-installs/20261125-202530-105011`. The
+second safety record was moved to
+`~/global-x-camera-installs/20261125-201612-545049/cleared-safety-record.json`.
+The camera enumerated afterwards and 15 photos were downloaded from it; no new
+photo has been taken on this image.
+
+## 2026-11-28  `exposure-feedback-2026-11-28` installed
+
+The November 25 image with the capture receiver rebuilt to add post-save
+exposure feedback (3 quick green blinks = blown out, 3 slow blue blinks = too
+dark, none = OK; see `firmware/capture-raw/NOTES.md`). Same USB app (sector1
+`e3e0906f…`). Installed with `--restart` while the camera was idle on USB:
+exit 0, both sections read back identical, neighbouring flash unchanged,
+UART recovery passed. Log and backup of the previous image:
+`~/global-x-camera-installs/20261128-093652-exposure`. Rollback target:
+`knob-reading-asa100-2026-11-25`. No photo has been taken on this image yet.
+
+## 2026-11-28  `exposure-levels-2026-11-28` installed
+
+Graded exposure blinks (1-6 green by blown-out share, 1-3 blue by stops under),
+replacing `exposure-feedback-2026-11-28` about eight minutes after it went on.
+Same `--restart` path, exit 0, both sections read back identical, UART recovery
+passed. Log and backup: `~/global-x-camera-installs/20261128-094437-exposure-levels`.
+No photo has been taken on this image yet.
+
+## 2026-11-28  `exposure-fast-2026-11-28` installed
+
+Same graded exposure blinks at 50 ms on / 100 ms off. `--restart` path, exit 0,
+both sections read back identical, UART recovery passed. Log and backup:
+`~/global-x-camera-installs/20261128-103544-exposure-fast`. No photo taken yet.
+
+## 2026-11-28  `asa-reading-2026-11-28` built
+
+The `exposure-fast-2026-11-28` capture receiver with a USB app that adds
+`asa_raw` to the photo comment (`firmware/usb-ptp/NOTES.md`, same date).
+Sector0 `29cee4f4…`, sector1 `c9142ec2…`, stage1 prefix 7160 bytes
+`ac971188…` (8 bytes longer, since the hook embeds the USB app's size).
+`--check` passes. Rollback target: `exposure-fast-2026-11-28`.
+
+## 2026-11-28  `asa-reading-2026-11-28` installed
+
+`--restart` while idle on USB, exit 0, both sections read back identical,
+neighbouring flash unchanged, UART recovery passed. Log and backup of the
+`exposure-fast-2026-11-28` image: `~/global-x-camera-installs/20261128-104605-750477`.
+No photo taken yet.
+
+## 2026-11-28  `asa-knob-2026-11-28` built and installed
+
+`asa-reading-2026-11-28` with the ASA sector mapping restored
+(`firmware/usb-ptp/NOTES.md`, same date). Sector0 `7be602f2…`, sector1
+`c585848c…`, stage1 prefix 7160 bytes `d316678a…`. Installed with `--restart`
+while idle on USB: exit 0, both sections read back identical, neighbouring
+flash unchanged, UART recovery passed. Log and backup of `asa-reading-2026-11-28`:
+`~/global-x-camera-installs/20261128-112407-222549`. No photo taken yet.
+
+## 2026-11-28  `asa-knob-2026-11-28` shot across the ASA range
+
+Slots 1059-1070, all `settings=applied` at the 40 us exposure floor: ASA
+followed the knob through all four positions (asa_raw 0-150 -> 100, 671-1915
+-> 200, 2177-3062 -> 400, 3841 -> 800, gains 1x/2x/4x/8x), every shot saved.
+No top-end dropout was caught in this series.
+
+## 2026-11-29  `exposure-both-2026-11-29` built, not installed
+
+`asa-knob-2026-11-28` with the capture receiver from `tmp/exposure-both-capture`:
+a frame that is both blown out and dark now blinks green, pauses 400 ms, then
+blinks blue (`firmware/capture-raw/NOTES.md`, same date). USB app and sector1
+`c585848c…` are unchanged from asa-knob. Sector0 `92c4b1f0…`, stage1 prefix
+7160 bytes `31613a3a…`. Package `tmp/exposure-both-package`. Installer
+`--check` passes. The user asked to package only; nothing was written to the
+camera. Rollback target stays `asa-knob-2026-11-28`.
+
+## 2026-11-29  `fast-led-2026-11-29` built, not installed
+
+`exposure-both-2026-11-29` plus LED dark while saving and one fast red error
+set (`firmware/capture-raw/NOTES.md`, same date). This build changes the early
+error engine, which was re-pinned with user approval; the HOLD release bytes
+are identical, and the rest is not independently reviewed. USB app and sector1
+`c585848c…` are unchanged from asa-knob. Sector0 `fc38b95f…`, stage1 prefix
+7160 bytes `8fd61705…`. Package `tmp/fastled-package`. Installer `--check`
+passes. Rollback target stays `asa-knob-2026-11-28`.
+
+## 2026-11-29  `fast-led-2026-11-29` rebuilt at 100/150 ms red blinks
+
+Replaces the never-installed 150/250 ms assets of the same target. Sector0
+`6341a5ad…`, sector1 `c585848c…` (unchanged), stage1 prefix 7160 bytes
+`87eedeb1…`. Package `tmp/fastled2-package`. Installer `--check` passes.
+
+## 2026-11-29  `half-second-2026-11-29` built, not installed
+
+`fast-led-2026-11-29` plus the exposure knob to 1/2 s, with 2 s START and STOP
+deadlines (`firmware/usb-ptp/NOTES.md`, same date). The USB-side knob table
+changes, so sector1 is new: `2ca2f06b…`. Sector0 `37edb333…`, stage1 prefix
+7160 bytes `b45f9c01…`. Package `tmp/halfsec-package`. Installer `--check`
+passes. Rollback target stays `asa-knob-2026-11-28`.
+
+## 2026-11-29  `half-second-2026-11-29` installed
+
+Installed with `--restart --non-interactive --confirm-idle` while the camera
+was idle on USB: exit 0, both sections read back identical, neighbouring flash
+unchanged, UART recovery passed. The ST-LINK had to be replugged first ("No
+ST-Link detected"). Log and backup of the previous image (`asa-knob-2026-11-28`):
+`~/global-x-camera-installs/20261129-221551-887274`. No photo taken yet.
+
+## 2026-11-29  `led-mix-2026-11-29` built
+
+`half-second-2026-11-29` plus green/blue exposure blinks lit together and no
+green save light (`firmware/capture-raw/NOTES.md`, same date). Sector0
+`d58b3281…`, sector1 `2ca2f06b…` (unchanged from half-second), stage1 prefix
+7160 bytes `56a84d35…`. Package `tmp/ledmix-package`. Installer `--check` passes.
+
+## 2026-11-29  `led-mix-2026-11-29` installed
+
+`--restart --non-interactive --confirm-idle` while idle on USB: both sections
+read back identical, neighbouring flash unchanged, UART recovery passed. Log and
+backup of `half-second-2026-11-29`: `~/global-x-camera-installs/20261129-222825-820638`.
+On half-second (and so here too) the user reports the knob's long end still ends
+in red flashes with no photo; the code count is not yet known.
+
+## 2026-11-29  `quarter-second-2026-11-29` built
+
+`led-mix-2026-11-29` with the knob capped at 240 ms (`firmware/usb-ptp/NOTES.md`,
+same date). Sector0 `e67ac451…`, sector1 `0c83f1f8…`, stage1 prefix 7160 bytes
+`c2391f02…`. Package `tmp/quarter-package`. Installer `--check` passes.
+
+## 2026-11-29  `quarter-second-2026-11-29` installed
+
+`--restart --non-interactive --confirm-idle` while idle on USB: both sections
+read back identical, neighbouring flash unchanged, UART recovery passed. Log and
+backup of `led-mix-2026-11-29`: `~/global-x-camera-installs/20261129-223614-976851`.
+No photo taken yet; the first check is a knob-maximum (240 ms) shot that saves.
+
+## 2026-11-30  blink-good-2026-11-30
+
+quarter-second plus: one fast green+blue blink means a good exposure, then
+one extra green per clipped grade and one extra blue per black grade; and the
+exposure knob's last 2 % of travel at each stop pinned to 240 ms / 39 µs. Pinned in `camera_install.py`, `camera_recovery.py`
+and `profiles.json`; offline `--check` passes. Not yet on hardware.
+Installed 2026-11-30 20:42: both sections read back exact, UART recovery
+still accepted. Previous image backup: `~/global-x-camera-installs/20261130-204243-561161`.
+
+## 2026-11-30  blink-good rolled back: it could not start USB
+
+`blink-good-2026-11-30` took photos but never enumerated on USB (selector
+error 0xE003: the USB app load ran past its 100 ms limit; details in
+`firmware/usb-ptp/NOTES.md`). Rolled back to `quarter-second-2026-11-29` at
+21:18, read back exact; USB works and the 11 photos taken on blink-good were
+imported. Do not install `blink-good-2026-11-30` as built. Backup of the
+blink-good image: `~/global-x-camera-installs/20261130-211856-597026`.
+
+## 2026-11-30  blink-good rebuilt with the 400 ms loader limit and installed
+
+Same target name, new hashes (sector0 791ac5e7…, sector1 d5e55489…, prefix
+16c24967…). Installed 21:25, read back exact; USB app loads in 114 ms and the
+camera enumerates. This supersedes "do not install" above, which applied to
+the first build. Backup of the image it replaced (quarter-second):
+`~/global-x-camera-installs/20261130-212525-838267`.

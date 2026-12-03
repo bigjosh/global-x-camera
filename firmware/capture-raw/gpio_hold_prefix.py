@@ -97,7 +97,10 @@ for _old, _new in (('movs r1, #8\n', 'movs r1, #16\n'), ('0x56020C00', '0x560210
     PE9_ASSEMBLY = PE9_ASSEMBLY.replace(_old, _new)
 HOOK_HEX = '72b60f48082101600e4801680e484ff480518161416821f480514160816821f040718160c16821f04071c160016821f0407141f080710160bff34f8ffef708bb5c8a02565c820256000c0256'
 HOOK_SHA256 = '05deb43fa5906aec826805c1ef8cb9e73991552b1986cfa79e0e0017deb23732'
-ERROR_SHA256 = 'c32c1c40a8650a0e452aa5bc1a1e697595a61bbfae38198d4046a1f474ccb7c3'
+# 2026-11-29: one fast error set (100/150 ms). Was c32c1c40a8650a0e452aa5bc1a1e697595a61bbfae38198d4046a1f474ccb7c3
+# (five sets, reviewed). HOLD release..end bytes checked identical; the rest of the
+# recompiled engine is NOT independently reviewed. See capture-raw/NOTES.md 2026-11-29.
+ERROR_SHA256 = '62875bc7b9a9497be769ec62eb45fbfe2973b8d7866587659e24daaf2915ff53'
 ASSEMBLY = LEGACY_ASSEMBLY.replace('PD7', 'PD12')
 for _old, _new in (('movs r1, #128', 'mov.w r1, #4096'), ('#128', '#4096'),
                    ('#0xC000', '#0x3000000'), ('#0x4000', '#0x1000000')):

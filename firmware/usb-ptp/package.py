@@ -41,6 +41,42 @@ D8_REFERENCE_PREFIX_SHA='eb8a84ac842027877c6e8aa1f72b298f3381e3ddf2470d905a0232d
 D8_REFERENCE_SECTOR_SHA='f3bb072804355148349e8e719d332d8783f006abebc336da0026915e5dd91a7b'
 CONTROLS_REFERENCE_PREFIX_SHA='8eabee637bec3d54c42dbf725a588c67b65f6d55c52f346d8bbcb73cd0a7bbc7'
 CONTROLS_REFERENCE_SECTOR_SHA='d836c5ea1f432ebf63b2fd3759433eb6b240006276ffc54164511e47fbcd533c'
+# 2026-11-21 rebuild of the controls capture with the exposure floor lowered from 1000 us to 167 us (21 lines).
+# Built on macOS with ST's 12.3.rel1 compiler after the unchanged build reproduced CONTROLS_REFERENCE byte for byte.
+# NOT independently reviewed and not bench-qualified; admitted so the prototype can be tested.
+FAST_CONTROLS_PREFIX_SHA='26be1a47290f2d99d2989e5f65374c955a392677af85d1287d65293c29eabd30'
+FAST_CONTROLS_SECTOR_SHA='0a617a0d6dd76ef067c8d42e20b7ce87d6ce06497bc69079aef02559224a0881'
+# 2026-11-21 rebuild with the floor lowered again, from 167 us (21 lines) to 39 us (5 lines, UM2602 Table 38 for
+# fast-boot silicon). Same macOS build as above; 6 bytes of the receiver differ. NOT independently reviewed.
+FASTEST_CONTROLS_PREFIX_SHA='192e117b092ce07566b6a722a46bd23abe3022430fe28746b5eb6b1331be20f1'
+FASTEST_CONTROLS_SECTOR_SHA='c186faf5775e44e739c08c66736d1ca3de69bf3e84e59939a329fdbbe86e9c0e'
+# 2026-11-28 rebuild adding post-save exposure feedback blinks (runtime.c exposure_feedback, late text only;
+# early receiver keeps its length). Same macOS build. NOT independently reviewed or bench-qualified.
+EXPOSURE_CONTROLS_PREFIX_SHA='69d3f7d9fcc944c25ef4812cfa7517867c88fb4c2df9cd917fc8369414548c07'
+EXPOSURE_CONTROLS_SECTOR_SHA='be818c7aafddf40ff6ce8a5a0e57e0942f98d03f6dcea0a35e940bc83ba5e4fb'
+# 2026-11-28 graded version: 1-6 green blinks by blown-out share, 1-3 blue by stops under. Late text only.
+EXPOSURE_LEVELS_PREFIX_SHA='b14e3a609f98f72aa0d636011e1e5cae96cbe9e210f65b96779442db000e0945'
+EXPOSURE_LEVELS_SECTOR_SHA='df9cb9f03f964a26ecd86fbce1513cd8ae648567a0385dc7370e24d261258afd'
+# 2026-11-28 same graded blinks, faster (50 ms on, 100 ms off, both colors). Late text only.
+EXPOSURE_FAST_PREFIX_SHA='8d637a917d3036a3d8c3baed6218ce0c5d1ed7b8d5661977a9591499e8557f2b'
+EXPOSURE_FAST_SECTOR_SHA='38884d8edb9117fbf9a982c7b11c3f17719b8acc3627714573024f12fd97cdb1'
+# 2026-11-29 green then blue in one frame: dark judged on unclipped pixels only. Late text only.
+EXPOSURE_BOTH_PREFIX_SHA='06ee73e4326e2f965070c717aff43e92aee3dc79650b8b25a2ca394a1361c6e8'
+EXPOSURE_BOTH_SECTOR_SHA='23bdc5d2c4c6bf7e7ecaa0290a43f7534594fba6944c8c4510a17ea53f9ded0c'
+# 2026-11-29 exposure-both plus LED dark while saving and one fast red error set (100/150 ms). This one changes
+# the early error engine (re-pinned; HOLD release bytes identical; rest NOT independently reviewed).
+FAST_LED_PREFIX_SHA='7f26ad33dd89177eca7e033b8de290db20d7fc7a7b8aa99457bd07ca5af18ca8'
+FAST_LED_SECTOR_SHA='671b9a5255da7503bf959a4673ffd2497fff9f2cc569be4094f42fb503f1e2c1'
+# 2026-11-29 fast-led plus 2048 ms START/streaming wait and 2 s STOP deadline, for 1/2 s exposures.
+HALF_SECOND_PREFIX_SHA='d99d2070ef9f914ce3c4b3926c4b119bf0babc7e026232c9c65a312be875e404'
+HALF_SECOND_SECTOR_SHA='feaa894b550d8285ee60d4f59d7788e4174b8d10f470108ddbcbe340b6e7a3ab'
+# 2026-11-29 half-second plus green/blue exposure blinks lit together (black share graded like blown share),
+# and no green light during the magic-slot save. Late text only.
+LED_MIX_PREFIX_SHA='b0f963e0a0374106d6a26c40c15dc598b2f2aa60dee875fcf056a59ec80af70f'
+LED_MIX_SECTOR_SHA='0d60d3b3d5144f904af7e34b055896326594028e44fcafa6db4da4e22cf56253'
+# 2026-11-30 led-mix plus one green+blue blink for a good exposure before the graded extra blinks. Late text only.
+BLINK_GOOD_PREFIX_SHA='5938f62ac30a4a28261af64bced8fcb498f4d92bffdd4b69ec48a9f6164a73be'
+BLINK_GOOD_SECTOR_SHA='2311139406e8c1c0280565caf639afabf2e80c6c73d6db3fe243698a2e91ea9d'
 PREFIX_BASE=0x34180400;PATCH_ADDRESS=0x34180E26;PATCH_OFFSET=PATCH_ADDRESS-PREFIX_BASE
 RESUME_ADDRESS=PATCH_ADDRESS+4;HOOK_BASE=0x34181E40;PREFIX_END=0x34182000
 DSB=bytes.fromhex('bff34f8f');SECTOR_BYTES=0x10000;CAPTURE_OFFSET=0x2000
@@ -128,6 +164,16 @@ def reference_identity(original,sector):
  if identity==(D3_REFERENCE_PREFIX_SHA,D3_REFERENCE_SECTOR_SHA):return 'pe9-hold'
  if identity==(D8_REFERENCE_PREFIX_SHA,D8_REFERENCE_SECTOR_SHA):return 'pd12-hold'
  if identity==(CONTROLS_REFERENCE_PREFIX_SHA,CONTROLS_REFERENCE_SECTOR_SHA):return 'pd12-knob-controls'
+ if identity==(FAST_CONTROLS_PREFIX_SHA,FAST_CONTROLS_SECTOR_SHA):return 'pd12-knob-controls'
+ if identity==(FASTEST_CONTROLS_PREFIX_SHA,FASTEST_CONTROLS_SECTOR_SHA):return 'pd12-knob-controls'
+ if identity==(EXPOSURE_CONTROLS_PREFIX_SHA,EXPOSURE_CONTROLS_SECTOR_SHA):return 'pd12-knob-controls'
+ if identity==(EXPOSURE_LEVELS_PREFIX_SHA,EXPOSURE_LEVELS_SECTOR_SHA):return 'pd12-knob-controls'
+ if identity==(EXPOSURE_FAST_PREFIX_SHA,EXPOSURE_FAST_SECTOR_SHA):return 'pd12-knob-controls'
+ if identity==(EXPOSURE_BOTH_PREFIX_SHA,EXPOSURE_BOTH_SECTOR_SHA):return 'pd12-knob-controls'
+ if identity==(FAST_LED_PREFIX_SHA,FAST_LED_SECTOR_SHA):return 'pd12-knob-controls'
+ if identity==(HALF_SECOND_PREFIX_SHA,HALF_SECOND_SECTOR_SHA):return 'pd12-knob-controls'
+ if identity==(LED_MIX_PREFIX_SHA,LED_MIX_SECTOR_SHA):return 'pd12-knob-controls'
+ if identity==(BLINK_GOOD_PREFIX_SHA,BLINK_GOOD_SECTOR_SHA):return 'pd12-knob-controls'
  raise ValueError('Capture bytes differ from independently reviewed reference builds')
 
 def tool(name):

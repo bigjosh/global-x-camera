@@ -726,3 +726,41 @@ programming readback as qualification of those behaviors on the camera.
 **Evidence:** the user's "no verify - just load and i will test" instruction;
 the frozen capture-v3 identities and reproduction command in README.md. No
 additional functional test or executable change accompanied this note.
+
+## 2026-11-28  Exposure feedback blinks run from late `complete_storage`, not `terminal`
+
+**Why:** the user asked for LED feedback when a just-saved photo is blown out or too dark. After a successful committed save and SD deinit, `exposure_feedback()` (knob builds only) samples the MSB bytes of every 4th row of the packed RAW10 frame still in RAM: more than 2% at >=250 gives 3 quick green blinks, under 1% reaching 64 gives 3 slow blue blinks, OK gives nothing, so a good shot costs no extra awake time. Red stays reserved for error counts; the user picked this pattern. It is called from `complete_storage`, which is late text, because `terminal` is early and `late_build.audit_layout` rejects any new early-to-late branch. Reads are volatile so the loop cannot be vectorized into MVE/FPU instructions. Thresholds in `exposure_check.h` are untuned guesses.
+**Rejected:** hooking before `status_led_complete_sleep` in `terminal` (a new audited crossing, and FPU is already disabled there); blinking on every shot.
+**Evidence:** `exposure_check.h`, `test_exposure_check.py`; build `tmp/exposure-capture` (stage1 `69d3f7d9…`, sector0 `be818c7a…`, early receiver still 15,804 bytes) admitted in `../usb-ptp/package.py`; package `tmp/exposure-package` with the `knobraw-usb` app. Not reviewed or bench-tested.
+
+## 2026-11-28  Grade the exposure blinks by severity
+
+**Why:** the user asked for more blinks the more a shot is blown out, with 6 past 20%. Green now gives 1 blink above 2% blown out, one more per 3.6%, and 6 above 20% (150 ms on, 250 ms off). Blue gives one slow blink per stop under: under 1% of pixels reach 64 (MSB) is 1, reach 32 is 2, reach 16 is 3. The dark ladder is my extension of the request, not the user's spec. If the sensor black level is at or above 16 MSB, 3 blue never shows. Steps are computed rather than read from a table, because a `static const` table would land in early rodata.
+**Evidence:** `test_exposure_check.py` covers every level; build `tmp/exposure-levels-capture` (stage1 `b14e3a60…`, sector0 `df9cb9f0…`, early receiver still 15,804 bytes), installer target `exposure-levels-2026-11-28`. This supersedes the fixed 3-blink build `exposure-feedback-2026-11-28`, which stays pinned for rollback.
+
+## 2026-11-28  Exposure blinks at 50 ms on, 100 ms off
+
+**Why:** the user asked for much faster feedback blinks. Both colors now use the same quick timing, and color alone tells bright from dark; six blinks take 0.9 s. Supersedes the 150/250 ms green and 400/400 ms blue timing; levels are unchanged. Build `tmp/exposure-fast-capture` (stage1 `8d637a91…`, sector0 `38884d8e…`), installer target `exposure-fast-2026-11-28`.
+
+## 2026-11-29  Show blown highlights and dark shadows together
+
+**Why:** the user asked what happens when a frame is both blown out and dark. Before this change, any blown share over 2% returned green and the dark test never ran. The dark test also counted blown pixels as lit, so a black frame with a 1-2% highlight (a lamp at night) gave no blinks at all. Now `exposure_check` returns both verdicts. Bright is unchanged. Dark looks only at unclipped pixels: under 1% of them reaching 64/32/16 MSB gives 1/2/3. The LED blinks green, then turns off for 400 ms, then blinks blue. An all-blown frame reports no dark blinks. Thresholds are still untuned.
+**Rejected:** a separate near-black share test with a new threshold. Excluding clipped pixels from the existing ladder fixes the masking without inventing another untuned constant.
+**Evidence:** `test_exposure_check.py` (adds mixed and blown-sky cases); build `tmp/exposure-both-capture` (stage1 `06ee73e4…`, sector0 `23bdc5d2…`), layout audit passed. Not packaged, installed or bench-tested.
+
+## 2026-11-29  LED dark while saving; one fast red error set
+
+**Why:** the user asked to go straight from the shot to the exposure blinks or the error code, without the solid green save light, and asked whether the slow red code blocked the next photo. It does: the error engine runs with HOLD high, and the camera only powers off and rearms after the display ends. Five sets took `2,500 × code + 6,400` ms (about 14 s for code 3, 24 s for code 7). The user chose one set at 150 ms on / 250 ms off (`400 × code` ms). Saving now sets the LED off instead of green.
+**Constraint:** the error engine lives in the early recovery prefix and was hash-pinned as reviewed. With one set, GCC drops the outer loop and re-lays out the whole function, so it is not a constants-only change. The user approved re-pinning: `gpio_hold_prefix.ERROR_SHA256` (was `c32c1c40…`, now `e5aef3fd…`) and the engine end in `error_build.py` (was `0x34181DC8`, now `0x34181DBC`). The 70-byte `gpio_hold_error_release..end` sequence is byte-identical to the reviewed engine, and the build's engine-decode, HOLD-hook and recovery audits pass. The rest of the recompiled engine is **not independently reviewed**.
+**Rejected:** keeping five sets at faster timing (still about 10–18 s blocked); making the display interruptible by a shutter press (the trigger input during HOLD is not qualified).
+**Evidence:** build `tmp/fastled-capture` (stage1 `c3da70b0…`, sector0 `6db0cd86…`), package `tmp/fastled-package`, installer target `fast-led-2026-11-29`, `--check` passes. `test_error_signal.py` was updated to the new schedule but cannot compile on macOS (the `.error_text` section attribute is not valid Mach-O), so it is unrun here. Not installed or bench-tested.
+
+## 2026-11-29  Red error blinks at 100 ms on, 150 ms off
+
+**Why:** the user asked for still shorter, faster red codes. One set now runs at 4 Hz (`250 × code` ms, 1.75 s for code 7), about the fastest a count of 7 stays readable; supersedes 150/250 ms from the entry above. Unlike that change, this one is constants-only: 16 bytes differ (timing immediates plus the two CRC words at 0xC9C and 0x1358), the engine end stays `0x34181DBC`, and the HOLD release sequence is unchanged. Engine pin now `62875bc7…`. Build `tmp/fastled2-capture` (stage1 `7f26ad33…`, sector0 `671b9a52…`), package `tmp/fastled2-package`. Installer target `fast-led-2026-11-29` was updated in place (it was never installed). Not bench-tested.
+
+## 2026-11-29  Green and blue exposure blinks lit together; dark graded by black share
+
+**Why:** on `half-second-2026-11-29` the user still saw a long green light after capture. That was the magic-slot save path (`magic_runtime.inc`), which sets green separately from the `runtime.c` path changed earlier and is the path the installed build uses. It is now dark. The user asked for blue and green to flash together and for more dark to mean more blue blinks. Blink i now lights green if i < bright and blue if i < dark, so the shared count flashes both and the larger one finishes alone. Dark is now the share of pixels at or below 20 MSB, graded on the same 2%/+3.6%/6-past-20% ladder as blown-out pixels. The measured black level is 15-16 MSB in GX_0001408-1417 (taken 2026-11-29), so the old stops-under ladder (64/32/16 from zero) treated black level as "3 stops under".
+**Rejected:** keeping the stops-under ladder, which caps at 3 and measures from the wrong zero.
+**Evidence:** `test_exposure_check.py`; offline verdicts on GX_0001408-1417 (0/6 for the darkest, 6/0 for GX_1411 at 21% blown, 1/6 for GX_1414). Build `tmp/ledmix-capture` (stage1 `b0f963e0…`, sector0 `0d60d3b3…`), package `tmp/ledmix-package`, installer target `led-mix-2026-11-29`, `--check` passes.
