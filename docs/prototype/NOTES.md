@@ -789,3 +789,32 @@ wiring change; target left in recovery with HIGH HOLD for the user's meter.
 - Thickening the 0.12 mm legend lines to MacroFab's 0.127 mm minimum in the footprints: the notes ask them to thicken rather than drop, which changes nothing on the board.
 **Not solved:** the router's variation between builds; 13 plated-hole pairs on different nets under 0.5 mm wall to wall (asked of MacroFab).
 **Evidence:** build of December 3 with fiducials: clean, 125 of 125 nets, 231 vias, 23 of 23 supply checks, 4 accepted courtyard overlaps, schematic parity clean; the review run's findings in this session.
+
+## 2026-12-03  Programming adapter: sense the contacts before arming
+
+**Why:** the owner asked whether the adapter could keep every pin high-impedance or grounded and let software confirm the contacts before powering anything. Three runs designed and modelled it: the contact fingerprint, the adapter hardware and the firmware sequence. Two further runs checked them against the maker datasheets and the esptool sources. The result is "Sense before arming" in `docs/custom-pcb/p4-adapter-study.md`. The fingerprint model is kept in `docs/custom-pcb/adapter-fingerprint/`; its result files (about 110 MB) are not kept and are rebuilt by `run.py`.
+
+**Constraints learned:**
+- **Pins must stay high-impedance in both polarities.** Every adapter pin but GND must hold from −4.3 to +7.5 V against adapter ground. No part with a junction to adapter ground (a switched-off TPS2553 output, MCP73831 VBAT, an open-drain GPIO, a ground ESD diode) may sit directly on BAT+, 3V3 or BOOT. If one does, 36 reachable placements short the cell with nothing powered.
+- **The ground outline and the magnet collars are contacts in a slip.** They are bare gold ground. `misfit()` in `tools/build_contacts_footprint.py` ignores the collars (one pitch right puts 3V3 and BOOT on a collar). Whether it should model them is open; it was not changed.
+- **Tip radius 0.25 mm or less.** At 0.35 mm, a tip can bridge a dot to the outline, and on BAT+ that is a cell short no test can stop.
+- **Program-mode slip margin.** After the first pin leaves its dot, 0.30 mm more upward travel reaches a reverse-polarity contact. That is too fast for firmware, so the hardware limits must bound it.
+- **Turns break the straight-slide result.** The charger cannot overdrive 3V3 in a straight slide, but a 2.5° turn lets it, so a 3V3 over-voltage comparator with no CPU in the loop is required.
+- **The voltage bands depend on the network.** They are valid only for the network they were derived on and must be re-derived on the drawn one.
+
+**Rejected:**
+- LM66100 as the charger's switch: its body diode conducts input to output when disabled.
+- A plain N-FET BOOT driver, a BOOT pair driven from an MCU pin through a diode, and an open-drain GPIO on BOOT: each clamps the pin to ground when it goes negative.
+- Feeding the camera's TPS2553 from VBUS: this was the first drawing, and it would put 5 V on the module's 3V3.
+- RP2040 as the adapter MCU: 4 ADC inputs, and it needs a crystal.
+- Plain DTR/RTS following: it loses esptool's download request; the request must be latched.
+
+**Superseded if adopted:** the first study's CH340K, the two-transistor auto-program, the EN capacitor and the button wiring.
+
+**Deferred to the owner:**
+- strict all-six check;
+- reject a hard-low BAT+;
+- never power 3V3 unless asked;
+- how a fault clears;
+- nest the magnets, add a shroud, or accept the program-mode slip;
+- the camera firmware's HOLD rule.

@@ -102,7 +102,11 @@ Two fixes:
 
 ## Electronics, top side
 
-Parts, all checked against their datasheets:
+Parts, all checked against their datasheets. If the owner adopts the sense-first scheme in "Sense before arming" below, these rows are replaced:
+- the CH340K;
+- the auto-program pair;
+- the EN capacitor;
+- the button wiring.
 
 | Role | Part | Notes |
 |---|---|---|
@@ -136,19 +140,198 @@ Size: about 9 ICs and small parts, about 22 passives, LEDs and two buttons. That
 3. **Protect the TXD line, not RXD.** If the adapter is seated one pitch left, the adapter's TXD meets BAT+: 4.2 V through 470 Ω, above the CH340K's 3.8 V limit. Fix with about 1–2.2 k in series, or a BAT54-class Schottky diode to the adapter's 3.3 V.
 4. **Current limit against running the camera.** 544–673 mA is enough for flashing, but below the camera's estimated 0.75 A peak. Running on the adapter alone may brown out. RILIM 28.7 k gives 825–989 mA, still inside the 1 A rule.
 5. **USB budget.** The adapter draws about 0.35–0.4 A normally, and up to about 0.8 A while a pin shorts during slide-on. That is over a strict USB 2.0 port's 500 mA. Accept and document it.
-6. **Sliding on.** The BAT+ pin can cross the camera's 3V3 dot, and the charger would then push the rail toward 4.2 V over about 30 ms *est.* Either test it on the bench, or enable the charger only once seated: the MCP73831 is off with PROG open, so a FET in the RPROG leg does it.
+6. **Sliding on.** The BAT+ pin can cross the camera's 3V3 dot, and the charger would then push the rail toward 4.2 V over about 30 ms *est.* Either test it on the bench, or enable the charger only once seated: the MCP73831 is off with PROG open, so a FET in the RPROG leg does it. "Sense before arming" below answers this, and shows that a slight turn makes it worse.
 7. **Smaller items:**
    - add about 10 µF on the adapter's 3.3 V near the TPS2553;
    - check the total VBUS capacitance;
    - use a red or green LED rather than white;
    - keep a separate esptool configuration for Windows, since `U` works only on Unix.
 
+## Sense before arming
+
+The owner asked a follow-up question. Could every adapter pin idle high-impedance or grounded, with software testing the contacts and aborting before it powers anything?
+
+**Yes, and it is worth doing.** In the model, if the adapter powered blindly, 27–37% of the wrong placements it can reach would do harm. Three things limit this answer:
+- it is a paper result until the signatures are measured;
+- it cannot stop a slip that happens after arming, only end it, and that needs cut-offs in hardware;
+- HOLD (problem 1) remains.
+
+Three runs worked on this independently, and two further runs checked them against the maker datasheets and the esptool sources. This section gives their results with the checks' corrections applied. Nothing is drawn.
+
+### What was modelled
+
+The model is a DC model of the camera's six-contact network:
+- R111 1 k bleed on 3V3;
+- R202 and R203 1 k on TX and RX;
+- R205 510 Ω and R204 4.7 k on BOOT;
+- F201 on BAT+;
+- the module's ESD diodes.
+
+The adapter's pins are placed on the geometry from `tools/build_contacts_footprint.py`. That geometry includes the dots, and also the bare-gold ground outline and the magnet collars.
+
+Each run swept the placements differently:
+- **Fingerprint run** ([adapter-fingerprint/](adapter-fingerprint/README.md), scripts and output kept):
+  - 4,532 electrically distinct placements, from ±5 mm offsets, both orientations and lift-offs;
+  - x 14 camera states, x 4 tolerance corners, x 23 stimulus patterns;
+  - tip radius 0.35 mm.
+- **Hardware run:** 12,322 positions, ±5 mm across and ±3 mm vertically, both orientations, three camera states.
+- **Firmware run:** 0.1 mm steps over ±5 x ±3.5 mm, plus a half turn. This gives 146 contact patterns.
+
+In all three runs, no placement reads as correct unless every pin is on its own dot, apart from the harmless cases below. That includes every one-pitch, two-pitch, diagonal and half-turn misplacement.
+
+### The test
+
+Each sensed pin has a 47 k stimulus resistor, switched to 3.3 V, to ground or to off, and a 100 k-series ADC input. The adapter's GND pin is the reference. The test takes two DC steps and reads eight values:
+
+- **S1:** all five pins high-Z. Read TX, BOOT and BAT+.
+- **S2:** 3V3 pulled down, the other four pulled up. Read all five.
+
+With the camera off, the accept bands are as follows. With the camera on, 3V3, TX, RX and BOOT read 3.11–3.40 V in S2, and BAT+ follows the cell:
+
+| Reading | S1, V | S2, V |
+|---|---|---|
+| 3V3 | about 0 | 0.12–0.20 (0.08–0.25 widened for ESD-diode spread) |
+| TX | about 0 | 0.57–0.90 (0.45–1.05) |
+| RX | — | 0.57–0.90 |
+| BOOT | about 0 | 0.42–0.52 (0.36–0.58) |
+| BAT+ | follows the cell; about 0 if the cell is open or the pack has tripped | the cell, or 3.11–3.36 if open |
+
+These bands are for this network only. The adapter circuit below uses a different one. Re-derive the bands with `adapter-fingerprint/run.py` on the network actually drawn, before any band goes into firmware.
+
+Some placements pass without being seated. All of them are harmless:
+- **BAT+ pin lifted.** The charger feeds an open pin. Report "BAT+ open: cell unknown", not "no cell". The other five pins reading seated does not prove BAT+ is on its dot.
+- **RX pin lifted with the camera on.** DC cannot see it. esptool's sync fails, which catches it.
+- **The GND pin on the BAT+ dot with a 0 V cell.** This passes only under policy A below.
+
+Counts by policy:
+- **Policy A** (accept a cell reading 0 V): 6 wrong placements pass, in 128 instances.
+- **Policy B** (reject a hard-low BAT+): 3 wrong placements pass, in 60 instances.
+
+The stimulus current reaches 197 µA per pin, when a misfit leaves the camera's ground 4.2 V below the adapter's. If 100 µA is a hard limit, use 82 k and re-derive the bands.
+
+### What it depends on
+
+1. **Every non-GND pin must be high-impedance in both polarities.**
+   - The range is −4.3 to +7.5 V against adapter ground, at no more than about 1 µA, powered or not.
+   - Without this, 36 reachable placements short the cell. For example, an upward slip of about 1.3 mm then shorts it at about 3.3 A with nothing switched on.
+   - So no part with a junction to adapter ground may sit directly on BAT+, 3V3 or BOOT:
+     - not a switched-off TPS2553 output;
+     - not the MCP73831's VBAT;
+     - not an open-drain GPIO;
+     - not a ground-referenced ESD diode.
+2. **The contact tip radius must be 0.25 mm or less** (an effective patch under 0.5 mm).
+   - At 0.35 mm, a tip 0.85 mm off centre can bridge its dot to the ground outline. On BAT+ that is a cell short of 1.8–2.8 A, which no test can prevent.
+   - At 0.25 mm there is no such bridge, and the pins stay seated up to 0.95 mm off centre.
+   - The Harwin finger heads are about 0.7 mm wide, so measure the real contact patch.
+3. **Test again just before each power step.** The test is a DC snapshot.
+   - Re-run the full active test within a few milliseconds before each enable.
+   - While waiting, repeat the active probes every 50–100 ms.
+   - Let S2 settle (about 0.5 s *est.*, or until the readings stop moving).
+   - If the camera is on, TX and BOOT may toggle. Average the readings, or require the camera to be off.
+4. **The ground outline and the magnet collars become contacts once the adapter slips.** They are ground. The one-pitch rules in `misfit()` (`tools/build_contacts_footprint.py`) ignore the collars: one pitch right puts the 3V3 and BOOT tips on a collar. The model includes the collars; whether `misfit()` should too is open.
+
+### Adapter circuit, as corrected
+
+| Role | Part | Notes |
+|---|---|---|
+| USB bridge, sequencer, watchdog | STM32C071KBU6 (UFQFPN32, 5 x 5 mm) | USB without a crystal (HSIUSB48 with clock recovery); 5 V-tolerant pins; ADC analog watchdog can trigger TIM1 (DS14693 Rev 2). Replaces the CH340K and the auto-program pair. New firmware (TinyUSB). Considered: CH32X035, SAMD11/SAMD21. Rejected: RP2040 (4 ADC inputs, needs a crystal) |
+| 3V3 to the camera | TPS2553DBVR-1 (latch-off), RILIM 43.2 k, EN 100 k to ground | **IN from the adapter's 3.3 V rail, not VBUS.** As first drawn it put 5 V on the camera's 3V3 contact (module absolute maximum 3.6 V). The rail must carry about 0.75 A *est.*; a TLV757P from 5 V would then dissipate about 1.3 W. Use a small buck or a separate regulator for the camera, with bulk capacitance so the MCU does not brown out at inrush |
+| Charger | MCP73831T-2ACI/OT, RPROG 10 k in series with an SI2312CDS (gate 100 k to ground) | PROG open turns the charger off |
+| Series switches, BAT+ and 3V3 | Back-to-back P-FET pair on each, gates 10 k to the common source | Off: blocks both polarities. On: the gates sit at adapter ground, so a pin dragged negative cannot pull the switch or charger output below about +\|VGS(th)\|, and the 673 mA and 100 mA limits really bound the fault. The project's SI2333DDS is rated 12 V; the check advises 20 V parts (not chosen) because the ESD clamp can exceed 12 V |
+| BOOT | Back-to-back SI2312 pair, 100 k from gates to common source, driven by a P-FET from the adapter's 3.3 V, off by default | The gate drive must float with the pin. Driving the gates from an MCU pin through a 1N4148W (first drawn) still lets the pair turn itself on when BOOT goes negative. An open-drain GPIO through 470 Ω is a direct ground clamp. Alternative: one N-FET with a Schottky diode in series with its drain |
+| Output current | INA2180A1, 0.2 Ω (3V3) and 1 Ω (BAT) | Detects the adapter leaving the camera. The first drawn threshold of 2 mA is inside the measurement error. Set it from the measured download-mode current, or zero the reading with the switches off at each arming |
+| UART | SN74LVC2G125 (Ioff; output enable pulled to Hi-Z) with 2.2 k series | Replaces the "protect TXD" fix in problem 3 |
+| ESD on the five pins | TPD1E10B06 bidirectional, ±6 V minimum breakdown | Replaces problem 2's ground diode |
+| Sense and probe, each pin | 100 k + 100 k divider to the ADC; 10 k probe with 47 k to ground at the MCU pin | Keeps the ADC pin at or below 3.75 V for +7.5 V on the contact |
+| Backstops with no CPU in the loop | Comparators on the 3V3 pin: above about 3.45 V, cut both outputs; below about 2.9 V while armed, cut 3V3 | See "What it cannot prevent" |
+| Enables | Every enable pulled to its off level. One of each output's two enables fed through an AC-coupled keep-alive from a timer, so it drops within about 1 ms if the clock stops, the CPU hangs or the MCU resets | Use opposite polarities for the two enables. Read AN2606 and keep the enables off every pin the ROM bootloader drives |
+| Kept from above | USB4110, 5.1 k CC, USBLC6-2SC6, TLV75733P for the adapter's own logic | |
+
+Rejected: LM66100 as the charger's switch. When disabled, its body diode still conducts from input to output (SLVSEZ8A pp. 4–5).
+
+**Size.** About 25 x 18 mm *est.*, against the first estimate of 20 x 13 mm. Ways to shrink it:
+- 4 x 0402 resistor arrays;
+- the INA2180 in WSON;
+- SOD-323 diodes;
+- dual-FET packages;
+- or the low parts on the bottom side, outside the contact pocket.
+
+**Pins.** The 32-pin package has no pin left for a button. Options:
+- use PF2-NRST and give up external reset;
+- read the button on an ADC channel;
+- use the 48-pin package.
+
+### Sequence
+
+1. **Sense.**
+   - All outputs off and every pin high-Z.
+   - Run S1 and S2 repeatedly. Readings must agree three times over 0.3 s.
+2. **Ready.** Repeat the active probes every 50–100 ms. Any change sends the adapter back to sense.
+3. **3V3, only when the host asks.**
+   - Re-run the full test.
+   - Hold BOOT low.
+   - Set both 3V3 enables.
+   - Check the steady current and the contact drop.
+   - The inrush test (40–220 µF *est.*) needs sampling at 50 kHz or more over the first 5 ms. Without that, drop it.
+4. **Confirm download mode.** Read the ROM banner on UART0 at 115200: match `(DOWNLOAD(` or `waiting for download`, not the date. Alternatively, esptool's SYNC answer.
+   - Only the ECO1 log was found; newer chips' wording is unverified.
+   - If the camera burns the ROM print off, only SYNC remains.
+5. **Charger last.**
+   - Run a toggle test: BAT+ must respond.
+   - Re-run the test, then turn on the PROG FET.
+   - If BAT+ reads open, either only program, or stop unless charge current appears within about 50 ms.
+6. **Monitor at 1 kHz or faster.** Cut both outputs on any of:
+   - the output current dropping (the adapter has left);
+   - BAT+ at 4.25 V or more (below the pack's own protection);
+   - the 3V3 pin out of band.
+7. **Fault.** Latch off until cleared (owner's choice, below).
+
+**DTR and RTS.** As first written, the emulation loses the download request under esptool's real line sequences. The camera then boots its application, which sets HOLD. The firmware must emulate the old EN delay:
+- Latch "boot requested" if DTR alone is seen at any time while EN is low.
+- Act on EN's release only after about 20 ms *est.* of stable lines, and only once the rail has decayed.
+- Test it against esptool's Classic and UnixTight sequences and the custom sequence above.
+
+TinyUSB has the callbacks for this: `tud_cdc_line_state_cb` and `tud_cdc_line_coding_cb`.
+
+**HOLD.** The adapter can detect it: the 3V3 pin stays up after the adapter switches off. It then reports it and refuses. It cannot reset the camera, so problem 1's firmware rule is still needed.
+
+### What it cannot prevent
+
+- **An upward slip while programming.**
+  - After the first pin leaves its dot, 0.30 mm more travel reaches a reverse-polarity contact through the collar or the outline. Charging, that takes 3.0 mm.
+  - The TPS2553 limit (544–673 mA, 2 µs response) and the series pair bound the fault.
+  - F201 tripping is not assured, and the pin-side FET dissipates watts until the cut.
+  - It is too fast for firmware. Nesting the magnets (fix 1) or a shroud removes it.
+- **A slide or turn while charging.** For straight slides, the charger cannot overdrive the camera's 3V3 rail: the worst case is 2.45 V, because the GND pin is then off ground. A 2.5° turn, though, lets the BAT+ pin reach the 3V3 dot while the GND pin is on the outline. With the camera running, 100 mA lifts that rail from 3.3 to 3.6 V in 0.14–0.5 ms *est.* The 3.45 V comparator is therefore essential, not optional. Future scans should include turns of at least ±10°.
+- **Shorted protection.** A shorted series FET silently removes one of the two barriers. Self-test while lifted (the test reads nothing): enable each output with its pair off, and check that the pin stays near 0 V.
+- **Unmeasured figures.** Every band and threshold here is a paper figure. The unpowered module's load on the 3V3 rail is not modelled.
+
+### Owner decisions
+
+1. **Strict: all six pins correct before any output, charge-only included.** Recommended.
+2. **Reject a hard-low BAT+ (policy B).** This catches a BAT+ tip shorted to the outline. It relies on the pack's protection never showing a low-impedance source below about 2.75 V, and it refuses a pack that really reads 0 V. Recommended.
+3. **Never power 3V3 unless the host asks.** Recommended: powering it boots the application, which sets HOLD.
+4. **Clearing a fault: lift the adapter off, or press a button.** The button costs a pin.
+5. **The 0.30 mm program-mode slip margin.** Options: nest the magnets, add a shroud, or accept a bounded fault during short program sessions.
+6. **Contacts with a tip radius of 0.25 mm or less.** Measured, not taken from the catalogue.
+7. **Problem 1's HOLD rule in the camera firmware.**
+8. **Whether `misfit()` should model the collars.**
+
 ## First-adapter tests
 
 1. Measure the pull of one real 3x1/3x2 pair before choosing contacts.
 2. Scope EN, 3V3 and BOOT at plug-in, on a data host and on a power-only source, and during esptool's sequences on Windows and Linux.
 3. Measure the camera's rail decay and its current in download mode.
-4. Check item 8 of the board report: back-feed through U101 with a flat cell.
+4. Check item 8 of the board report: back-feed through U101 with a flat cell. If it happens, it changes the no-cell signature, and BAT+ could follow 3V3.
+5. Measure the six signatures on a real camera in each state:
+   - off;
+   - no cell or a flat cell;
+   - running;
+   - download mode.
+
+   Measure them in the misfit positions too. Then re-derive the bands with `adapter-fingerprint/run.py` on the drawn network.
+6. Measure the chosen contact's real tip patch (it must be 0.25 mm radius or less).
+7. Force a short and a reversal on each output, and time the cut. Measure the camera's download-mode current and its rail capacitance.
 
 ## Sources
 
@@ -165,5 +348,21 @@ The maker datasheets read, with page references, are recorded in the research ru
 - onsemi MBT3904DW1;
 - GCT USB4110, USB4500 and USB4510 drawings;
 - the Grepow cell specification in the repository.
+
+The sense-first runs, with page references in their results:
+- ST DS14693 Rev 2 (STM32C071);
+- TI SLVS841G (TPS2553), SLVSEZ8A (LM66100), INA2180, SN74LVC2G125 and TPD1E10B06;
+- Microchip DS20001984H (MCP73831);
+- Vishay SI2333DDS and SI2312CDS;
+- WCH CH32X035 V2.2;
+- Atmel-42363 (SAMD11), and the SAMD21 and RP2040 datasheets;
+- the ESP32-P4 datasheet and an ECO1 ROM log;
+- the esptool sources, and TinyUSB commit 9adcc93.
+
+Not read:
+- the STM32C071 reference manual: can the analog watchdog trigger the cut through TIM1 with no CPU?;
+- AN2606: which pins the ROM bootloader drives.
+
+The TPS2553's EN turn-off time and the MCP73831's shutdown time are not specified, so the fast cut rests on the series pairs.
 
 Magnet figures come from supermagnete's S-03-01-N and S-03-02-N product data. Two independent calculations of the model agree to 0.01 N.

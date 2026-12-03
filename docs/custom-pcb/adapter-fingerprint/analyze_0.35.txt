@@ -1,0 +1,163 @@
+results_0.35: Newton step at exit > 1e-4 V in 161 of 5837216 instances; > 1e-3 V in 0
+
+===== A: as asked - every cell state accepted, 0 V and 1.5 V low-impedance cells included
+families: OFF, cell 0.0-1.5 V; OFF, cell 1.5-2.7 V; OFF, cell 2.7-3.0 V; OFF, cell 3.0-3.7 V; OFF, cell 3.7-4.2 V; OFF, cell open; OFF, pack OD-tripped; ON, cell 2.8-3.7 V; ON, cell 3.7-4.2 V
+4531 wrong electrical placements x 14 states x 4 corners: instances no reading in the library can reject: 128 (placements: 6)
+minimal stimulus patterns (greedy): ['3V3 L, rest H', 'all Z'] ; left uncovered: 0
+readings needed within them (8): ['[3V3 L, rest H] read 3V3', '[all Z] read BAT+', '[3V3 L, rest H] read BOOT', '[3V3 L, rest H] read TX', '[3V3 L, rest H] read RX', '[all Z] read TX', '[3V3 L, rest H] read BAT+', '[all Z] read BOOT'] ; left: 0
+fewest single readings over the whole library (8): ['[BOOT L, rest H] read BOOT', '[RX H, rest L] read BAT+', '[BOOT H, rest L] read BOOT', '[3V3 L, rest H] read BAT+', '[3V3 L, rest H] read 3V3', '[TX H] read TX', '[RX H] read RX', '[all Z] read TX'] ; left: 0
+bands (accept, V) for the readings within the chosen patterns:
+    [all Z] read 3V3
+        OFF, cell 0.0-1.5 V: -0.03..+0.03; OFF, cell 1.5-2.7 V: -0.03..+0.03; OFF, cell 2.7-3.0 V: -0.03..+0.03; OFF, cell 3.0-3.7 V: -0.03..+0.03; OFF, cell 3.7-4.2 V: -0.03..+0.03; OFF, cell open: -0.03..+0.03; OFF, pack OD-tripped: -0.03..+0.03; ON, cell 2.8-3.7 V: +3.14..+3.40; ON, cell 3.7-4.2 V: +3.14..+3.40
+  * [all Z] read TX
+        OFF, cell 0.0-1.5 V: -0.03..+0.03; OFF, cell 1.5-2.7 V: -0.03..+0.03; OFF, cell 2.7-3.0 V: -0.03..+0.03; OFF, cell 3.0-3.7 V: -0.03..+0.03; OFF, cell 3.7-4.2 V: -0.03..+0.03; OFF, cell open: -0.03..+0.03; OFF, pack OD-tripped: -0.03..+0.03; ON, cell 2.8-3.7 V: +3.14..+3.39; ON, cell 3.7-4.2 V: +3.14..+3.39
+    [all Z] read RX
+        OFF, cell 0.0-1.5 V: -0.03..+0.03; OFF, cell 1.5-2.7 V: -0.03..+0.03; OFF, cell 2.7-3.0 V: -0.03..+0.03; OFF, cell 3.0-3.7 V: -0.03..+0.03; OFF, cell 3.7-4.2 V: -0.03..+0.03; OFF, cell open: -0.03..+0.03; OFF, pack OD-tripped: -0.03..+0.03; ON, cell 2.8-3.7 V: -0.03..+3.36; ON, cell 3.7-4.2 V: -0.03..+3.36
+  * [all Z] read BOOT
+        OFF, cell 0.0-1.5 V: -0.03..+0.03; OFF, cell 1.5-2.7 V: -0.03..+0.03; OFF, cell 2.7-3.0 V: -0.03..+0.03; OFF, cell 3.0-3.7 V: -0.03..+0.03; OFF, cell 3.7-4.2 V: -0.03..+0.03; OFF, cell open: -0.03..+0.03; OFF, pack OD-tripped: -0.03..+0.03; ON, cell 2.8-3.7 V: +3.14..+3.39; ON, cell 3.7-4.2 V: +3.14..+3.39
+  * [all Z] read BAT+
+        OFF, cell 0.0-1.5 V: -0.03..+1.56; OFF, cell 1.5-2.7 V: +1.41..+2.78; OFF, cell 2.7-3.0 V: +2.56..+3.09; OFF, cell 3.0-3.7 V: +2.85..+3.43; OFF, cell 3.7-4.2 V: +3.17..+3.43; OFF, cell open: -0.03..+0.03; OFF, pack OD-tripped: -0.03..+0.03; ON, cell 2.8-3.7 V: +2.66..+3.43; ON, cell 3.7-4.2 V: +3.17..+3.43
+  * [3V3 L, rest H] read 3V3
+        OFF, cell 0.0-1.5 V: +0.12..+0.20; OFF, cell 1.5-2.7 V: +0.12..+0.20; OFF, cell 2.7-3.0 V: +0.12..+0.20; OFF, cell 3.0-3.7 V: +0.12..+0.20; OFF, cell 3.7-4.2 V: +0.12..+0.20; OFF, cell open: +0.12..+0.20; OFF, pack OD-tripped: +0.12..+0.20; ON, cell 2.8-3.7 V: +3.14..+3.40; ON, cell 3.7-4.2 V: +3.14..+3.40
+  * [3V3 L, rest H] read TX
+        OFF, cell 0.0-1.5 V: +0.57..+0.90; OFF, cell 1.5-2.7 V: +0.57..+0.90; OFF, cell 2.7-3.0 V: +0.57..+0.90; OFF, cell 3.0-3.7 V: +0.57..+0.90; OFF, cell 3.7-4.2 V: +0.57..+0.90; OFF, cell open: +0.57..+0.90; OFF, pack OD-tripped: +0.57..+0.90; ON, cell 2.8-3.7 V: +3.14..+3.39; ON, cell 3.7-4.2 V: +3.14..+3.39
+  * [3V3 L, rest H] read RX
+        OFF, cell 0.0-1.5 V: +0.57..+0.90; OFF, cell 1.5-2.7 V: +0.57..+0.90; OFF, cell 2.7-3.0 V: +0.57..+0.90; OFF, cell 3.0-3.7 V: +0.57..+0.90; OFF, cell 3.7-4.2 V: +0.57..+0.90; OFF, cell open: +0.57..+0.90; OFF, pack OD-tripped: +0.57..+0.90; ON, cell 2.8-3.7 V: +3.11..+3.38; ON, cell 3.7-4.2 V: +3.11..+3.38
+  * [3V3 L, rest H] read BOOT
+        OFF, cell 0.0-1.5 V: +0.42..+0.52; OFF, cell 1.5-2.7 V: +0.42..+0.52; OFF, cell 2.7-3.0 V: +0.42..+0.52; OFF, cell 3.0-3.7 V: +0.42..+0.52; OFF, cell 3.7-4.2 V: +0.42..+0.52; OFF, cell open: +0.42..+0.52; OFF, pack OD-tripped: +0.42..+0.52; ON, cell 2.8-3.7 V: +3.14..+3.39; ON, cell 3.7-4.2 V: +3.14..+3.39
+  * [3V3 L, rest H] read BAT+
+        OFF, cell 0.0-1.5 V: -0.03..+1.56; OFF, cell 1.5-2.7 V: +1.41..+2.78; OFF, cell 2.7-3.0 V: +2.56..+3.09; OFF, cell 3.0-3.7 V: +2.85..+3.43; OFF, cell 3.7-4.2 V: +3.17..+3.43; OFF, cell open: +3.11..+3.36; OFF, pack OD-tripped: +2.85..+3.09; ON, cell 2.8-3.7 V: +2.66..+3.43; ON, cell 3.7-4.2 V: +3.17..+3.43
+wrong instances accepted with the chosen readings: 128 (equal to the library limit: True)
+accepted wrong placements, the camera states in which they pass, how they arise, and the effect of powering:
+  GND>GND 3V3>3V3 TX>TX RX>RX BOOT>BOOT BAT+>BAT++gnd   [157 grid positions, 0 lift-off variants; nearest offset 0.4 mm; e.g. ['geo', [-1.0, -0.3, 1, 0.0]]]
+      OFF cell 0.0 V                                   -> no harm found
+      OFF cell 1.5 V                                   -> 0.99 A through F201 (above 0.35 A hold: fuse trips)   (before power: 1.00 A in F201)
+      OFF cell 2.7 V                                   -> 1.79 A through F201 (above 0.35 A hold: fuse trips)   (before power: 1.80 A in F201)
+      OFF cell 3.0 V                                   -> 1.99 A through F201 (above 0.35 A hold: fuse trips)   (before power: 2.00 A in F201)
+      OFF cell 3.7 V                                   -> 2.46 A through F201 (above 0.35 A hold: fuse trips)   (before power: 2.47 A in F201)
+      OFF cell 4.2 V                                   -> 2.79 A through F201 (above 0.35 A hold: fuse trips)   (before power: 2.80 A in F201)
+      OFF cell open                                    -> no harm found
+      OFF pack OD-tripped (2.6 V behind charge diode)  -> no harm found
+  GND>GND 3V3>3V3 TX>TX RX>RX BOOT>BOOT BAT+>-   [47 grid positions, 9 lift-off variants; nearest offset 0.54 mm; e.g. ['geo', [-0.7, 0.2, 1, -10.0]]]
+      OFF cell 0.0 V                                   -> no harm found
+      OFF cell 1.5 V                                   -> no harm found
+      OFF cell 2.7 V                                   -> no harm found
+      OFF cell 3.0 V                                   -> no harm found
+      OFF cell 3.7 V                                   -> no harm found
+      OFF cell 4.2 V                                   -> no harm found
+      OFF cell open                                    -> no harm found
+      OFF pack OD-tripped (2.6 V behind charge diode)  -> no harm found
+  GND>GND 3V3>3V3 TX>TX RX>RX BOOT>BOOT BAT+>GND   [19 grid positions, 0 lift-off variants; nearest offset 0.54 mm; e.g. ['geo', [-0.8, 0.1, 1, -10.0]]]
+      OFF cell 0.0 V                                   -> no harm found
+      OFF cell 1.5 V                                   -> no harm found
+      OFF cell 2.7 V                                   -> no harm found
+      OFF cell 3.0 V                                   -> no harm found
+      OFF cell 3.7 V                                   -> no harm found
+      OFF cell 4.2 V                                   -> no harm found
+      OFF cell open                                    -> no harm found
+      OFF pack OD-tripped (2.6 V behind charge diode)  -> no harm found
+  GND>BAT+ 3V3>3V3 TX>TX RX>RX BOOT>BOOT BAT+>GND   [6 grid positions, 0 lift-off variants; nearest offset 0.7 mm; e.g. ['geo', [-0.1, -0.7, 1, 10.0]]]
+      OFF cell 0.0 V                                   -> cell discharged at 113 mA into the adapter
+  GND>BAT+ 3V3>3V3 TX>TX RX>RX BOOT>BOOT BAT+>-   [0 grid positions, 1 lift-off variants; nearest offset None mm; e.g. ['lift', ['GND>BAT+ 3V3>3V3 TX>TX RX>RX BOOT>BOOT BAT+>gndart', ['BAT+']]]]
+      OFF cell 0.0 V                                   -> no harm found
+  GND>GND 3V3>3V3 TX>TX RX>- BOOT>BOOT BAT+>BAT+   [0 grid positions, 3 lift-off variants; nearest offset None mm; e.g. ['lift', ['GND>GND 3V3>3V3 TX>TX RX>RX BOOT>BOOT BAT+>BAT+', ['RX']]]]
+      ON cell 2.8 V, RX floating                       -> no harm found
+      ON cell 2.8 V, RX pull-up                        -> no harm found
+      ON cell 3.7 V, RX floating                       -> no harm found
+      ON cell 3.7 V, RX pull-up                        -> no harm found
+      ON cell 4.2 V, RX floating                       -> no harm found
+      ON cell 4.2 V, RX pull-up                        -> no harm found
+
+===== B: a protected pack never shows a low-impedance source below its 2.8 V over-discharge cut-off, so BAT+ hard-low is rejected
+families: OFF, cell 2.7-3.0 V; OFF, cell 3.0-3.7 V; OFF, cell 3.7-4.2 V; OFF, cell open; OFF, pack OD-tripped; ON, cell 2.8-3.7 V; ON, cell 3.7-4.2 V
+4531 wrong electrical placements x 14 states x 4 corners: instances no reading in the library can reject: 60 (placements: 3)
+minimal stimulus patterns (greedy): ['3V3 L, rest H', 'all Z'] ; left uncovered: 0
+readings needed within them (8): ['[3V3 L, rest H] read 3V3', '[all Z] read BAT+', '[3V3 L, rest H] read BOOT', '[3V3 L, rest H] read TX', '[3V3 L, rest H] read BAT+', '[all Z] read BOOT', '[3V3 L, rest H] read RX', '[all Z] read TX'] ; left: 0
+fewest single readings over the whole library (8): ['[BOOT L, rest H] read BOOT', '[RX H, rest L] read BAT+', '[BOOT H, rest L] read BOOT', '[3V3 L, rest H] read BAT+', '[3V3 L, rest H] read 3V3', '[TX H] read TX', '[RX H] read RX', '[all Z] read TX'] ; left: 0
+bands (accept, V) for the readings within the chosen patterns:
+    [all Z] read 3V3
+        OFF, cell 2.7-3.0 V: -0.03..+0.03; OFF, cell 3.0-3.7 V: -0.03..+0.03; OFF, cell 3.7-4.2 V: -0.03..+0.03; OFF, cell open: -0.03..+0.03; OFF, pack OD-tripped: -0.03..+0.03; ON, cell 2.8-3.7 V: +3.14..+3.40; ON, cell 3.7-4.2 V: +3.14..+3.40
+  * [all Z] read TX
+        OFF, cell 2.7-3.0 V: -0.03..+0.03; OFF, cell 3.0-3.7 V: -0.03..+0.03; OFF, cell 3.7-4.2 V: -0.03..+0.03; OFF, cell open: -0.03..+0.03; OFF, pack OD-tripped: -0.03..+0.03; ON, cell 2.8-3.7 V: +3.14..+3.39; ON, cell 3.7-4.2 V: +3.14..+3.39
+    [all Z] read RX
+        OFF, cell 2.7-3.0 V: -0.03..+0.03; OFF, cell 3.0-3.7 V: -0.03..+0.03; OFF, cell 3.7-4.2 V: -0.03..+0.03; OFF, cell open: -0.03..+0.03; OFF, pack OD-tripped: -0.03..+0.03; ON, cell 2.8-3.7 V: -0.03..+3.36; ON, cell 3.7-4.2 V: -0.03..+3.36
+  * [all Z] read BOOT
+        OFF, cell 2.7-3.0 V: -0.03..+0.03; OFF, cell 3.0-3.7 V: -0.03..+0.03; OFF, cell 3.7-4.2 V: -0.03..+0.03; OFF, cell open: -0.03..+0.03; OFF, pack OD-tripped: -0.03..+0.03; ON, cell 2.8-3.7 V: +3.14..+3.39; ON, cell 3.7-4.2 V: +3.14..+3.39
+  * [all Z] read BAT+
+        OFF, cell 2.7-3.0 V: +2.56..+3.09; OFF, cell 3.0-3.7 V: +2.85..+3.43; OFF, cell 3.7-4.2 V: +3.17..+3.43; OFF, cell open: -0.03..+0.03; OFF, pack OD-tripped: -0.03..+0.03; ON, cell 2.8-3.7 V: +2.66..+3.43; ON, cell 3.7-4.2 V: +3.17..+3.43
+  * [3V3 L, rest H] read 3V3
+        OFF, cell 2.7-3.0 V: +0.12..+0.20; OFF, cell 3.0-3.7 V: +0.12..+0.20; OFF, cell 3.7-4.2 V: +0.12..+0.20; OFF, cell open: +0.12..+0.20; OFF, pack OD-tripped: +0.12..+0.20; ON, cell 2.8-3.7 V: +3.14..+3.40; ON, cell 3.7-4.2 V: +3.14..+3.40
+  * [3V3 L, rest H] read TX
+        OFF, cell 2.7-3.0 V: +0.57..+0.90; OFF, cell 3.0-3.7 V: +0.57..+0.90; OFF, cell 3.7-4.2 V: +0.57..+0.90; OFF, cell open: +0.57..+0.90; OFF, pack OD-tripped: +0.57..+0.90; ON, cell 2.8-3.7 V: +3.14..+3.39; ON, cell 3.7-4.2 V: +3.14..+3.39
+  * [3V3 L, rest H] read RX
+        OFF, cell 2.7-3.0 V: +0.57..+0.90; OFF, cell 3.0-3.7 V: +0.57..+0.90; OFF, cell 3.7-4.2 V: +0.57..+0.90; OFF, cell open: +0.57..+0.90; OFF, pack OD-tripped: +0.57..+0.90; ON, cell 2.8-3.7 V: +3.11..+3.38; ON, cell 3.7-4.2 V: +3.11..+3.38
+  * [3V3 L, rest H] read BOOT
+        OFF, cell 2.7-3.0 V: +0.42..+0.52; OFF, cell 3.0-3.7 V: +0.42..+0.52; OFF, cell 3.7-4.2 V: +0.42..+0.52; OFF, cell open: +0.42..+0.52; OFF, pack OD-tripped: +0.42..+0.52; ON, cell 2.8-3.7 V: +3.14..+3.39; ON, cell 3.7-4.2 V: +3.14..+3.39
+  * [3V3 L, rest H] read BAT+
+        OFF, cell 2.7-3.0 V: +2.56..+3.09; OFF, cell 3.0-3.7 V: +2.85..+3.43; OFF, cell 3.7-4.2 V: +3.17..+3.43; OFF, cell open: +3.11..+3.36; OFF, pack OD-tripped: +2.85..+3.09; ON, cell 2.8-3.7 V: +2.66..+3.43; ON, cell 3.7-4.2 V: +3.17..+3.43
+wrong instances accepted with the chosen readings: 60 (equal to the library limit: True)
+accepted wrong placements, the camera states in which they pass, how they arise, and the effect of powering:
+  GND>GND 3V3>3V3 TX>TX RX>RX BOOT>BOOT BAT+>-   [47 grid positions, 9 lift-off variants; nearest offset 0.54 mm; e.g. ['geo', [-0.7, 0.2, 1, -10.0]]]
+      OFF cell 0.0 V                                   -> no harm found
+      OFF cell 1.5 V                                   -> no harm found
+      OFF cell 2.7 V                                   -> no harm found
+      OFF cell 3.0 V                                   -> no harm found
+      OFF cell 3.7 V                                   -> no harm found
+      OFF cell 4.2 V                                   -> no harm found
+      OFF cell open                                    -> no harm found
+      OFF pack OD-tripped (2.6 V behind charge diode)  -> no harm found
+  GND>BAT+ 3V3>3V3 TX>TX RX>RX BOOT>BOOT BAT+>-   [0 grid positions, 1 lift-off variants; nearest offset None mm; e.g. ['lift', ['GND>BAT+ 3V3>3V3 TX>TX RX>RX BOOT>BOOT BAT+>gndart', ['BAT+']]]]
+      OFF cell 0.0 V                                   -> no harm found
+  GND>GND 3V3>3V3 TX>TX RX>- BOOT>BOOT BAT+>BAT+   [0 grid positions, 3 lift-off variants; nearest offset None mm; e.g. ['lift', ['GND>GND 3V3>3V3 TX>TX RX>RX BOOT>BOOT BAT+>BAT+', ['RX']]]]
+      ON cell 2.8 V, RX floating                       -> no harm found
+      ON cell 2.8 V, RX pull-up                        -> no harm found
+      ON cell 3.7 V, RX floating                       -> no harm found
+      ON cell 3.7 V, RX pull-up                        -> no harm found
+      ON cell 4.2 V, RX floating                       -> no harm found
+      ON cell 4.2 V, RX pull-up                        -> no harm found
+
+FINGERPRINTS (V; readings at 3V3, TX, RX, BOOT, BAT+; tolerance corner 0):
+  seated             GND>GND 3V3>3V3 TX>TX RX>RX BOOT>BOOT BAT+>BAT+
+     OFF cell 0.0 V             all Z: 0.00 0.00 0.00 0.00 0.00 | 3V3 L, rest H: 0.16 0.84 0.84 0.47 0.00
+     OFF cell 3.7 V             all Z: 0.00 0.00 0.00 0.00 3.30 | 3V3 L, rest H: 0.16 0.84 0.84 0.47 3.30
+     OFF cell open              all Z: 0.00 0.00 0.00 0.00 0.00 | 3V3 L, rest H: 0.16 0.84 0.84 0.47 3.24
+     ON cell 3.7 V, RX floating all Z: 3.27 3.27 0.00 3.26 3.30 | 3V3 L, rest H: 3.27 3.27 3.24 3.26 3.30
+  one pitch left     GND>- 3V3>RX TX>GND RX>BAT+ BOOT>TX BAT+>-
+     OFF cell 0.0 V             all Z: 0.00 0.00 0.00 0.00 0.00 | 3V3 L, rest H: 1.79 2.45 2.45 3.03 3.24
+     OFF cell 3.7 V             all Z: 0.00 0.00 3.30 0.00 0.00 | 3V3 L, rest H: 0.73 1.35 3.30 2.02 3.24
+     OFF cell open              all Z: 0.00 0.00 0.00 0.00 0.00 | 3V3 L, rest H: 1.52 2.17 3.24 2.78 3.24
+     ON cell 3.7 V, RX floating all Z: 0.00 0.00 3.28 2.89 0.00 | 3V3 L, rest H: 0.16 0.73 3.30 3.30 3.24
+  one pitch right    GND>TX 3V3>gndart TX>BOOT RX>3V3 BOOT>gndart BAT+>RX
+     OFF cell 0.0 V             all Z: 0.00 0.00 0.00 0.00 0.00 | 3V3 L, rest H: 0.82 1.18 0.95 0.82 1.61
+     OFF cell 3.7 V             all Z: 0.00 0.00 0.00 0.00 0.00 | 3V3 L, rest H: 0.82 1.18 0.95 0.82 1.61
+     OFF cell open              all Z: 0.00 0.00 0.00 0.00 0.00 | 3V3 L, rest H: 0.82 1.18 0.95 0.82 1.61
+     ON cell 3.7 V, RX floating all Z: 0.00 0.17 0.17 0.00 0.00 | 3V3 L, rest H: 0.00 0.68 0.42 0.00 1.09
+  one row up         GND>BAT+ 3V3>- TX>RX RX>- BOOT>3V3 BAT+>-
+     OFF cell 0.0 V             all Z: 0.00 0.00 0.00 0.00 0.00 | 3V3 L, rest H: 0.00 0.80 3.24 0.12 3.24
+     OFF cell 3.7 V             all Z: 0.00 0.00 0.00 0.00 0.00 | 3V3 L, rest H: 0.00 0.00 3.24 0.00 3.24
+     OFF cell open              all Z: 0.00 0.00 0.00 0.00 0.00 | 3V3 L, rest H: 0.00 2.08 3.24 1.45 3.24
+     ON cell 3.7 V, RX floating all Z: 0.00 0.00 0.00 0.00 0.00 | 3V3 L, rest H: 0.00 0.30 3.24 0.00 3.24
+  one row down       GND>- 3V3>BOOT TX>- RX>TX BOOT>- BAT+>GND
+     OFF cell 0.0 V             all Z: 0.00 0.00 0.00 0.00 0.00 | 3V3 L, rest H: 1.81 3.24 2.62 3.24 2.04
+     OFF cell 3.7 V             all Z: 0.00 0.00 0.00 0.00 0.00 | 3V3 L, rest H: 1.81 3.24 2.62 3.24 2.04
+     OFF cell open              all Z: 0.00 0.00 0.00 0.00 0.00 | 3V3 L, rest H: 1.81 3.24 2.62 3.24 2.04
+     ON cell 3.7 V, RX floating all Z: 2.89 0.00 2.89 0.00 0.00 | 3V3 L, rest H: 3.04 3.24 3.30 3.24 0.08
+  turned half a turn GND>gndart 3V3>- TX>- RX>- BOOT>- BAT+>gndart
+     OFF cell 0.0 V             all Z: 0.00 0.00 0.00 0.00 0.00 | 3V3 L, rest H: 0.00 3.24 3.24 3.24 0.00
+     OFF cell 3.7 V             all Z: 0.00 0.00 0.00 0.00 0.00 | 3V3 L, rest H: 0.00 3.24 3.24 3.24 0.00
+     OFF cell open              all Z: 0.00 0.00 0.00 0.00 0.00 | 3V3 L, rest H: 0.00 3.24 3.24 3.24 0.00
+     ON cell 3.7 V, RX floating all Z: 0.00 0.00 0.00 0.00 0.00 | 3V3 L, rest H: 0.00 3.24 3.24 3.24 0.00
+
+MAXIMA over every placement, state, corner and pattern (sense mode, power paths off):
+  current through the adapter 3V3  pin:  197.4 uA  (GND>BAT+ 3V3>3V3+gnd TX>- RX>- BOOT>- BAT+>- / OFF cell 4.2 V / 3V3 H)
+  current through the adapter TX   pin:  178.3 uA  (GND>BAT+ 3V3>- TX>RX RX>- BOOT>3V3+gnd BAT+>- / OFF cell 4.2 V / TX H)
+  current through the adapter RX   pin:  197.4 uA  (GND>BAT+ 3V3>- TX>- RX>RX+gnd BOOT>- BAT+>- / OFF cell 4.2 V / RX H)
+  current through the adapter BOOT pin:  197.4 uA  (GND>BAT+ 3V3>- TX>- RX>- BOOT>3V3+gnd BAT+>- / OFF cell 4.2 V / BOOT H)
+  current through the adapter BAT+ pin:  197.4 uA  (GND>BAT+ 3V3>- TX>- RX>- BOOT>- BAT+>GND / OFF cell 4.2 V / BAT+ H)
+  current through the adapter GND pin (sum of the five):  951.7 uA  (GND>BAT+ 3V3>3V3+gnd TX>RX RX>GND BOOT>BOOT BAT+>GND / OFF cell 4.2 V / all H)
+  through R202/R203/R205 into a module pin, camera OFF: 280.1 uA (R205, GND>BOOT 3V3>GND TX>TX RX>GND BOOT>GND BAT+>GND / OFF cell 0.0 V / all H)
+  in any module ESD diode, camera OFF: 269.0 uA
+  through R202/R203/R205 with the camera ON (includes the module driving TX into a tip short): 3.17 mA
+  into an adapter MCU clamp diode: 79.4 uA
+  adapter pin voltage range: -4.20 .. 6.32 V (relative to adapter ground)
+  camera 3V3 rail raised by stimuli with the camera OFF: max 0.655 V
