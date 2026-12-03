@@ -1,6 +1,6 @@
 # ESP32-P4 beta board: report on the generated board package
 
-**Status, December 2, 2026: a complete routed board with fabrication files exists. Nothing has been ordered and nothing has been checked against a part, a module or a board. The package was built by scripts while the owner was away and then cut down with the owner on December 2; it has had one independent review (circuit, routing, fabrication), whose findings are acted on below.**
+**Status, December 2, 2026: a complete routed board with fabrication files exists. Nothing has been ordered and nothing has been checked against a part, a module or a board. The package was built by scripts while the owner was away and then cut down with the owner on December 2; it has had one independent review (circuit, routing, fabrication), a routing pass checked in three rounds, and a last independent check of the fabrication files; their findings are acted on below.**
 
 This report states what the package is, what was decided without the owner, what was checked and how, and what must be looked at with parts in hand. The reasons for decisions are in the notes ([decisions](../decisions/NOTES.md), [prototype](../prototype/NOTES.md), [power](../power/NOTES.md)). The conventions of the build are in [hardware/beta/p4/README.md](../../hardware/beta/p4/README.md). The [hardware questions document](p4-hardware-questions.md) is the study the design started from; where the two differ, this report and the circuit files are the board.
 
@@ -41,7 +41,7 @@ Each of these is mine and can be reversed. The ones marked **(reverses a reply)*
 | Decision | Why | To reverse |
 |---|---|---|
 | Contact order: top BAT+, RX, 3V3; bottom GND, TX, BOOT | Ground beside the cell contact, so a short there opens the fuse; ground and 3.3 V at opposite corners, so a misplaced adapter never has both supply pins on contacts | `PADS` in `tools/build_contacts_footprint.py` |
-| A resettable fuse (F201, 0.35 A hold) between the cell and its contact, where the owner asked for a direct connection | The cell's positive terminal is bare gold on a face that lives in a pocket, 0.8 mm from ground | Fit a 0 ohm part on the same pads |
+| A resettable fuse (F201, 0.35 A hold) between the cell and its contact, where the owner asked for a direct connection | The cell's positive terminal is bare gold on a face that lives in a pocket, 0.8 mm from the ground contact and 0.5 mm from the bare ground outline | Fit a 0 ohm part on the same pads |
 | 1 k back in the TX line and in the RX line, and 510 ohm in BOOT, on the board **(reverses a reply: the owner moved the UART resistors to the adapter)** | The review found that cell voltage on a bare TX contact (its diagonal neighbour, 1.7 mm away) feeds the whole 3.3 V rail through the pin's protection diode, and that a misplaced adapter can do the same through BOOT. A resistor on the adapter cannot protect a pin on the board | Fit 0 ohm parts |
 | The orientation sensor's interrupt is not connected | It had been moved to module pad 21, which the module joins to the radio chip inside. The camera cannot be woken by the sensor anyway; firmware reads the orientation when it takes a picture | Wire INT1 to pad 19 (GPIO4) in `sensors.json` and `module.json` |
 | The radio chip's three test pads are gone | Their tracks were 22 and 25 mm open-ended conductors along the antenna's ground edge; the radio chip can be updated through the main chip, and its pads on the module's edge can still be probed | Restore TP203 to TP205 in `module.json` |
@@ -52,7 +52,7 @@ Each of these is mine and can be reversed. The ones marked **(reverses a reply)*
 | Cell divider 10 k over 4.7 k | With its capacitor removed the ADC needs a low source resistance; it draws 0.3 mA only while the camera is on | `power.json` |
 | BOOT pull-up 4.7 k, not 10 k | BOOT is on the face the user holds; a firm pull-up keeps a damp finger from selecting download mode | `module.json` |
 | One camera data pair has P and N exchanged at the connector | It lets all three pairs reach the module on one layer with no vias; the sensor undoes it with one register | See "Firmware must" below |
-| Polarity marks (+ and -) printed at the cell and charge pads | The cell is wired by hand and nothing survives a reversed cell | `silkscreen()` in `tools/build_p4_board.py` |
+| Polarity marks printed on the front silkscreen at the cell and charge pads: + at J101 and J103, - at J102 and J104. The build stops if a mark finds no place | The cell is wired by hand and nothing survives a reversed cell | `silkscreen()` in `tools/build_p4_board.py` |
 
 The slot's connector-side edge moved 0.5 mm (owner agreed, December 2). The contact row itself, its place and the magnets are the owner's choice (candidate B).
 
@@ -61,13 +61,14 @@ The slot's connector-side edge moved 0.5 mm (owner agreed, December 2). The cont
 - **Circuit files against their conventions** (`tools/check_p4_circuit.py`): every footprint exists, every pad is listed once, one source per supply net, and no net on module pad 21. 0 problems.
 - **Schematic against the circuit files** (`tools/check_p4_schematic.py`): the schematic's netlist equals the circuit files, and KiCad's electrical rule check passes.
 - **Board against the schematic and the fabricator's rules** (KiCad's design-rule check with zones filled, schematic parity on). See "Routing" for the result of the last build.
-- **Fabrication files** (`tools/build_p4_fab.py`): nothing on the back silkscreen; the back mask has exactly the lettering's and the contact row's openings; no via has a mask opening; the six contact holes are open on both faces; no paste on unfitted footprints; the numbers in the order note are taken from the drill files.
+- **Fabrication files** (`tools/build_p4_fab.py`): nothing on the back silkscreen; the back mask has only the lettering's and the contact row's openings and those of three other unplated holes (the LED's and the two dial windows); no via has a mask opening; the six contact holes are open on both faces; no paste on unfitted footprints; the numbers in the order note are taken from the drill files.
 - **Pin-outs.** Each block's pin numbers were read from a stored or fetched datasheet page, cited in the circuit file, and checked by a second reader when the block was written.
 - **Independent review, December 2.** Three reviewers (circuit, routing, fabrication) each followed by a challenger. It found one wiring error (the interrupt on pad 21), the unprotected TX and BOOT contacts, an order note that described an older board, and the routing weaknesses listed under "Routing". All are acted on. It confirmed on paper: the LED on the module's pins (under 3 mA a colour, never above 3.3 V plus a diode drop), the enable RC against Espressif's 50 microseconds, the bare ADC inputs, the fuse's part number, and that the Gerbers and drill files were sound.
+- **Check of the fabrication files, December 2 and 3.** Three checkers read the regenerated package with their own Gerber and drill readers, and a second reader challenged each serious finding. The Gerbers and drill files are exact plots of the board (re-plotted and compared), with the right layers, holes, masks, paste and outline; every part number decodes to its value; quantities and the position file agree with the circuit files. Four things were wrong and are fixed: three of the four polarity marks were missing from the silkscreen (the tool listed the failure and went on; it now stops the build); the ground pour stood 0.1275 mm from the camera connector's pads (the fine clearance there is now for tracks and pads only: 0.25 mm); the order note said the 0.127 mm tracks were within 5 mm of J301 (they reach 7 mm; the note's figure is now measured) and that the antenna area had no copper on any layer (the front has the antenna); and several documents and circuit-file notes described parts that were removed. The second reader of the circuit-file corrections did not finish (the agents' spend limit was reached); those corrections were checked by machine to have changed text only.
 
 ## Routing
 
-All 125 nets are routed and nothing is unconnected. KiCad's rule check on the filled board reports four errors, all courtyard overlaps inside the control group (the switch between the two dials, and the LED's resistors: by design), and one silkscreen warning. No track runs on the back. The build's own supply checks, 23 of them, all pass; a failed one stops the build.
+All 68 nets of the circuit are routed and nothing is unconnected (KiCad and the route report count 125, because every unconnected pin gets a net of its own). KiCad's rule check on the filled board reports four errors, all courtyard overlaps inside the control group (the switch between the two dials, and the LED's resistors: by design), and one silkscreen warning. No track runs on the back. The build's own supply checks, 23 of them, all pass; a failed one stops the build.
 
 The review found the supply copper weak: the router treats every net alike, so the cell's current ran on 0.4 mm tracks through single vias, and the module's 3.3 V depended on whatever was left of the pour. The supply copper is now laid by rule before the router and locked (`tools/route_p4_power.py`), and measured afterwards on the filled board (`tools/check_p4_routing.py`).
 
@@ -81,7 +82,7 @@ The review found the supply copper weak: the router treats every net alike, so t
 | CAM_2V8, regulator to connector | 46.8 mOhm through two vias | 17.0 mOhm on the front, no via, both capacitors on the path | under 18.5 mOhm |
 | CAM_1V8, CAM_1V2 | 20.5, 15.0 mOhm | 16.6, 13.1 mOhm | supply loads never behind a narrow track |
 | Ground vias along the antenna's keep-out | VCELL and EN tracks 0.03 mm from the keep-out | a row of 15, largest gap 2.5 mm, 2.0 mm at the feed; nothing but ground and the two radio nets within 1.5 mm, on any layer | gap at most 3.0 mm, 3.5 mm at the feed; 0 other nets |
-| Ground vias on the whole board | 81; farthest point from one 22 mm | 127; farthest point 7.4 mm | at most 9 mm |
+| Ground vias on the whole board | 81; farthest point from one 22 mm | 125, and two plated ground holes in pads; farthest point 7.4 mm | at most 9 mm |
 | Ground vias at the camera connector's ground spine | 1 | 3 | at least 3 |
 | Tracks on the back | 2 | 0 | 0 |
 
@@ -91,12 +92,13 @@ The review found the supply copper weak: the router treats every net alike, so t
 
 **Left as it is, knowingly:**
 
-- **The router has little margin.** It takes about six minutes and uses five of its eight fresh attempts. A change to the placement or the rules may leave a net open and need work on the router; the build then says "not clean".
-- **CAM_2V8's first 3.5 mm** (regulator to C308) is 0.3 mm wide instead of the class's 0.4 mm, because C310 stands 0.63 mm from C308. It is the one net excused from the width check, by name.
-- **C302**, a 1 uF at the 2.8 V regulator's output, hangs on a 0.2 mm spur through two vias (15 mOhm). The 100 nF and 10 uF on the same output are on the wide path.
+- **The router has little margin.** It takes about seven minutes and uses five of its eight fresh attempts. A change to the placement or the rules may leave a net open and need work on the router; the build then says "not clean".
+- **CAM_2V8's first 4.1 mm** (regulator to C308) is 0.3 mm wide instead of the class's 0.4 mm, because C310 stands 0.63 mm from C308. It is the one net excused from the width check, by name.
+- **C302, C306 and C310** hang on 0.2 mm spurs. C302, a 1 uF at the 2.8 V regulator's output, is on 6.4 mm of track through two vias (15 mOhm). The 100 nF and 10 uF on the same output are on the wide path. C306, the 1 uF at the 1.2 V regulator's output, is on 8.1 mm of front track. C310, the 100 nF on the same rail, is on 6.9 mm of track through two vias. The 10 uF on that rail (C309) is on the wide path.
 - **The 3.3 V pour is in eight pieces.** The clock and the orientation sensor sit on an island fed by 0.4 mm tracks, about 47 mOhm from the regulator. They draw milliamps.
 - **Beside the antenna feed** there are two ground vias 0.95 mm from its centre line and the two row vias; `antenna.json` asks for four at 1.0 mm. The ground via left of the feed has its land 0.08 mm from the keep-out's edge, the only place it fits.
 - **Switch-node and trunk widths** are held by the rule that lays them, with no separate measurement.
+- **Six covered vias stand under the dials**, inside the 7.3 mm round each knob centre that `hardware/beta/README.md` asks to keep free of vias, pads and silkscreen: five at RV501 (1.5 to 5.2 mm from its centre) and one at RV502 (2.8 mm). The placer keeps pads out of those discs; nothing keeps the router's or the stitching pass's vias out. A covered via is no higher than a track, so the knob should not catch on it, but the rule is broken. Keeping them out means a change to the router, which has little margin; it was not tried.
 
 The figures, each with its limit, are in `hardware/beta/p4/gxb.route-report.json` under "supply_checks". The reasons, the layouts that were tried and failed, and the constraints learned are in [docs/prototype/NOTES.md](../prototype/NOTES.md), the three entries of December 2 on the supply copper.
 
@@ -104,8 +106,9 @@ The figures, each with its limit, are in `hardware/beta/p4/gxb.route-report.json
 
 - **A bridge from the BAT+ contact to the 3V3 contact** puts the cell on the 3.3 V rail, above the chip's 3.6 V limit, and the fuse does not open. No order of the six contacts avoids it under the other rules. The bare ground outline round the pocket makes it likely that anything long enough to bridge also touches ground. The adapter must never join those two pins and must pull BOOT low only through a resistor.
 - **No reset supervisor.** After power-off the rail takes an estimated 0.1 to 0.15 s to fall far enough for a clean restart. A second press inside that time may not start the chip.
-- **The antenna is a copy on a different board, untuned,** 1.2 mm from the cell and about 5 mm from a magnet. It should give a close-range link; its resonance is unknown until measured.
-- **The camera pairs** run 0.127 / 0.127 mm near the connector, lane 1 is 5.9 mm longer than the clock, and lane 0 runs 6.3 mm beside the clock pair at a 0.15 mm gap. All are small against the bit period at 804 Mbit/s over these lengths; none was simulated.
+- **The antenna is a copy on a different board, untuned.** Its copper is 1.7 mm from the cell's area (its keep-out 1.2 mm) and 4.4 mm from the nearer magnet. It should give a close-range link; its resonance is unknown until measured.
+- **The camera pairs.** The clock pair and lane 0 are 0.127 / 0.127 mm for their whole length, and lane 1 for about 4.6 mm at the connector. Lane 1 is 5.9 mm longer than the clock, and lane 0 runs 6.3 mm beside the clock pair at a 0.15 mm gap. All are small against the bit period at 804 Mbit/s over these lengths; none was simulated.
+- **0.127 mm copper outside the pairs.** The camera connector's fan-out has 0.127 mm tracks, and the router left three short stubs at 0.127 mm up to 7 mm from J301: CAM_CLK on the front and on layer 3, CAM_SCL on the front. Gaps of 0.127 mm are only between tracks and pads within 3 mm of J301; the ground pour keeps 0.25 mm from them. The order is 5/5 mil, which covers both.
 - **The card is powered in download mode** since its switch was removed. An idle card drives none of the lines the boot ROM could use, so this is probably harmless; flash the first board once with a card in to find out.
 - **Between the six contact dots** the back pour cannot fit, so that small clover-shaped area is mask over bare laminate and may read as a slightly different black.
 - **Stack height** is about 4.9 mm nominal against the 5 mm target, and the cell's protection-board end is thicker than its body.
@@ -156,9 +159,12 @@ With the module on:
 ## Still owed
 
 - The owner's yes or no on the table of decisions above, most of all the fuse, the three series resistors and the contact order.
-- Whether to keep the 25 test pads and the unfitted bench footprints (the alternate regulator U103 with its six parts, the card's protection array U402, the charge pads' protection diode D101, R307, LK301, C314, R413, C405, the antenna's two shunt positions). They cost nothing to buy and a little room.
+- Whether to keep the 25 test pads and the unfitted bench footprints (the alternate regulator U103 with its seven parts, the card's protection array U402, the charge pads' protection diode D101, R307, LK301, C314, R413, C405, the antenna's two shunt positions). They cost nothing to buy and a little room.
 - The enable divider R109/R110, the oscillator's 33 ohm (R301) and the enable capacitor's value were offered for removal and not answered.
 - The adapter's design.
 - A choice of microSD card with a low idle current.
 - Datasheets not yet stored: Murata DFE201610E (the coil) and the ECS-2520MV oscillator. The fuse, the protection diode and TI's antenna note were stored on December 2.
-- Stock and price were not checked for any part.
+- Stock and price were not checked for any part. One listing calls the 10 uF capacitor (GRM188R61A106KE69D, 104 to buy) discontinued and another shows it active: check before buying; any 10 uF 10 V X5R 0603 will do.
+- Whether PCBWay's stencil form offers 0.08 mm, and its current capability pages: the fabricator's site could not be reached from this session.
+- The cell's name: the stored Grepow specification calls it GRP292434-1C-1S1P-3.7V-210mAh; the parts list uses the distributor's shorter name.
+- The six vias under the dials (see "Routing").

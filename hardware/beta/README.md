@@ -2,11 +2,11 @@
 
 KiCad files for the first custom board, the beta. The recovered September design is in [../kicad](../kicad) and is not the starting point.
 
-So far this holds the board's stackup and layout rules, and one footprint library, `GXB.pretty`, with the dial and the shutter switch.
+This holds one footprint library, `GXB.pretty`, with eleven footprints; the logo's source and the candidates drawn for the logo and the contact row (`logo`, `contacts`); and the generated ESP32-P4 board in [p4](p4/README.md).
 
 ## The board
 
-**Frozen November 28, 2026: this section describes the STM32N6 fork** (six layers around a 0.8 mm BGA). The active design moved to the Waveshare ESP32-P4-Module; its board rules are still to be written, and the layer count is open again. The dial and switch footprints below carry over unchanged.
+**Frozen November 28, 2026: this section describes the STM32N6 fork** (six layers around a 0.8 mm BGA). The active design moved to the Waveshare ESP32-P4-Module. That board has four layers, and its rules are in [p4/README.md](p4/README.md), not here. The dial and switch footprints below carry over unchanged.
 
 **Status: proposal, November 27. The fabricator is not chosen, and no fabricator page could be opened from the review environment: every fabricator figure below is from search summaries, third-party copies or recollection. Confirm each on the live quote page before layout.**
 
@@ -63,7 +63,7 @@ When the first parts arrive, re-form one sacrificial part and check (the user ch
 - that the terminals survive the fold. It reverses the factory bend 1 mm from the eyelet, and Alps allows one 3 s solder joint, so a poor joint cannot be reworked. Measure end-to-end and wiper resistance before and after;
 - that the folded terminals reach their pads. About 2.2 to 2.3 mm of metal has about 2.15 mm to travel, and a label under the knob lifts the part by its own thickness, so use a thin label and tin the pads first.
 
-Layout rules that the footprint does not enforce: no vias, pads or silk within 7.3 mm of the knob centre, where the knob or its label slides on the board; no panel tabs on the top edge within 5 mm of a dial centre. Take the wiper straight to the ADC with only a capacitor to ground: Alps asks for a load above 1 megohm. Alps rates the part for -10 to +60 C.
+Layout rules that the footprint does not enforce: no vias, pads or silk within 7.3 mm of the knob centre, where the knob or its label slides on the board; no panel tabs on the top edge within 5 mm of a dial centre. Take the wiper straight to the ADC: Alps asks for a load above 1 megohm. On the ESP32-P4 board the wiper has no capacitor to ground (removed December 2). Alps rates the part for -10 to +60 C.
 
 ## OMRON_D2MQ-4L-105-1_Flat
 
@@ -76,7 +76,7 @@ The Omron D2MQ-4L-105-1 is a subminiature snap-action switch with a hinge lever,
 - Pad `1` is at the lever-pivot end. From Omron's contact-form figure the order is `1` COM, `2` NO, `3` NC. **This is read from drawings only.** The user chose on November 27 to build on it and rework if needed; meter the first switch to arrive.
 - The case's two 1.6 mm mounting holes are not used and the board has no holes for them. The three joints alone hold the switch against finger force unless adhesive or a housing rib is added.
 
-**Status: draft, checked once on paper.** A second reader re-measured Omron's drawings, re-derived the contact order and checked the mirroring; all agreed with the footprint. The file has been parsed but not loaded in KiCad, and nothing has been checked against a part.
+**Status: draft, checked once on paper.** A second reader re-measured Omron's drawings, re-derived the contact order and checked the mirroring; all agreed with the footprint. The file loads in KiCad and is on the ESP32-P4 board as SW101. Nothing has been checked against a part.
 
 Points the check raised, none of them errors in the footprint:
 

@@ -548,7 +548,7 @@
    "value": "22uF",
    "mpn": "GRM188R60J226MEA0D",
    "manufacturer": "Murata",
-   "description": "22 uF 6.3 V X5R 0603: 3.3 V at module pad 85; one of the buck-boost's two output capacitors",
+   "description": "22 uF 6.3 V X5R 0603: 3.3 V bulk for module pads 84 to 86; one of the buck-boost's two output capacitors",
    "footprint": "Capacitor_SMD:C_0603_1608Metric",
    "fit": true,
    "pins": [
@@ -567,14 +567,14 @@
    ],
    "near": "U201.85",
    "source": "docs/custom-pcb/p4-hardware-questions.md question 2 (\"two 22 uF out beside pads 85 and 86\") and the parts table (22 uF 0603 line)",
-   "notes": "Part number from the frozen parts list, kept by the hardware document. Pad 1 on 3V3."
+   "notes": "Part number from the frozen parts list, kept by the hardware document. Pad 1 on 3V3. On the board it stands below the module's lower left corner, pad 1 about 7.4 mm from pad 85, and a 1.2 mm front track joins it to pads 84 to 86."
   },
   {
    "ref": "C202",
    "value": "22uF",
    "mpn": "GRM188R60J226MEA0D",
    "manufacturer": "Murata",
-   "description": "22 uF 6.3 V X5R 0603: 3.3 V at module pad 86; the second of the buck-boost's output capacitors",
+   "description": "22 uF 6.3 V X5R 0603: the second of the buck-boost's output capacitors; it stands in the regulator group, not at the module",
    "footprint": "Capacitor_SMD:C_0603_1608Metric",
    "fit": true,
    "pins": [
@@ -593,14 +593,14 @@
    ],
    "near": "U201.86",
    "source": "docs/custom-pcb/p4-hardware-questions.md question 2 and the parts table (22 uF 0603 line)",
-   "notes": "Part number from the frozen parts list. Pad 1 on 3V3."
+   "notes": "Part number from the frozen parts list. Pad 1 on 3V3. On the board it stands at about (67.2, 2.4), beside C106 at the regulator, about 52 mm from pad 86. Its \"near\" still names pad 86 and is not followed."
   },
   {
    "ref": "C203",
    "value": "100nF",
    "mpn": "GRM155R71C104KA88D",
    "manufacturer": "Murata",
-   "description": "100 nF 16 V X7R 0402: 3.3 V and VBAT at module pads 84 and 85",
+   "description": "100 nF 16 V X7R 0402: 3.3 V and VBAT decoupling for module pads 84 and 85",
    "footprint": "Capacitor_SMD:C_0402_1005Metric",
    "fit": true,
    "pins": [
@@ -619,7 +619,7 @@
    ],
    "near": "U201.84",
    "source": "docs/custom-pcb/p4-hardware-questions.md parts table (100 nF 0402 line); asked for with the two 22 uF",
-   "notes": "Part number from the frozen parts list. Sits at pad 84 (VBAT, tied to 3V3 here), 1 mm from pad 85. The module has its own 10 uF and 100 nF on VBAT (schematic p.1, C37 and C38)."
+   "notes": "Part number from the frozen parts list. Pad 84 is VBAT, tied to 3V3 here. On the board the capacitor stands beside C201 below the module's lower left corner, at about (28.75, 44.45): about 7.5 mm from pad 85 and 8.5 mm from pad 84. The module has its own 10 uF and 100 nF on VBAT (schematic p.1, C37 and C38)."
   },
   {
    "ref": "R201",
@@ -847,7 +847,7 @@
    ],
    "near": "J101.1",
    "source": "owner's choice of December 2 (hardware/beta/contacts/candidates, B); pad order and places from tools/build_contacts_footprint.py",
-   "notes": "The charging contact is the live cell and sits 0.8 mm from the ground contact, beside magnets that collect steel; a staple across the two shorts the cell, and this fuse opens. It passes the cell's maximum charge current (210 mA) and adds about 1 ohm while charging, nothing at the end of charge. A 0 ohm link fits the same pads if the owner wants the direct connection first asked for. Part number from memory, not looked up: check it before ordering."
+   "notes": "The charging contact is the live cell and sits 0.8 mm from the ground contact, beside magnets that collect steel; a staple across the two shorts the cell, and this fuse opens. It passes the cell's maximum charge current (210 mA) and adds about 1 ohm while charging, nothing at the end of charge. A 0 ohm link fits the same pads if the owner wants the direct connection first asked for. The part number was first written from memory; it agrees with the Bourns sheet stored on December 2 (datasheets/discretes/Bourns_MF-FSMF_series_datasheet.pdf): MF-FSMF035X, 0.35 A hold, 0.75 A trip, 6 V, 0.20 to 1.40 ohm, ordered with the ending -2."
   },
   {
    "ref": "R203",
@@ -1151,26 +1151,24 @@
   "Module pads are Waveshare's, unchanged: 1.5 x 0.7 mm centred on the module edge, 0.75 mm beyond it. That is taken as enough for an iron.",
   "The 3D model agrees with the drawing (25.00 x 25.00 x 0.80 mm board, half-holes 0.51 mm across, 2.0 to 23.0 mm from the corners at 1.0 mm pitch, 3.3 mm overall). It was read as text; it was not opened in a CAD program.",
   "Paste openings on the module pads are kept as Waveshare draws them. With a stencil they leave the pads thinly tinned after the hot plate, which the assembly order asks for; the module is then soldered with an iron.",
-  "Mask opening on the module pads is 0.05 mm a side, as Waveshare draws it, leaving a 0.2 mm mask web between pads.",
-  "C201 and C202 are the buck-boost's two 22 uF output capacitors, placed at the module as the document says. If the regulator ends up far from pads 85 and 86, the power block needs output capacitance of its own.",
+  "Mask opening on the module pads is 0.05 mm a side, as Waveshare draws it, leaving a 0.2 mm mask web between pads. The pads are 0.30 mm apart, and fab-rules.json records that the fabricator keeps a black mask bridge between pads 0.22 mm or more apart.",
+  "C201 and C202 are the buck-boost's two 22 uF output capacitors. On the board the regulator stands about 50 mm from pads 85 and 86. C202 stands with it at about (67.2, 2.4); C201 stands below the module's lower left corner, about 7.4 mm from pad 85. The power block has an output capacitor of its own (C106).",
   "R204, the BOOT pull-up, is fitted: the document gives its value and does not list it among the unfitted footprints.",
   "The fixture's 3.3 V pad (J201 pad 2) is typed passive, so 3V3 keeps exactly one power_out pin, in the power block.",
   "Test pads and the programming pads have no part. They are marked \"fit\": false with an empty part number, and their footprints are excluded from the parts list and position file.",
   "CSI pads are typed input; RF_OUT output; VO4 power_out (its only source); every wired GPIO bidirectional.",
   "The pad 87 test pad asked for in the latch's list and in the general list is the one here (TP201). The pad 66 test pad belongs to the camera block.",
   "RC0402FR-071K5L (R201) was formed from Yageo's numbering and not looked up. Stock was not checked for any part.",
-  "No keep-out is drawn under the module. The board script is expected to keep parts out by the courtyard and to allow only mask-covered tracks and tented vias there.",
+  "The module's footprint has no keep-out of its own. The board keeps parts out by the courtyard and draws a 23 x 23 mm rule area under the module on the front that keeps the ground fill out. Front tracks and vias run under the module (the board report's table of decisions).",
   "December 2 (owner: the sensor bus may use any pins): the sensor bus moved from pads 59 and 60 (GPIO32, GPIO33), which lie under the ASA dial on the far side of the module, to pads 17 and 18 (GPIO2, GPIO3) on the edge nearest the RTC and the orientation sensor; INT1 was moved from pad 54 (GPIO27) to pad 21 (GPIO6), which was a mistake (see the next entry but one). GPIO2 to GPIO5 are the pad-JTAG pins, which the chip ignores with the eFuses as shipped. The chip's I2C controller reaches any pin through its pin matrix, so the bus need not be bit-banged.",
   "December 2 (owner): the contacts are a row behind the cell with two magnets (candidate B, 'baseplate row'), not pads under the logo. The spare contact and its link to reset are gone: a camera hung with HOLD on cannot be put in download mode from the back. The adapter's 3.3 V supply must be current-limited, because its pins cross the magnets' faces as it slides on.",
   "December 2 (final review): pad 21 (GPIO6) is unconnected again. Inside the module it is joined to the radio chip's GPIO2 (Waveshare schematic p.1), and Espressif's hosted-radio firmware drives that wire as its host wake-up output. The orientation sensor's INT1 is not used at all.",
   "December 2 (final review): every signal contact is behind a resistor on the board: TX 1 k (R202), RX 1 k (R203), BOOT 510 ohm (R205). The radio chip's three test pads (TP203 to TP205) are gone: their tracks were 22 and 25 mm open-ended conductors on the antenna's ground edge, the radio chip can be updated through the main chip, and module pads 4, 5, 9 and 10 can be reached with a probe on their lands if it ever has to be reflashed by wire."
  ],
  "open": [
-  "Nothing was checked against a module in hand. The module's bottom face is undocumented: whether mask-covered tracks may run under it on the front layer is not known.",
-  "Matte black mask: a 0.2 mm web between module pads may be under the fabricator's minimum for black. If so, set the footprint's mask margin to 0 (web 0.3 mm) or accept one opening per side.",
+  "Nothing was checked against a module in hand. The module's bottom face is undocumented: whether mask-covered tracks may run under it on the front layer is not known. The board runs front tracks and vias under it all the same.",
   "The pad-1 dot on the legend is where Waveshare draws it, 0.2 to 0.8 mm outside the footprint's courtyard beside pad 1 (at x -13.97, y -10.5 in the footprint). A part placed there covers it; the chamfered corner bracket still marks pad 1.",
   "UART_RX (GPIO38) has no pull-up on the board and floats when no fixture is attached. The documents ask for none; firmware can turn on the pin's own pull-up.",
-  "Ground pads 1, 3, 15, 33, 40, 47, 52 and 83 need thermal relief in the pours, or an iron will not solder them.",
   "Whether the stencil should have openings for the module pads at all is the owner's choice.",
   "Reflashing the radio chip by wire (module pads 4, 5 and 9; the board has no test pads for them) also needs its GPIO8 high: download mode is GPIO9 low with GPIO8 high, GPIO8 floats by default, and both low is an invalid combination (Espressif ESP32-C6 datasheet v1.6 p.34, fetched November 30, not stored). GPIO8 is module pad 10 (C6_IO8), with no part on the module (schematic p.1). The documents leave pad 10 unconnected, and its land reaches 0.75 mm beyond the module beside pad 9 and can be held to 3.3 V with a probe or a tack wire. Found by the verifier.",
   "The 1.5 k value on RADIO_EN, the fitted BOOT pull-up and the UART series values are paper values; the document lists the pull-down value as a bench choice.",

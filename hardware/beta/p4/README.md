@@ -2,7 +2,7 @@
 
 The board is generated, not drawn by hand. One description of the circuit feeds the schematic, the board and the checks, so they cannot drift apart. This file states the conventions every script and every circuit file follows. The design decisions themselves are in [p4-hardware-questions.md](../../../docs/custom-pcb/p4-hardware-questions.md) and the notes.
 
-Status: a complete routed board with fabrication files, built on November 30 and December 2 and reviewed once. Nothing has been checked against parts in hand and nothing has been ordered. [p4-board-report.md](../../../docs/custom-pcb/p4-board-report.md) says what was decided, what was checked and what to look at with parts in hand.
+Status: a complete routed board with fabrication files, built on November 30 and December 2, reviewed once, and its fabrication files checked independently on December 2 and 3. Nothing has been checked against parts in hand and nothing has been ordered. [p4-board-report.md](../../../docs/custom-pcb/p4-board-report.md) says what was decided, what was checked and what to look at with parts in hand.
 
 ## Tools
 
@@ -60,14 +60,14 @@ Prefixes: `R`, `C`, `L`, `F` (fuse), `U` (ICs and the module), `Q`, `D`, `J` (co
       "mpn": "TPS63802DLAR",
       "manufacturer": "Texas Instruments",
       "description": "3.3 V buck-boost regulator",
-      "footprint": "Package_SON:Texas_S-PVSON-N10_ThermalVias",
+      "footprint": "GXB:TI_DLA0010A_VSON-HR-10_2x3mm_P0.5mm",
       "fit": true,
       "pins": [
-        {"pad": "1", "name": "VIN", "net": "VLATCH", "type": "power_in"},
-        {"pad": "5", "name": "PG", "net": "REG_PG", "type": "open_collector"},
-        {"pad": "9", "name": "NC", "net": null, "type": "no_connect"}
+        {"pad": "1", "name": "EN", "net": "REG_EN", "type": "input"},
+        {"pad": "5", "name": "PG", "net": null, "type": "no_connect"},
+        {"pad": "10", "name": "VIN", "net": "VLATCH", "type": "power_in"}
       ],
-      "near": "U101.1",
+      "near": "U201.85",
       "source": "datasheets/power/TI_TPS63802_datasheet.pdf p.4 (pin table)",
       "notes": "anything a reader must know"
     }
@@ -146,9 +146,9 @@ Four layers, 1.6 mm, matte black mask, ENIG.
 
 | Layer | Use |
 |---|---|
-| `F.Cu` | all parts, most signal tracks, ground fill in the gaps |
+| `F.Cu` | all parts, the camera pairs, about half of the signal track, ground fill in the gaps |
 | `In1.Cu` | solid ground plane, no tracks |
-| `In2.Cu` | 3.3 V pour with a 2.2 mm spine track from the regulator to the module's supply pads, the cell trunk's VLATCH leg, and signal tracks where the front cannot carry them |
-| `B.Cu` | one ground pour; no tracks if possible; any that are needed run the same direction; the logo's keep-out has no via |
+| `In2.Cu` | 3.3 V pour with a 2.2 mm spine track from the regulator to the module's supply pads, the cell trunk's VCELL and VLATCH legs, and the other half of the signal track |
+| `B.Cu` | one ground pour and no tracks (the build fails on one); the logo's keep-out has no via |
 
-Design rules (PCBWay standard service, with margin): track and gap 0.15 mm minimum (0.127 mm only where a part's pads force it); signal tracks 0.15 to 0.2 mm; supply tracks 0.4 mm or more; vias 0.3 mm drill, 0.6 mm pad; copper to board edge 0.3 mm; no copper on any layer in the antenna keep-out.
+Design rules (PCBWay standard service, ordered as 5/5 mil): track and gap 0.15 mm, except at the camera connector J301. There tracks go down to 0.127 mm in the fan-out and on three short stubs up to 7 mm from J301 (CAM_CLK on the front and on `In2.Cu`, CAM_SCL on the front), and gaps between tracks and pads go down to 0.127 mm only within 3 mm of it. The pours keep 0.25 mm from other nets' copper, J301's pads and tracks included, and the front ground pour keeps 0.4 mm from the camera pairs' tracks. Signal tracks are 0.15 to 0.2 mm otherwise. Supply nets have a class width of 0.4 mm and wider trunks. Their narrower track is 0.2 or 0.3 mm: all of VO4 and of the charging contact's net, CAM_2V8's first leg, and the branches to some small parts (resistors, the LED, the fuse, the charge pads' diode D101, test pads, C102, C302, C306, C310). A supply or ground track that leaves a fine pad (J301, U101, U103, U402, U602) is 0.127 to 0.3 mm wide. Vias 0.3 mm drill, 0.6 mm pad. Copper to board edge 0.3 mm. In the antenna keep-out the front carries only the printed antenna and the other three layers carry no copper.
