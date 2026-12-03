@@ -76,9 +76,15 @@ def place(board_path, out_path):
     for fp in list(board.GetFootprints()):              # a run on a board that has them replaces them
         if fp.GetFPID().GetLibItemName().wx_str() == NAME:
             board.Delete(fp)
-    board.Save(str(out_path))
-    with tempfile.TemporaryDirectory() as tmp:
-        filled = mark_id.filled_copy(Path(out_path), Path(tmp), 'mark_p4_fiducials')
+    with tempfile.TemporaryDirectory() as tmp:          # the search reads a filled copy; the board itself is written once, at the end
+        tmp = Path(tmp)
+        bare = tmp / 'src' / 'gxb.kicad_pcb'
+        bare.parent.mkdir()
+        for name in ('gxb.kicad_pro', 'gxb.kicad_dru'):
+            if (Path(board_path).parent / name).exists():
+                (bare.parent / name).write_bytes((Path(board_path).parent / name).read_bytes())
+        board.Save(str(bare))
+        filled = mark_id.filled_copy(bare, tmp, 'mark_p4_fiducials')
         name = [mark_id.bbox(d) for d in filled.GetDrawings() if d.GetLayer() == pcbnew.F_Mask and d.Type() == pcbnew.PCB_TEXT_T]
         free = mark_id.free_area(filled).difference(unary_union(name).buffer(mark_id.MARGIN)) if name else mark_id.free_area(filled)
         bb = filled.GetBoardEdgesBoundingBox()
@@ -87,10 +93,10 @@ def place(board_path, out_path):
     if len(pts) < 2:
         sys.exit(f'mark_p4_fiducials: room for {len(pts)} fiducial(s) on the front ground pour; MacroFab asks for at least two')
     chosen, area = choose(pts)
-    board = pcbnew.LoadBoard(str(out_path))
     ox, oy = ORIGIN
     for i, (x, y) in enumerate(chosen, 1):
         fp = pcbnew.FootprintLoad(str(LIB), NAME)
+        fp.SetFPID(pcbnew.LIB_ID(LIB.stem, NAME))       # "Fiducial:...", as the board's other stock footprints carry their library
         fp.SetParent(board)
         fp.SetReference(f'{PREFIX}{i}')
         fp.Reference().SetVisible(False)

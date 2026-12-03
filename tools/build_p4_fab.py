@@ -373,12 +373,12 @@ def assembly(board_path, circuit, out, placed=None, by=None):
     fitted = sum(1 for sh in shapes if sh['fitted'])
     made = []
     for kind, title in (('refs', 'references'), ('values', 'values')):
-        o = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -4 {W + 4} {H + 11}" width="{(W + 4) * 4}mm" height="{(H + 11) * 4}mm" font-family="Helvetica, Arial, sans-serif">',
-             f'<rect x="-2" y="-4" width="{W + 4}" height="{H + 11}" fill="#ffffff"/>',
+        o = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -4 {W + 4} {H + 13}" width="{(W + 4) * 4}mm" height="{(H + 13) * 4}mm" font-family="Helvetica, Arial, sans-serif">',
+             f'<rect x="-2" y="-4" width="{W + 4}" height="{H + 13}" fill="#ffffff"/>',
              f'<text x="0" y="{H + 3}" font-size="1.7">Global X camera, {board_tool.REVISION}: assembly, parts side, {title}.</text>',
              (f'<text x="0" y="{H + 5.4}" font-size="1.7">{fitted} fitted parts (filled), {len(shapes) - fitted} footprints on this side with no part (dashed; wire pads among them).</text>'
               if placed is None else
-              f'<text x="0" y="{H + 5.4}" font-size="1.7">{fitted} parts placed by {by} (filled), {len(shapes) - fitted} footprints on this side not placed by {by} (dashed; wire pads and parts we fit by hand among them).</text>'),
+              f'<text x="0" y="{H + 5.4}" font-size="1.7">{fitted} parts placed by {by} (filled), {len(shapes) - fitted} on this side not placed by {by} (dashed).</text>'),
              f'<text x="0" y="{H + 7.8}" font-size="1.7">Dark pad: pad 1. Circles: holes.</text>',
              f'<rect x="0" y="0" width="{W}" height="{H}" rx="{R}" fill="#f4f4f4" stroke="#000" stroke-width="0.15"/>',
              f'<rect x="{slot[0]}" y="{slot[1]}" width="{slot[2] - slot[0]}" height="{slot[3] - slot[1]}" rx="{board_tool.SLOT_CORNER_R}" fill="#ffffff" stroke="#000" stroke-width="0.15"/>']

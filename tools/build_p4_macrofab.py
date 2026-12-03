@@ -198,23 +198,28 @@ def bom(rows, rules, path):
 
 
 def close_plated_holes(board_path, gap=PTH_GAP):
-    """Plated holes nearer than `gap` wall to wall: (wall, centre, same net) for each pair, closest first."""
+    """Plated holes nearer than `gap` wall to wall: (wall, centre, same net) for each pair, closest first, and the
+    number of pairs exactly `gap` apart. Measured in whole nanometres, as KiCad stores them: in floating point
+    0.3 mm holes 0.8 mm apart come out a hair either side of 0.5 mm wall to wall."""
     board = pcbnew.LoadBoard(str(board_path))
-    holes = [(pcbnew.ToMM(v.GetPosition().x), pcbnew.ToMM(v.GetPosition().y), pcbnew.ToMM(v.GetDrillValue()), v.GetNetname())
-             for v in board.GetTracks() if v.Type() == pcbnew.PCB_VIA_T]
+    holes = [(v.GetPosition().x, v.GetPosition().y, v.GetDrillValue(), v.GetNetname()) for v in board.GetTracks() if v.Type() == pcbnew.PCB_VIA_T]
     for fp in board.GetFootprints():
         for pad in fp.Pads():
             if pad.GetAttribute() == pcbnew.PAD_ATTRIB_PTH:
-                holes.append((pcbnew.ToMM(pad.GetPosition().x), pcbnew.ToMM(pad.GetPosition().y), pcbnew.ToMM(pad.GetDrillSizeX()), pad.GetNetname()))
-    close = []
+                holes.append((pad.GetPosition().x, pad.GetPosition().y, pad.GetDrillSizeX(), pad.GetNetname()))
+    g = round(gap * 1e6)
+    close, at = [], 0
     for i, a in enumerate(holes):
         for b in holes[i + 1:]:
-            centre = math.hypot(a[0] - b[0], a[1] - b[1])
-            wall = centre - (a[2] + b[2]) / 2
-            if wall < gap - 1e-6:                       # 0.3 mm holes 0.8 mm apart are 0.5 mm wall to wall, not under it
-                close.append((wall, centre, a[3] == b[3]))
+            d2 = (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2
+            limit2 = (2 * g + a[2] + b[2]) ** 2                # (2 x (gap + r1 + r2))^2, in nm, kept whole
+            if 4 * d2 < limit2:
+                centre = math.sqrt(d2) / 1e6
+                close.append((centre - (a[2] + b[2]) / 2e6, centre, a[3] == b[3]))
+            elif 4 * d2 == limit2:
+                at += 1
     close.sort()
-    return close
+    return close, at
 
 
 HTML_TO_PDF = """
@@ -291,9 +296,8 @@ def main():
     assert not (pasted & unplaced), f'paste on parts MacroFab does not place: {sorted(pasted & unplaced)}'
     populated = [r for r in rows if r['populate']]
     missing_paste = sorted({r['ref'] for r in populated} - pasted, key=board_tool.ref_key)
-    close = close_plated_holes(board)
+    close, at_limit = close_plated_holes(board)
     other = [c for c in close if not c[2]]
-    at_limit = sum(1 for c in close_plated_holes(board, PTH_GAP + 1e-6) if c[0] >= PTH_GAP - 1e-6)
     facts['plated_close'] = (f'{len(close)} pairs of plated holes stand less than {PTH_GAP} mm apart wall to wall, {len(other)} of them on different nets '
                              f'(closest {close[0][0]:.2f} mm wall to wall, {close[0][1]:.2f} mm centre to centre'
                              + (f'; closest on different nets {other[0][0]:.2f} mm wall to wall, {other[0][1]:.2f} mm centre to centre' if other else '')
