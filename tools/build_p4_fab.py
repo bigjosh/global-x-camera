@@ -305,7 +305,7 @@ def checks(board_path, gerber_files, drill_files, circuit):
     facts = dict(unplated_holes=f'{NUMBER_WORDS[total] if total < len(NUMBER_WORDS) else total} non-plated holes: '
                                 + ' and '.join(f'{n} x {d:g} mm' for d, n in unplated),
                  via_hole=f'{small:g}', contact_holes=NUMBER_WORDS[len(dots)].lower(), contact_pad=f'{contacts.PAD_GOLD:g}', contact_copper=f'{contacts.PAD_COPPER:g}',
-                 id_box=f'{id_box[0]:.0f} x {id_box[1]:.0f}', slot=f'{slot[2] - slot[0]:.1f} x {slot[3] - slot[1]:.1f} mm', slot_corner=f'{board_tool.SLOT_CORNER_R:g}', corner=f'{board_tool.CORNER_R:g}')
+                 id_box=f'{id_box[0]:.0f} x {id_box[1]:.0f}', slot=f'{slot[2] - slot[0]:.1f} x {slot[3] - slot[1]:.1f} mm', slot_corner=f'{board_tool.SLOT_CORNER_R:g}', slot_cutter=f'{2 * board_tool.SLOT_CORNER_R:g}', corner=f'{board_tool.CORNER_R:g}')
     notes.append(f'drill files: {sum(holes["PTH"].values())} plated holes, {facts["unplated_holes"][0].lower() + facts["unplated_holes"][1:]}')
 
     # Where the copper under 0.15 mm is: the order note tells the fabricator, so it is measured, not remembered.

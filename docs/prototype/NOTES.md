@@ -759,3 +759,17 @@ wiring change; target left in recovery with HIGH HOLD for the user's meter.
 - A blind milled pocket for the adapter magnets: ±0.1 mm or worse.
 **Deferred (owner's choice):** spring fingers (Harwin S7231-45R / S7241-45R, 1.0 mm gap) with 3x2 adapter magnets, or flex pads on PORON foam with the force set by foam area; recessing the camera's magnets 0.25–0.35 mm so the adapter's nest (an assembly change that marks the visible back); the HOLD firmware rule. Measure one real magnet pair first.
 **Evidence:** research run of December 3 (16 agents; each part's figures re-read from the maker's datasheet by a second agent; magnet model computed two independent ways and calibrated on supermagnete's published pulls).
+
+## 2026-12-03  ESP32-P4 board: a MacroFab package beside the PCBWay one; the camera slot's corners R0.8
+
+**Why:** the owner asked for a MacroFab files package. `tools/build_p4_macrofab.py` writes `hardware/beta/p4/macrofab/` from the finished board and the "macrofab" section of `fab-rules.json`; `tools/build_p4_all.py --fab` runs it after the PCBWay package. MacroFab's help centre could not be read (HTTP 503 and 403); the format was taken from MacroFab's own EDALibraries repository (Eagle CAM job `MF_4_Layer_V7.cam`, placement exporter `MF_Eagle_Placement.ulp`, `example.XYRS`) and its capability pages.
+- **Slot corners R0.5 to R0.8.** MacroFab routes no inside corner under R0.8. R1.0 (the standard 2 mm cutter at PCBWay) was tried first: all three router runs left one 3.3 V pour island (R204.2) unjoined. R0.8 routed on the first run (125 of 125 nets, 220 vias, 23 of 23 supply checks). The board was rerouted as a whole, so the routing differs from the morning's; PCBWay now needs a 1.6 mm cutter, which its order note states.
+- **Files as MacroFab's CAM job writes them:** plain RS-274X (no X2), its extensions (GTL, G2L, G3L, GBL, GTS, GBS, GTO, GBO, GTP, GBP, BOR), the outline on the copper layers only (on the masks it would draw a line of bare gold round the visible back), all holes in one metric Excellon file (.XLN) with plated and non-plated tools marked.
+- **XYRS:** one row per footprint of the circuit; Populate 0 and no MPN for footprints that get no part, for those KiCad keeps out of placement files, and for the parts fitted by hand after delivery (RV501, RV502, SW101). U201, the Waveshare module, is consigned.
+**Rejected:**
+- R1.0 slot corners: the router could not finish (above).
+- Keeping R0.5 and asking MacroFab for an exception: the radius costs nothing on the board, an exception costs a question and a risk.
+- Uploading the KiCad 10 board file: MacroFab states support for KiCad 8.
+- The outline on every layer, as the Eagle job does: on the matte-black back it would expose a gold line round the edge and the slot.
+**Not solved (asked of MacroFab in MACROFAB-NOTES.txt, "confirm first"):** whether its 0.5 mm PTH drill-to-drill figure is wall to wall (16 pairs are under 0.5 mm, 15 of them different nets, the closest of those 0.46 mm wall to wall) or centre to centre (none under 0.65 mm); matte black on both faces (Production Class?); the board has no fiducials; stencil 0.08 mm for J301.
+**Evidence:** the build of December 3 (R0.8): clean, first router run, 395.8 s; the MacroFab script's own checks (hole counts against the board, paste only for fitted parts, empty back legend, vias covered, contacts open on both faces).

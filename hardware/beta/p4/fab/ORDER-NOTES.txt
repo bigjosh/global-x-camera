@@ -12,7 +12,7 @@ Order form options:
   Material: FR-4
   FR4-TG: TG 150-160 (the default)
   Thickness: 1.6
-  Min track/spacing: 5/5mil. The camera connector's fan-out uses 0.127 mm tracks and gaps under and beside the connector (0.35 mm pitch pads with a slot 1.4 mm away), and a few camera tracks stay 0.127 mm wide up to 7 mm from it. Nothing on the board is narrower than 0.127 mm.
+  Min track/spacing: 5/5mil. The camera connector's fan-out uses 0.127 mm tracks and gaps under and beside the connector (0.35 mm pitch pads with a slot 1.4 mm away), and a few camera tracks stay 0.127 mm wide up to 3 mm from it. Nothing on the board is narrower than 0.127 mm.
   Min hole size: 0.3mm and up
   Solder mask: Matte black
   Silkscreen: White
@@ -40,12 +40,12 @@ Text for "Other special request":
 
 4 layers, 1.6 mm, MATTE BLACK mask both sides, white legend on TOP only, ENIG. All parts are on top. The BOTTOM is the visible face of the product.
 
-1. Stack-up: your standard 4-layer 1.6 mm structure (1 oz finished outer, 1 oz inner, 7628 prepreg, 1.03 mm core, inner residual copper above 60 %). Layer order top to bottom: F_Cu, In1_Cu, In2_Cu, B_Cu. In1 is a solid ground plane. No impedance control is ordered: produce every track as drawn. Tracks 0.127 mm (5 mil) wide on layers 1 and 3 within 7 mm of J301 (the 30-pad 0.35 mm pitch connector beside the cut-out), and 0.127 mm gaps between tracks and pads at that connector, are intended.
+1. Stack-up: your standard 4-layer 1.6 mm structure (1 oz finished outer, 1 oz inner, 7628 prepreg, 1.03 mm core, inner residual copper above 60 %). Layer order top to bottom: F_Cu, In1_Cu, In2_Cu, B_Cu. In1 is a solid ground plane. No impedance control is ordered: produce every track as drawn. Tracks 0.127 mm (5 mil) wide on layers 1 within 3 mm of J301 (the 30-pad 0.35 mm pitch connector beside the cut-out), and 0.127 mm gaps between tracks and pads at that connector, are intended.
 2. Holes of 0.3 mm: all are vias (one of them a ground pin of the printed antenna, treated as a via), TENTED (covered by solder mask) on both sides, not plugged, not filled, EXCEPT the six in the round gold pads on the bottom (item 4).
 3. Solder mask lettering: on the BOTTOM the "GLOBAL X" lettering (about 30 x 3 mm), and on the TOP the board's name in three lines (about 19 x 6 mm, near the bottom edge), are made of mask openings over copper and must be produced exactly as in the mask files. They are not silkscreen. Do not remove, resize, join or "repair" these openings.
 4. Bottom solder mask, contacts: beside the lettering there are six round gold contact pads, each a 1.4 mm mask opening on a 1.6 mm copper disc (the opening is smaller than the copper on purpose: do not enlarge it), each with a 0.3 mm plated hole at its centre that is open in the mask on BOTH sides, as in the mask files. Round them is a rounded-rectangle outline 0.3 mm wide, and round one of the 3.2 mm holes a ring. The outline and the ring are mask openings over the copper pour with no pad under them: they are intended gold artwork. Do not remove, resize or join any of these. If your process needs these six holes treated differently for a clean gold finish, please tell me before production.
 5. NO factory marking on the BOTTOM side: no product number, date code, UL mark or text. "Remove product No." is selected. If a mark cannot be avoided, put it on the TOP silkscreen inside the outline of U201.
-6. Routing: one internal cut-out (camera slot, about 7.1 x 9.2 mm, inside corners R0.5 mm: use a 1.0 mm cutter) and the outline with R3.18 mm corners, as on the outline layer. Five non-plated holes: 2 x 2.8 mm and 3 x 3.2 mm. Your standard tolerances apply: routing +/-0.2 mm, drilled non-plated holes +/-0.05 mm.
+6. Routing: one internal cut-out (camera slot, about 7.1 x 9.2 mm, inside corners R0.8 mm, so a 1.6 mm cutter or smaller) and the outline with R3.18 mm corners, as on the outline layer. Five non-plated holes: 2 x 2.8 mm and 3 x 3.2 mm. Your standard tolerances apply: routing +/-0.2 mm, drilled non-plated holes +/-0.05 mm.
 7. Solder mask on pads: keep a mask bridge wherever pads are 0.22 mm or more apart. At J301 (0.35 mm pitch) and U602 (LGA-12) open the mask across each pad row instead; do not reduce any pad. Other pad openings may be compensated for your process; the lettering (item 3) and the contact pads, outline and ring (item 4) may not.
 8. Antenna: in one area at a long edge of the board (about 17 x 6 mm) layers 2, 3 and 4 have no copper and layer 1 has only a printed meander antenna. Produce the meander exactly as drawn; it is not stray copper. Do not add copper balancing or thieving anywhere.
 9. The bottom silkscreen and bottom paste files are empty on purpose.

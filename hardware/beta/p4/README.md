@@ -17,6 +17,7 @@ KiCad 10.0.8 (`kicad-cli`, and the `pcbnew` Python module with the system `pytho
 | `hardware/beta/GXB.pretty/` | Custom footprints, each written by a `tools/build_*_footprint.py` script. |
 | `hardware/beta/p4/gxb.kicad_pro`, `gxb.kicad_sch`, `gxb.kicad_pcb` | The KiCad project, generated. |
 | `hardware/beta/p4/fab/` | Gerbers, drill files, position file, parts list, assembly drawings, order notes. |
+| `hardware/beta/p4/macrofab/` | The same board for MacroFab (fabrication and assembly): layer files with MacroFab's extensions, one drill file, the `.XYRS` placement and parts file, a parts list with who supplies each part, the notes as text and as a PDF with the assembly drawings. |
 | `hardware/beta/p4/fab-rules.json` | The fabricator's rules, the order form's options and note, the build order. |
 | `tools/build_p4_all.py` | The whole chain in one command: checks, schematic, placement (`--place`), board, routing, rule check, fabrication files (`--fab`). |
 | `tools/build_p4_schematic.py` | circuit files to schematic. |
@@ -29,6 +30,7 @@ KiCad 10.0.8 (`kicad-cli`, and the `pcbnew` Python module with the system `pytho
 | `tools/check_p4_routing.py` | Measures the supply copper on the filled board (resistances, pour widths, via counts, the antenna's ground edge, tracks on the back, supply loads behind a narrow branch or a stretch under class width, vias in the keep-outs of the back's artwork) and fails the build if a limit is missed. The figures go into `gxb.route-report.json`. |
 | `tools/route_p4.py`, `tools/route_p4_freerouting.py` | An earlier router and a wrapper round Freerouting. Neither completes the board; kept for comparison, not used. |
 | `tools/build_p4_fab.py` | Writes the fabrication files, the parts list, the assembly drawings and the order notes from the finished board and `fab-rules.json`. |
+| `tools/build_p4_macrofab.py` | Writes the MacroFab package from the finished board and the `macrofab` section of `fab-rules.json`; runs the fabrication checks first. |
 | `tools/build_contacts_footprint.py`, `tools/build_logo_footprint.py` | The contact row and the lettering on the back. |
 | `tools/check_p4_circuit.py` | Checks the circuit files against these conventions. |
 | `tools/check_p4_schematic.py` | Compares the schematic's netlist with the circuit files and runs ERC. |
