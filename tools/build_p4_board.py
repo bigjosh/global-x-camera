@@ -65,7 +65,7 @@ REVISION = 'beta-p4 r1'
 
 ORIGIN = (60.0, 50.0)                    # the board's top-left corner on the KiCad page, mm (README)
 W, H, CORNER_R = cluster.BOARD_W, cluster.BOARD_H, cluster.CORNER_R
-SLOT_CORNER_R = 0.8                      # the camera slot's inside corners: MacroFab routes no inside corner under R0.8 (R1.0 left one connection open in one build; the router varies between builds)
+SLOT_CORNER_R = 0.8                      # the camera slot's inside corners: a 1.6 mm ("special") cutter at PCBWay. Chosen December 3 for MacroFab, since dropped; kept, as the board is routed with it (docs/prototype/NOTES.md, 2026-12-04)
 CU_LAYERS = (pcbnew.F_Cu, pcbnew.In1_Cu, pcbnew.In2_Cu, pcbnew.B_Cu)
 
 # Chosen here, not by a mechanical script. Each is a judgement; change it in one place.
@@ -1491,7 +1491,7 @@ def ref_key(ref):
     return (int(m.group(2)) // 100, m.group(1), int(m.group(2))) if m else (99, ref, 0)
 
 
-def widen_silk(board, line):
+def widen_silk(board, line):      # run on the routed board by tools/widen_p4_silk.py
     """Bring the footprints' front silkscreen outlines up to `line` mm. KiCad's own footprints draw them 0.12 mm,
     under PCBWay's 0.15 mm least line, which prints faint or broken. A wider line is not centred on the old one:
     a straight line moves (line - old) / 2 away from the nearer pad and loses as much at each end, a circle grows or
@@ -1558,9 +1558,6 @@ def silkscreen(board, B, placed, parked, M, report):
     """Front: polarity marks at the cell and charge pads, small reference designators where there is room (hidden
     where there is not). Back: nothing at all. (The board's name is in the front mask: tools/mark_p4_id.py.)"""
     REF_SIZE, REF_LINE = B.rules['silk_text_height_min'], B.rules['silk_line']       # the fabricator's smallest legible text
-    widened, thin = widen_silk(board, REF_LINE)
-    report['notes'].append(f'silkscreen: {widened} footprint outlines widened to {REF_LINE:g} mm, away from their pads'
-                           + (f'; left as drawn where a wider line would come nearer a pad: {", ".join(thin)}' if thin else ''))
     size = pcbnew.VECTOR2I(mm(REF_SIZE), mm(REF_SIZE))
     obstacles, own = [], {}
     for ref, fp in placed.items():

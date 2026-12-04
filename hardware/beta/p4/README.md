@@ -2,7 +2,7 @@
 
 The board is generated, not drawn by hand. One description of the circuit feeds the schematic, the board and the checks, so they cannot drift apart. This file states the conventions every script and every circuit file follows. The design decisions themselves are in [p4-hardware-questions.md](../../../docs/custom-pcb/p4-hardware-questions.md) and the notes.
 
-Status: a complete routed board with fabrication files, built on November 30 and December 2, rebuilt on December 3 with the camera slot's inside corners at R0.8 (MacroFab's smallest; a 1.6 mm cutter at PCBWay) and two fiducials, reviewed once, and its fabrication files checked independently on December 2 and 3. Nothing has been checked against parts in hand and nothing has been ordered. [p4-board-report.md](../../../docs/custom-pcb/p4-board-report.md) says what was decided, what was checked and what to look at with parts in hand.
+Status: a complete routed board with fabrication files, built on November 30 and December 2, rebuilt on December 3 with the camera slot's inside corners at R0.8 (a 1.6 mm cutter at PCBWay) and two fiducials, its silkscreen outlines widened to 0.15 mm on December 4 with no new routing, reviewed once, and its fabrication files checked independently on December 2 and 3. Nothing has been checked against parts in hand and nothing has been ordered. [p4-board-report.md](../../../docs/custom-pcb/p4-board-report.md) says what was decided, what was checked and what to look at with parts in hand.
 
 ## Tools
 
@@ -17,9 +17,8 @@ KiCad 10.0.8 (`kicad-cli`, and the `pcbnew` Python module with the system `pytho
 | `hardware/beta/GXB.pretty/` | Custom footprints, each written by a `tools/build_*_footprint.py` script. |
 | `hardware/beta/p4/gxb.kicad_pro`, `gxb.kicad_sch`, `gxb.kicad_pcb` | The KiCad project, generated. |
 | `hardware/beta/p4/fab/` | Gerbers, drill files, position file, parts list, assembly drawings, order notes. |
-| `hardware/beta/p4/macrofab/` | The same board for MacroFab (fabrication and assembly): layer files with MacroFab's extensions, one drill file, the `.XYRS` placement and parts file, a parts list with who supplies each part, the notes as text and as a PDF with the assembly drawings. |
 | `hardware/beta/p4/fab-rules.json` | The fabricator's rules, the order form's options and note, the build order. |
-| `tools/build_p4_all.py` | The whole chain in one command: checks, schematic, placement (`--place`), board, routing, rule check, fabrication files (`--fab`). |
+| `tools/build_p4_all.py` | The whole chain in one command: checks, schematic, placement (`--place`), board, routing, rule check, fabrication files (`--fab`). With `--finish` it skips the routing and checks the board in git as it stands, then writes its fabrication files with `--fab`: the router is not repeatable, so this is how a change that touches no copper reaches the fabrication files. |
 | `tools/build_p4_schematic.py` | circuit files to schematic. |
 | `tools/build_p4_board.py` | circuit files, placement and mechanical data to an unrouted board. |
 | `tools/place_p4.py` | Places the parts the mechanical design does not fix. |
@@ -27,11 +26,11 @@ KiCad 10.0.8 (`kicad-cli`, and the `pcbnew` Python module with the system `pytho
 | `tools/route_p4_power.py` | Lays the supply copper by rule before the router, locked: the regulator corner, the cell trunk, the 3.3 V spine and its branches, the module's 22 uF, CAM_2V8. A second run (`--loads`) joins the supply loads of every other supply net at class width, also before the router. After the router (`--stitch`) it adds the ground stitching vias: a row along the antenna keep-out with no gap over 2.8 mm where a via fits, none nearer than 1.0 mm to the feed's centre line, and one wherever the board is far from any. |
 | `tools/route_p4_b.py` | Routes the rest of the board. This is the router the build uses. |
 | `tools/mark_p4_id.py` | After the stitching vias: cuts the board's name into the front solder mask ("GLOBAL X CAMERA", "BETA P4-01", "(c) josh.com 2026", 1.3 mm letters) where the filled board has solid ground copper and nothing else, so it reads gold on black. Stops the build if there is no such place. |
-| `tools/mark_p4_fiducials.py` | After the name: two or three global fiducials (KiCad's `Fiducial_1mm_Mask2mm`, board-only, out of the parts list and placement files) on the front ground pour, at least 4 mm from the edge and clear of the name, the two farthest apart and a third only if it makes a real triangle. Stops if fewer than two fit. Run by `build_p4_all.py` |
+| `tools/mark_p4_fiducials.py` | After the name: two or three global fiducials (KiCad's `Fiducial_1mm_Mask2mm`, board-only, out of the parts list and placement files) on the front ground pour, at least 4 mm from the edge and clear of the name, the two farthest apart and a third only if it makes a real triangle. Stops if fewer than two fit. Run by `build_p4_all.py`. |
+| `tools/widen_p4_silk.py` | After the fiducials: widens the footprints' 0.12 mm stock silkscreen outlines to PCBWay's 0.15 mm, each line moving away from its nearer pad; a line that would come nearer a pad opening stays as drawn (U602's three dots, Y301's arc). Filled marks are left alone. |
 | `tools/check_p4_routing.py` | Measures the supply copper on the filled board (resistances, pour widths, via counts, the antenna's ground edge, tracks on the back, supply loads behind a narrow branch or a stretch under class width, vias in the keep-outs of the back's artwork) and fails the build if a limit is missed. The figures go into `gxb.route-report.json`. |
 | `tools/route_p4.py`, `tools/route_p4_freerouting.py` | An earlier router and a wrapper round Freerouting. Neither completes the board; kept for comparison, not used. |
 | `tools/build_p4_fab.py` | Writes the fabrication files, the parts list, the assembly drawings and the order notes from the finished board and `fab-rules.json`. |
-| `tools/build_p4_macrofab.py` | Writes the MacroFab package from the finished board and the `macrofab` section of `fab-rules.json`; runs the fabrication checks first. |
 | `tools/build_contacts_footprint.py`, `tools/build_logo_footprint.py` | The contact row and the lettering on the back. |
 | `tools/check_p4_circuit.py` | Checks the circuit files against these conventions. |
 | `tools/check_p4_schematic.py` | Compares the schematic's netlist with the circuit files and runs ERC. |

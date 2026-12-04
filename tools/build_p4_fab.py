@@ -338,9 +338,9 @@ def checks(board_path, gerber_files, drill_files, circuit):
     return notes, facts
 
 
-def assembly(board_path, circuit, out, placed=None, by=None):
+def assembly(board_path, circuit, out):
     """Two drawings of the parts side for the bench: every footprint's outline with its reference, and with its value.
-    Filled: the parts the circuit files fit, or, given `placed` (a set of references), those an assembler places (`by`)."""
+    Filled: the parts the circuit files fit."""
     board = pcbnew.LoadBoard(str(board_path))
     parts = board_tool.load_circuit(circuit)[0]
     ox, oy = board_tool.ORIGIN
@@ -368,7 +368,7 @@ def assembly(board_path, circuit, out, placed=None, by=None):
             x1, y1 = max(p[0] + p[2] for p in pads), max(p[1] + p[3] for p in pads)
             pts = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
         shapes.append(dict(ref=ref, value=str(parts[ref].get('value', '')), pts=pts, pads=pads,
-                           fitted=(ref in placed) if placed is not None else parts[ref].get('fit', True) is not False))
+                           fitted=parts[ref].get('fit', True) is not False))
     slot = board_tool.mechanical()['slot']
     fitted = sum(1 for sh in shapes if sh['fitted'])
     made = []
@@ -376,9 +376,7 @@ def assembly(board_path, circuit, out, placed=None, by=None):
         o = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -4 {W + 4} {H + 13}" width="{(W + 4) * 4}mm" height="{(H + 13) * 4}mm" font-family="Helvetica, Arial, sans-serif">',
              f'<rect x="-2" y="-4" width="{W + 4}" height="{H + 13}" fill="#ffffff"/>',
              f'<text x="0" y="{H + 3}" font-size="1.7">Global X camera, {board_tool.REVISION}: assembly, parts side, {title}.</text>',
-             (f'<text x="0" y="{H + 5.4}" font-size="1.7">{fitted} fitted parts (filled), {len(shapes) - fitted} footprints on this side with no part (dashed; wire pads among them).</text>'
-              if placed is None else
-              f'<text x="0" y="{H + 5.4}" font-size="1.7">{fitted} parts placed by {by} (filled), {len(shapes) - fitted} on this side not placed by {by} (dashed).</text>'),
+             f'<text x="0" y="{H + 5.4}" font-size="1.7">{fitted} fitted parts (filled), {len(shapes) - fitted} footprints on this side with no part (dashed; wire pads among them).</text>',
              f'<text x="0" y="{H + 7.8}" font-size="1.7">Dark pad: pad 1. Circles: holes.</text>',
              f'<rect x="0" y="0" width="{W}" height="{H}" rx="{R}" fill="#f4f4f4" stroke="#000" stroke-width="0.15"/>',
              f'<rect x="{slot[0]}" y="{slot[1]}" width="{slot[2] - slot[0]}" height="{slot[3] - slot[1]}" rx="{board_tool.SLOT_CORNER_R}" fill="#ffffff" stroke="#000" stroke-width="0.15"/>']

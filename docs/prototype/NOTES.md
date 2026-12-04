@@ -883,3 +883,40 @@ Instead, a straight line moves away from the nearer pad by half the added width 
 **Why:** MacroFab's review returned more than 50 rule findings, and its price and lead time were not worth fixing them. The owner will build the boards by hand from PCBWay bare boards.
 
 **Removed:** the MacroFab step from `tools/build_p4_all.py --fab`. `tools/build_p4_macrofab.py` and `hardware/beta/p4/macrofab/` stay for now. The two board changes made for MacroFab are still under review: the camera slot's inside corners went from R0.5 to R0.8, and two fiducials were added.
+
+## 2026-12-04  MacroFab work shelved; silkscreen widened on the routed board
+
+**Why:** an audit of the four MacroFab commits (560e3021, ea87b6d3, 0c4b3b73, 9b5ac06f) against the last PCBWay-only board (f48d2b2a) found that the board in git differs from f48d2b2a in only four ways:
+- the slot's inside corners (R0.8 instead of R0.5);
+- 14 of 1727 tracks and vias;
+- the two fiducials;
+- a drawing-layer label.
+
+Both boards route all nets. Their supply figures and rule-check results are the same.
+
+**Chosen (the owner may still revert):**
+- **The current board is kept, R0.8 and fiducials included.** Either corner radius needs a "special" cutter at PCBWay, and PCBWay states no extra charge for milling. Going back to R0.5 means restoring f48d2b2a's board, DRC and route report, and fab/ together, with SLOT_CORNER_R set to 0.5 in the same change. That brings no reroute, but it does undo the fiducials and the silkscreen pass below until `--finish` is run again.
+- **The fiducials stay.** They are harmless for hand assembly and kept for a machine assembler later.
+- **Pulled forward from the MacroFab work:**
+  - the assembly drawings' uncut legend;
+  - the board name's size measured from its mask openings;
+  - the order note's cutter worked out from the corner radius;
+  - the corrected comment on router determinism.
+
+**Removed:**
+- `tools/build_p4_macrofab.py`, `hardware/beta/p4/macrofab/` and the `macrofab` section of `fab-rules.json`. Their last working state is commit 9b5ac06f.
+- The `placed`/`by` arguments of `build_p4_fab.assembly()`, which only the MacroFab script used.
+- MacroFab as the reason for R0.8 and the fiducials in the code and docs. The 1.6 mm cutter is back in the unverified prices.
+
+**Constraint learned:** `widen_silk` (43bb675f) ran in `build_p4_board.silkscreen()`, before routing. So it could reach the board only through a full rebuild, and the router is not repeatable. It now runs after routing, in `tools/widen_p4_silk.py`, like the name and the fiducials. `build_p4_all.py --finish [--fab]` checks the board in git and writes its fabrication files without routing.
+- On the current board it widened 263 outlines. Copper, mask, paste, outline and drill files came out identical apart from their dates.
+- KiCad's rule check now adds 123 "differs from library" notices, one per footprint touched.
+- Still at 0.12 mm: U602's three dots and Y301's arc, which a wider line would bring nearer a pad, and nine filled marks.
+
+**Rejected:**
+- **R1.0 corners** for PCBWay's standard 2.0 mm cutter. Larger corners only add board inside the slot, so they would need no reroute. But they cost the camera head more slide, and PCBWay charges nothing for the special cutter.
+- **A sentence in the order note asking PCBWay to thicken 0.12 mm lines.** It invites centred widening, which brings silk nearer the pads.
+
+**Found, not changed:**
+- **Two GND vias at (128.85, 59.5) and (128.85, 60.15) leave a 0.05 mm gap between their pads on In2.** They are on the same net, so KiCad does not flag it. It predates the MacroFab work. PCBWay may query it or merge the pads, and either is harmless.
+- **Neither router seed nor reroute was used today.**

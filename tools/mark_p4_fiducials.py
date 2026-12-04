@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Global fiducials for the ESP32-P4 beta board's assembly, put where the routed board has room for them.
 
-MacroFab asks for at least two fiducials per board, three preferred ("Fiducials are fun", MacroFab blog: 1 to
-2 mm of bare copper, 2 to 3 mm of mask opening round it; without them the board is "only centered by the
-mechanical stops on the conveyor"); the board has a 0.35 mm pitch connector and a 0.5 mm pitch LGA. Each is
+For a machine assembler: they ask for at least two fiducials per board, three preferred (MacroFab's blog,
+"Fiducials are fun": 1 to 2 mm of bare copper, 2 to 3 mm of mask opening round it; without them the board is
+"only centered by the mechanical stops on the conveyor"); the board has a 0.35 mm pitch connector and a 0.5 mm
+pitch LGA. Added on December 3 for a MacroFab order, which was dropped; they stay, harmless for hand assembly. Each is
 KiCad's stock Fiducial_1mm_Mask2mm (a 1 mm copper disc, a 2 mm mask opening, 0.6 mm of copper clearance, so no
 pour shows in the opening), on the front, marked board-only (no schematic part), out of the parts list and the
 placement files, its reference hidden.
@@ -40,7 +41,7 @@ LIB = board_tool.STANDARD / 'Fiducial.pretty'      # KiCad's own library, like t
 NAME = 'Fiducial_1mm_Mask2mm'
 COURTYARD_R = 1.25      # mm: the footprint's courtyard circle, which holds its 2 mm opening and 2.2 mm copper clearance
 STEP = 0.5              # mm: search grid
-EDGE = 4.0              # mm from the board's outline to a fiducial's centre: clear of conveyor clamps and panel tabs (est., no MacroFab figure)
+EDGE = 4.0              # mm from the board's outline to a fiducial's centre: clear of conveyor clamps and panel tabs (est., no assembler's figure)
 MIN_AREA = 100.0        # mm^2: the least triangle the three may make (a 20 mm base with 10 mm height)
 PREFIX = 'FID'
 
@@ -91,7 +92,7 @@ def place(board_path, out_path):
         inside = box(to(bb.GetLeft()) + EDGE, to(bb.GetTop()) + EDGE, to(bb.GetRight()) - EDGE, to(bb.GetBottom()) - EDGE)
     pts = candidates(free, inside)
     if len(pts) < 2:
-        sys.exit(f'mark_p4_fiducials: room for {len(pts)} fiducial(s) on the front ground pour; MacroFab asks for at least two')
+        sys.exit(f'mark_p4_fiducials: room for {len(pts)} fiducial(s) on the front ground pour; an assembler asks for at least two')
     chosen, area = choose(pts)
     ox, oy = ORIGIN
     for i, (x, y) in enumerate(chosen, 1):

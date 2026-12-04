@@ -13,6 +13,7 @@ One command for the whole chain, in the order the pieces depend on each other:
   8. ground stitching vias, where they block nothing   tools/route_p4_power.py --stitch
      and the board's name cut into the front mask     tools/mark_p4_id.py          (over solid ground, once the copper is known)
      and two or three fiducials for assembly          tools/mark_p4_fiducials.py   (on the ground pour, clear of the name)
+     and the footprints' silkscreen outlines to 0.15 mm   tools/widen_p4_silk.py   (KiCad's are 0.12 mm, under PCBWay's least)
   9. zone fill and the design-rule check, with schematic parity
  10. the supply checks on the filled board        tools/check_p4_routing.py    (resistances, widths, via counts, keep-outs; into the route report)
  11. fabrication files                            tools/build_p4_fab.py        (only with --fab)
@@ -21,7 +22,12 @@ The routed board replaces hardware/beta/p4/gxb.kicad_pcb. Steps 4 to 8 start fro
 is always what the circuit files, placement.json and the scripts say, never a hand edit. The build is "clean" only
 if nothing is unconnected, the design-rule check has no error but the accepted ones, and every supply check passes.
 
+With --finish, steps 1 to 8 are skipped except the silkscreen pass: the board in git is checked (steps 9 and 10)
+and, with --fab, its fabrication files written, as it stands. The router is not repeatable between builds (see
+main), so this is how a change that touches no copper reaches the fabrication files without a new routing.
+
 Run:  python3 tools/build_p4_all.py [--place] [--fab]
+      python3 tools/build_p4_all.py --finish [--fab]
 """
 import argparse
 import json
@@ -53,7 +59,14 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--place', action='store_true', help='place the unlocked parts again (rewrites placement.json)')
     ap.add_argument('--fab', action='store_true', help='write the fabrication files when the board is clean')
+    ap.add_argument('--finish', action='store_true', help='no new routing: check the board as it stands (and write its fabrication files with --fab)')
     a = ap.parse_args()
+    if a.finish:
+        if a.place:
+            ap.error('--finish takes the board as it stands: no --place')
+        run(TOOLS / 'widen_p4_silk.py', '--in-place')   # finds nothing to do on a board that has had it
+        finish(a, json.loads((P4 / 'gxb.route-report.json').read_text()))
+        return
     run(TOOLS / 'check_p4_circuit.py')
     run(TOOLS / 'build_p4_schematic.py', quiet=True)
     run(TOOLS / 'check_p4_schematic.py', quiet=True)
@@ -104,6 +117,13 @@ def main():
     run(TOOLS / 'route_p4_power.py', '--stitch', '--in-place', quiet=True)
     run(TOOLS / 'mark_p4_id.py', '--in-place')
     run(TOOLS / 'mark_p4_fiducials.py', '--in-place')
+    run(TOOLS / 'widen_p4_silk.py', '--in-place')
+    finish(a, report)
+
+
+def finish(a, report):
+    """Steps 9 to 11 on the routed board: design-rule check with zones filled, supply checks, fabrication files."""
+    totals = report['totals']
     sys.path.insert(0, str(TOOLS))
     import build_p4_board as board                      # its kicad-cli environment and DRC summary
     drc = P4 / 'gxb.drc.json'
