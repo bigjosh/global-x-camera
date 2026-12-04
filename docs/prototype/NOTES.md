@@ -920,3 +920,29 @@ Both boards route all nets. Their supply figures and rule-check results are the 
 **Found, not changed:**
 - **Two GND vias at (128.85, 59.5) and (128.85, 60.15) leave a 0.05 mm gap between their pads on In2.** They are on the same net, so KiCad does not flag it. It predates the MacroFab work. PCBWay may query it or merge the pads, and either is harmless.
 - **Neither router seed nor reroute was used today.**
+
+## 2026-12-04  Corrections after an independent check of the silk pass, the shelving and adapter A1
+
+**Evidence:** an independent check of commits 5c11597e, 5bc80722 and 92ee64ee: five checkers, each problem re-measured by a sceptic. Also the `python3 tools/build_p4_all.py --finish --fab` and `python3 tools/build_adapter_p4.py` runs of this date. All coordinates below are in KiCad page coordinates (mm).
+
+**Constraints learned (they correct the entries above):**
+- **The silk guard protected only each line's nearest pad opening.** 97 other openings came up to 0.03 mm nearer; the nearest is now 0.25 mm. Lines also moved toward neighbouring silk: C603's and C604's facing outlines went from 0.17 to 0.11 mm apart, under PCBWay's "keep legend elements 5 mil apart".
+  - `widen_silk` now refuses a move if any opening within reach ends nearer than before and under 0.15 mm, or any other front silkscreen (outlines, references, marks) ends nearer than before and under 0.127 mm. It tries the other side before giving up.
+  - It now repeats until nothing changes, so a second run finds nothing. A line refused next to a thin neighbour can pass once that neighbour is wide. Each accepted step keeps every distance at least min(before, limit), so the result holds against the original board.
+  - A one-off check against 92ee64ee~1 found no violation.
+  - 258 outlines are widened, not 263. One line each at C303, C603 and R302 is now kept thin.
+- **`PCB_SHAPE.GetStart()` returns a live reference.** A "restored" line had kept its moved ends. This did not show before, because the lines it then refused (U602's zero-length dots) never moved.
+- **`build_p4_fab.py` now runs the pass again in memory and stops if it would widen anything.** Before, the report called the 0.15 mm outlines a fab check, but nothing checked them.
+- **`--finish` does not place fiducials.** On a board restored from f48d2b2a, run `tools/mark_p4_fiducials.py --in-place` first if they are wanted.
+- **The 123 library items are KiCad warnings, not "notices".** The DRC has 4 errors and 125 warnings.
+- **The special cutter's price is not stated by PCBWay.** It says only that milling in general needs no additional charge, and the board report now says so. The cutter is back in "unverified".
+- **The adapter's "every label at least 0.38 mm from any opening" means the six pin names.** The "1" and the pole marks are 0.32–0.37 mm away.
+
+**Changed for adapter A1:**
+- **The README states the force figures as scaled from Harwin's minimum force.** Neither figure is a ceiling.
+- **The jig pocket is now at least 1.0 mm deep, and the header-soldering spacers at least 2 mm.** The old 0.6 mm and 1.5 mm left 0.02–0.07 mm once a 1.48 mm finger's joint is counted.
+- **The reversal-safe order now lists both its costs:** a re-route, and 3V3 two pins from BAT+.
+- **The generator checks silk-to-opening itself (0.15 mm).** KiCad's silk-to-mask check allows zero.
+- **The project file now sets PCBWay's least text, 0.8 mm high and 0.15 mm thick.** Two planted faults, a label on a pad and 0.1 mm text, both fail the build.
+
+**Changed in the P4 docs:** the board report, `fab-rules.json` (bought-separately rows, assembly step 9) and ASSEMBLY-NOTES now point to A1 while the full adapter is not designed. The 3 x 1 mm magnets are for boards only; A1 takes 3 x 2 mm magnets.

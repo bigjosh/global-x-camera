@@ -14,8 +14,8 @@ router never sees them: of every point on a STEP grid at least EDGE from the out
 the ground fill (mark_p4_id.free_area: the fill less everything an opening must avoid, with its margin), the two
 farthest apart, then the third that makes the largest triangle with them (ties: the lower, then the more left).
 It runs after mark_p4_id and keeps clear of its lettering: the lettering needs the one large stretch of pour
-there is, a fiducial fits in many places. The run stops if fewer than two fit, or
-if the third would leave a triangle under MIN_AREA (three nearly in a line tell a machine no more than two).
+there is, a fiducial fits in many places. The run stops if fewer than two fit; a
+third is added only if its triangle reaches MIN_AREA (three nearly in a line tell a machine no more than two).
 
 Run:  python3 tools/mark_p4_fiducials.py --in-place        (tools/build_p4_all.py does, after tools/mark_p4_id.py)
       python3 tools/mark_p4_fiducials.py --board X --out Y

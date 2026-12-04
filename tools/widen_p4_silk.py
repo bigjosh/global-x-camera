@@ -37,7 +37,7 @@ def main():
     widened, thin = board_tool.widen_silk(board, line)
     board.Save(str(a.board if a.in_place else a.out))
     print(f'widen_p4_silk: {widened} footprint outlines widened to {line:g} mm, away from their pads'
-          + (f'; left as drawn where a wider line would come nearer a pad: {", ".join(thin)}' if thin else ''))
+          + (f'; left as drawn where a wider line would come nearer a pad or other silkscreen: {", ".join(thin)}' if thin else ''))
 
 
 if __name__ == '__main__':

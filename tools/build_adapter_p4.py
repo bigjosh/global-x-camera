@@ -86,7 +86,8 @@ CLEARANCE = 0.2
 EDGE = 0.6                                         # copper to the board edge (KiCad's check asks 0.5)
 MASK = 0.05                                        # solder mask opening beyond each pad
 LABEL_SIZE = (0.65, 0.8)                           # pin labels: narrowed glyphs at PCBWay's 0.8 mm least height
-BODY_HALF = 1.3                                    # labels start this far from the header's centre line: the M50 body is 2.10 deep
+BODY_HALF = 1.3                                    # the labels' text boxes start this far from the header's centre line (the ink at least 1.45 mm out): the M50 body is 2.10 deep
+SILK_TO_PAD = 0.15                                 # least gap from any silkscreen ink to a pad's mask opening (checked in main(); KiCad's check uses 0)
 MAGNET_HOLE, MAGNET_KEEPBACK = contacts.MAGNET_HOLE, contacts.MAGNET_KEEPBACK
 
 mm, to = pcbnew.FromMM, pcbnew.ToMM
@@ -211,6 +212,7 @@ def rules(board):
     ds.m_CopperEdgeClearance = mm(0.3)
     ds.m_HoleClearance = mm(0.25)
     ds.m_SilkClearance = mm(0.15)
+    ds.m_MinSilkTextHeight, ds.m_MinSilkTextThickness = mm(0.8), mm(0.15)     # PCBWay's least text
     ds.m_SolderMaskExpansion = mm(MASK)
     return ds
 
@@ -379,6 +381,28 @@ def drc(pcb):
     return bad, d.get('unconnected_items', [])
 
 
+def silk_to_pads(pcb):
+    """The least gap from silkscreen ink to a pad's mask opening, per side, with the text that comes nearest. KiCad's own
+    silk-to-mask check allows zero, so a label moved onto a pad would pass it."""
+    from shapely.geometry import Polygon
+    from shapely.ops import unary_union
+    board = pcbnew.LoadBoard(str(pcb))
+
+    def poly(item, layer):
+        ps = pcbnew.SHAPE_POLY_SET()
+        item.TransformShapeToPolygon(ps, layer, 0, mm(0.002), pcbnew.ERROR_INSIDE)
+        return unary_union([Polygon([(to(o.CPoint(j).x), to(o.CPoint(j).y)) for j in range(o.PointCount())])
+                            for o in (ps.Outline(i) for i in range(ps.OutlineCount())) if o.PointCount() > 2])
+    out = []
+    for silk, mask in ((pcbnew.F_SilkS, pcbnew.F_Mask), (pcbnew.B_SilkS, pcbnew.B_Mask)):
+        openings = unary_union([poly(p, mask) for fp in board.GetFootprints() for p in fp.Pads() if p.IsOnLayer(mask)])
+        inks = [(d.GetText() if hasattr(d, 'GetText') else 'line', poly(d, silk)) for d in board.GetDrawings() if d.GetLayer() == silk]
+        inks += [(f'{fp.GetReference()} outline', poly(g, silk)) for fp in board.GetFootprints() for g in fp.GraphicalItems() if g.GetLayer() == silk]
+        if inks:
+            out.append(min((ink.distance(openings), name) for name, ink in inks))
+    return out
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     board = build()
@@ -389,6 +413,9 @@ def main():
     subprocess.run([sys.executable, __file__, '--project', str(pcb)], check=True)
     zpath = fab(pcb)
     bad, open_ = drc(pcb)
+    for gap, name in silk_to_pads(pcb):
+        if gap < SILK_TO_PAD:
+            bad.append(dict(severity='error', type='silk_to_pad', description=f'"{name}" is {gap:.3f} mm from a pad opening, under {SILK_TO_PAD}', items=[]))
     for v in bad:
         print(f'  DRC {v["severity"]}: {v["type"]}: {v["description"]} ({"; ".join(i["description"] for i in v.get("items", []))})')
     x0, y0, x1, y1 = OUTLINE

@@ -264,6 +264,12 @@ def checks(board_path, gerber_files, drill_files, circuit):
     draws = len(re.findall(r'D0[123]\*', back_silk))
     assert draws == 0, f'the back silkscreen is not empty ({draws} draw or flash commands)'
     notes.append('back silkscreen Gerber: empty, as required')
+    scratch = pcbnew.LoadBoard(str(board_path))         # the silkscreen pass, again, on a copy in memory: it must find nothing
+    line = json.loads((Path(board_path).parent / 'fab-rules.json').read_text())['design_rules']['silk_line']
+    more, thin = board_tool.widen_silk(scratch, line)
+    assert more == 0, f'{more} front silkscreen outlines could still be widened to {line:g} mm: run tools/widen_p4_silk.py'
+    notes.append(f'front silkscreen: footprint outlines {line:g} mm, but for lines a wider one would bring nearer a pad or other silkscreen'
+                 f' ({", ".join(thin)}) and filled marks; tools/widen_p4_silk.py finds nothing more to widen')
     back_mask = next(text for name, text in by.items() if 'B_Mask' in name)
     front_mask = next(text for name, text in by.items() if 'F_Mask' in name)
     regions, want = back_mask.count('G36*'), len(logo.polygons()) + len(contacts.artwork()[0])

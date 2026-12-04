@@ -51,17 +51,18 @@ Each 3 x 2 mm magnet stands 1.0 mm proud of the bottom face. The camera's magnet
 
 How hard the fingers push:
 - Harwin gives no maximum, and the free height is 1.28 mm +0.20/−0, so the typical finger is taller than nominal and pushes harder.
-- At 1.0 mm, a nominal 1.28 mm finger pushes about 0.36 N, so six push about 2.2 N.
-- Fingers at the top of the tolerance (1.48 mm) push about 0.62 N each, about 3.7 N for six. That figure is a straight-line estimate beyond Harwin's data.
+- Both figures below scale Harwin's **minimum** force (0.39 N at 0.30 mm of travel) in a straight line, so neither is a ceiling.
+- At 1.0 mm, a 1.28 mm finger pushes at least about 0.36 N, so six push at least about 2.2 N.
+- Fingers at the top of the tolerance (1.48 mm) push at least about 0.62 N each, about 3.7 N for six, an estimate beyond Harwin's data.
 - The two magnet pairs (3 x 1 mm on the camera, 3 x 2 mm here) hold about 4.8 N, also an estimate (study).
 - So the margin may be small. **Measure the pull-off of the first built adapter on a camera** before building more.
 
 1. **Fingers first, on a hot plate.** Paste the bottom from the bottom stencil layer. Lay the board on the plate top face down; the top is still bare and both magnet holes are empty.
    - An iron cannot solder the fingers: both of a finger's pads are under its body, and only the two small side tabs show.
    - Each finger's contact end goes over the small 0.4 mm pad; its side tabs sit on the tab pads. The bottom picture, `fab/gxa-bottom-mirrored.svg`, shows each finger's body.
-2. **Then the header, with an iron or hot air.** Support the board on spacers taller than 1.5 mm at its edges, so nothing presses on the fingers. A hot plate cannot do this side: the board would stand on the fingers, clear of the plate.
+2. **Then the header, with an iron or hot air.** Support the board on spacers 2 mm or taller at its edges, so nothing presses on the fingers. A hot plate cannot do this side: the board would stand on the fingers, clear of the plate.
 3. **Magnets last, glued cold.** N52 magnets lose strength above about 80 °C, so they must not be heated.
-   - Use a jig: a flat plate with a **relief pocket at least 0.6 mm deep under the fingers** (about 7 x 7 mm, centred 0.55 mm left of the midpoint between the holes), and 1.0 mm shims at the board's edges.
+   - Use a jig: a flat plate with a **relief pocket at least 1.0 mm deep under the fingers** (about 7 x 7 mm, centred 0.55 mm left of the midpoint between the holes), and 1.0 mm shims at the board's edges.
    - Lay the board bottom-down on the shims. No finger may touch the plate; otherwise the fingers, at 1.28–1.48 mm, hold the board up off the shims.
    - Push each magnet down through its hole onto the plate, glue it, and let it cure.
    - This sets the protrusion from the bottom face, whatever the board's (±0.1 mm) and the magnet's tolerances. The top face is not a reference: the magnets may stand a little proud of it or below it.
@@ -107,6 +108,6 @@ Upload `fab/gxa-pcbway.zip`: Gerbers for both copper, mask, paste and silkscreen
   - the supply's 3V3 on the camera's GND and its GND on the camera's 3V3, so every chip's ESD and body diodes conduct, at the supply's current limit;
   - the supply's BOOT line on the camera's BAT+, and any BAT+ supply on the camera's BOOT.
 
-  The choices are to keep this order and mark the plug (or use a keyed housing), or to change to an order that survives reversal, such as GND, BAT+, TX, 3V3, RX, BOOT, at the cost of a re-route. Not decided.
+  The choices are to keep this order and mark the plug (or use a keyed housing), or to change to an order that survives reversal, such as GND, BAT+, TX, 3V3, RX, BOOT. That costs a re-route and puts 3V3 two pins from BAT+ (TX between) instead of at the far end. Not decided.
 - **Alignment:** with flush camera magnets, friction lets the adapter sit up to about 0.35–0.6 mm off. A finger may sit at most about 0.55 mm off a dot's centre and stay on gold (study, "Alignment").
 - **Finger tips:** each finger's contact point lands on the 0.3 mm hole at the dot's centre. The finger's head is about 0.7 mm wide, so it rides over the hole. That head can also bridge a dot to the camera's bare ground outline once it is about 0.85 mm off centre (study, "Sense before arming").

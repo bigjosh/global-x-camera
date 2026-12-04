@@ -1491,13 +1491,16 @@ def ref_key(ref):
     return (int(m.group(2)) // 100, m.group(1), int(m.group(2))) if m else (99, ref, 0)
 
 
-def widen_silk(board, line):      # run on the routed board by tools/widen_p4_silk.py
+def widen_silk(board, line, spacing=0.127):      # run on the routed board by tools/widen_p4_silk.py
     """Bring the footprints' front silkscreen outlines up to `line` mm. KiCad's own footprints draw them 0.12 mm,
     under PCBWay's 0.15 mm least line, which prints faint or broken. A wider line is not centred on the old one:
-    a straight line moves (line - old) / 2 away from the nearer pad and loses as much at each end, a circle grows or
-    shrinks by as much, so the edge facing a pad stays put. Any line that still comes nearer a pad opening than
-    `line` or than it was before (between two pad rows, a dot beside a pad, an arc) is left as it was. Filled shapes
-    keep their outline: their fill is the mark. Returns (count widened, references with a line left thin)."""
+    a straight line moves (line - old) / 2 away from its nearer pad and loses as much at each end, a circle grows or
+    shrinks by as much, so the edge facing a pad stays put. If that side fails the checks below, the other side is
+    tried. A line is left as it was if neither passes:
+      - no pad opening within reach may come nearer the line than it was, unless it stays `line` or more away;
+      - no other front silkscreen (other outlines, references, marks) may come nearer than it was, unless it stays
+        `spacing` or more away (PCBWay: "keep legend elements 5 mil apart").
+    Filled shapes keep their outline: their fill is the mark. Returns (count widened, references with a line left thin)."""
     from shapely.geometry import Polygon
     from shapely.ops import unary_union
     from shapely import STRtree
@@ -1509,48 +1512,80 @@ def widen_silk(board, line):      # run on the routed board by tools/widen_p4_si
         return unary_union([Polygon(r) for r in rings if len(r) > 2])
 
     openings = [outline(p, pcbnew.F_Mask) for fp in board.GetFootprints() for p in fp.Pads() if p.IsOnLayer(pcbnew.F_Mask)]
-    tree = STRtree(openings)
-
-    def gap(item):
-        g = outline(item, pcbnew.F_SilkS)
-        return min((g.distance(openings[k]) for k in tree.query(g.buffer(1.5))), default=math.inf)
-
-    widened, thin = 0, set()
+    pad_tree = STRtree(openings)
+    silk = []                                          # every front silkscreen item: footprint graphics and visible texts, board drawings
     for fp in board.GetFootprints():
-        for g in fp.GraphicalItems():
+        silk += [g for g in fp.GraphicalItems() if g.GetLayer() == pcbnew.F_SilkS]
+        silk += [f for f in fp.GetFields() if f.GetLayer() == pcbnew.F_SilkS and f.IsVisible()]
+    silk += [d for d in board.GetDrawings() if d.GetLayer() == pcbnew.F_SilkS]
+    index = {item.m_Uuid.AsString(): k for k, item in enumerate(silk)}
+    shapes = [outline(item, pcbnew.F_SilkS) for item in silk]
+    silk_tree = STRtree(shapes)
+
+    def distances(g, tree, polys, skip=None):
+        """(index, distance) to everything in `tree` within reach of g's present shape."""
+        mine = outline(g, pcbnew.F_SilkS)
+        return mine, {k: mine.distance(polys[k]) for k in tree.query(mine.buffer(1.0)) if k != skip}
+
+    def passes(g, k, pads_before, silk_before):
+        mine, pads_now = distances(g, pad_tree, openings)
+        silk_now = {j: mine.distance(shapes[j]) for j in silk_tree.query(mine.buffer(1.0)) if j != k}
+        return (all(d >= min(pads_before.get(j, line), line) - 0.001 for j, d in pads_now.items())
+                and all(d >= min(silk_before.get(j, spacing), spacing) - 0.001 for j, d in silk_now.items()))
+
+    widened, progress = 0, True
+    while progress:                                    # until nothing more can be widened: a line refused next to a thin neighbour
+        progress, thin = False, set()                  # may pass once that neighbour is wide, and a second run then finds nothing
+        for fp, g in [(fp, g) for fp in board.GetFootprints() for g in fp.GraphicalItems()]:
             if g.GetLayer() != pcbnew.F_SilkS or g.Type() != pcbnew.PCB_SHAPE_T or g.IsSolidFill() or not 0 < g.GetWidth() < mm(line):
                 continue
+            k = index[g.m_Uuid.AsString()]
+            _, pads_before = distances(g, pad_tree, openings)
+            _, silk_before = distances(g, silk_tree, shapes, skip=k)
             shape, d = g.GetShapeStr(), (line - to_mm(g.GetWidth())) / 2
-            was = (g.GetWidth(), g.GetStart(), g.GetEnd(), g.GetRadius() if shape == 'Circle' else None, gap(g))
+            was = (g.GetWidth(), pcbnew.VECTOR2I(g.GetStart()), pcbnew.VECTOR2I(g.GetEnd()),   # copies: GetStart() is a live reference
+                   g.GetRadius() if shape == 'Circle' else None)
+
+            def restore():
+                g.SetWidth(was[0]), g.SetStart(was[1]), g.SetEnd(was[2])
+                if was[3] is not None:
+                    g.SetRadius(was[3])
+            tries = []                                 # the ways to widen it, the one keeping furthest from the pads first
             g.SetWidth(mm(line))
-            a, b = g.GetStart(), g.GetEnd()
+            a, b = pcbnew.VECTOR2I(g.GetStart()), pcbnew.VECTOR2I(g.GetEnd())
             length = math.hypot(b.x - a.x, b.y - a.y)
             if shape == 'Line' and length > 0:
                 ux, uy = (b.x - a.x) / length, (b.y - a.y) / length
                 if length > 2 * mm(d):
-                    g.SetStart(pcbnew.VECTOR2I(round(a.x + ux * mm(d)), round(a.y + uy * mm(d))))
-                    g.SetEnd(pcbnew.VECTOR2I(round(b.x - ux * mm(d)), round(b.y - uy * mm(d))))
-                tries = []
-                for s in (1, -1):
-                    v = pcbnew.VECTOR2I(round(-s * uy * mm(d)), round(s * ux * mm(d)))
-                    g.Move(v)
-                    tries.append((gap(g), s, v))
-                    g.Move(pcbnew.VECTOR2I(-v.x, -v.y))
-                g.Move(max(tries, key=lambda t: t[:2])[2])
+                    a = pcbnew.VECTOR2I(round(a.x + ux * mm(d)), round(a.y + uy * mm(d)))
+                    b = pcbnew.VECTOR2I(round(b.x - ux * mm(d)), round(b.y - uy * mm(d)))
+                for sgn in (1, -1):
+                    v = pcbnew.VECTOR2I(round(-sgn * uy * mm(d)), round(sgn * ux * mm(d)))
+                    tries.append(dict(start=a + v, end=b + v))
             elif shape == 'Circle':
-                best = None
-                for r in (was[3] + mm(d), was[3] - mm(d)):
-                    g.SetRadius(r)
-                    if best is None or gap(g) > best[0]:
-                        best = (gap(g), r)
-                g.SetRadius(best[1])
-            if gap(g) < min(was[4], line) - 0.001:
-                g.SetWidth(was[0]), g.SetStart(was[1]), g.SetEnd(was[2])
-                if was[3] is not None:
-                    g.SetRadius(was[3])
-                thin.add(fp.GetReference())
+                tries = [dict(radius=was[3] + mm(d)), dict(radius=was[3] - mm(d))]
             else:
-                widened += 1
+                tries = [dict()]                       # an arc or a dot: widened in place
+            for t in tries:
+                if 'start' in t:
+                    g.SetStart(t['start']), g.SetEnd(t['end'])
+                if 'radius' in t:
+                    g.SetRadius(t['radius'])
+                t['gap'] = min(distances(g, pad_tree, openings)[1].values(), default=math.inf)
+            tries.sort(key=lambda t: -t['gap'])
+            for t in tries:
+                if 'start' in t:
+                    g.SetStart(t['start']), g.SetEnd(t['end'])
+                if 'radius' in t:
+                    g.SetRadius(t['radius'])
+                if passes(g, k, pads_before, silk_before):
+                    shapes[k] = outline(g, pcbnew.F_SilkS)    # the tree keeps the old box: 0.03 mm off, inside its 1 mm reach
+                    widened += 1
+                    progress = True
+                    break
+            else:
+                restore()
+                thin.add(fp.GetReference())
     return widened, sorted(thin)
 
 
