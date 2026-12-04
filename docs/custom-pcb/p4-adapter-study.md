@@ -13,6 +13,8 @@ It covers the camera board of December 3 (`hardware/beta/p4`). The camera side i
 - two 3 x 1 mm magnets, 13 mm apart, flush with the back;
 - the order and rules in `tools/build_contacts_footprint.py` and in the board report's "The adapter" section.
 
+A passive first adapter (fingers, a header and magnets, no electronics) is drawn in [hardware/beta/adapter](../../hardware/beta/adapter/README.md).
+
 Figures marked *est.* are estimates, not datasheet values. Every part figure without that mark was read from the maker's datasheet and checked a second time.
 
 ## What sets the gap

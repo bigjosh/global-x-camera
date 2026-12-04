@@ -834,3 +834,18 @@ Instead, a straight line moves away from the nearer pad by half the added width 
 - Six openings already had silk under 0.1 mm (C701 pad 1 touching, C305 pad 1 and four of U602's at 0.09 mm), and they are unchanged.
 - KiCad's rule check is unchanged.
 - No copper moves.
+
+## 2026-12-04  A simple passive programming adapter (A1)
+
+**Why:** the owner asked for "a very simple adapter pcb": pads for fingers on the back, a 1.27 mm SMD header on the top and two magnet holes. It is `tools/build_adapter_p4.py`, writing to `hardware/beta/adapter/`. It has no electronics; the USB adapter in the study stays a study.
+
+**Constraints learned:**
+- **The fingers lie across the rows.** The Harwin S7231-45R is 2.5 mm long and the dots are 2.2 mm apart, so the fingers cannot lie along a row. Each lies across, pointing away from the other row.
+- **Each finger's stop pad needs its own track.** KiCad sees the stop pad as unconnected from the main pad, so a short tented track joins them.
+- **The board is 1.0 mm thick so the magnets set the gap.** A 3 x 2 mm magnet flush with the top stands 1.0 mm proud of the bottom: the fingers' working height. The magnets are glued after soldering (N52 weakens above about 80 °C), on 1.0 mm shims, so the board's ±0.1 mm thickness tolerance does not reach the gap.
+
+**Rejected:**
+- The header over the fingers: its 6 mm of pads and the six vias do not fit there. The board instead reaches 2.1 mm past the camera's bottom edge.
+- Pin labels under the header: there is no room at 1.27 mm pitch and PCBWay's 0.8 mm least text. The legend is beside the header, and the name is on the bottom.
+
+**Not chosen:** J1's part number.

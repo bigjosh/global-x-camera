@@ -2,7 +2,7 @@
 
 KiCad files for the first custom board, the beta. The recovered September design is in [../kicad](../kicad) and is not the starting point.
 
-This holds one footprint library, `GXB.pretty`, with eleven footprints; the logo's source and the candidates drawn for the logo and the contact row (`logo`, `contacts`); and the generated ESP32-P4 board in [p4](p4/README.md).
+This holds one footprint library, `GXB.pretty`, with eleven footprints; the logo's source and the candidates drawn for the logo and the contact row (`logo`, `contacts`); the generated ESP32-P4 board in [p4](p4/README.md); and a simple passive programming adapter for it in [adapter](adapter/README.md).
 
 ## The board
 
