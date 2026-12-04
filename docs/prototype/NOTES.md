@@ -849,3 +849,13 @@ Instead, a straight line moves away from the nearer pad by half the added width 
 - Pin labels under the header: there is no room at 1.27 mm pitch and PCBWay's 0.8 mm least text. The legend is beside the header, and the name is on the bottom.
 
 **Not chosen:** J1's part number.
+
+## 2026-12-04  Adapter A1: header centred, a label in line with each pin
+
+**Why:** the owner asked for the header to be centred between the magnet holes and for each pin's label to sit in line with that pin. The board grows from 13.4 to 14.7 mm and now reaches 3.4 mm past the camera's bottom edge.
+
+**Constraints learned:**
+- **Labels go in the free slots.** The header's pads alternate above and below its centre line, so the only free place in line with a pin is the slot on the other side of the line. For GND, TX and BOOT that slot is where their tracks ran. They now stay on the bottom and come up through a via just beyond their pads, and the bottom row's three vias beside the fingers are gone.
+- **Tracks step across at 45°.** They reach the pins 1.1 mm apart while the pins are 1.27 mm apart. Steps at one height overlapped: TX's and RX's came within 0.09 mm, and RX's and BOOT's crossed.
+
+**Removed:** the header footprint's own silkscreen outline, which crossed the labels; a "1" marks pin 1. Also the pin legend beside the header.

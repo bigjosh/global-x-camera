@@ -14,16 +14,21 @@ magnets, at ORIGIN on the page.
   Bottom (faces the camera): six Harwin S7231-45R spring fingers (SMT, 1.28 mm free, 0.98 mm working height,
       0.39 N minimum each), soldered on Harwin's recommended layout. A finger is 2.5 mm long and the dots are
       2.2 mm apart both ways, so they cannot lie along a row: each lies across the rows, pointing away from the
-      other row, its contact point over its dot. Short bottom tracks to a via beside each finger.
+      other row, its contact point over its dot. The top row's fingers have a via beside them; the bottom row's
+      tracks stay on the bottom and come up through a via just beyond their header pads.
   Magnets: 3 x 2 mm discs glued in unplated 3.2 mm holes at the camera's magnet positions, flush with the top face.
       In a 1.0 mm board they stand 1.0 mm proud of the bottom, which sets the gap between the boards to the fingers'
       working height. Poles: the camera has north out on the left and south out on the right (as the back reads),
       so the adapter takes south toward the camera on the left and north on the right; the silkscreen marks the
       pole that faces UP (away from the camera) at each hole.
-  Top: a 1 x 6, 1.27 mm SMD pin header (KiCad's PinHeader_1x06_P1.27mm_Vertical_SMD_Pin1Left), on a part of the
-      board that reaches toward and past the camera's bottom edge: over the fingers there is no room for its 6 mm
-      of pads and the vias. Pin order GND, BAT+, TX, RX, BOOT, 3V3: BAT+ has ground beside it (a bridge there
-      opens the camera's fuse), and 3V3 is at the far end from BAT+. TX and RX are the camera's.
+  Top: a 1 x 6, 1.27 mm SMD pin header (KiCad's PinHeader_1x06_P1.27mm_Vertical_SMD_Pin1Left), centred between
+      the magnets, on a part of the board that reaches past the camera's bottom edge: over the fingers there is no
+      room for its 6 mm of pads and the vias. Pin order GND, BAT+, TX, RX, BOOT, 3V3: BAT+ has ground beside it (a
+      bridge there opens the camera's fuse), and 3V3 is at the far end from BAT+. TX and RX are the camera's.
+      Its pads alternate above and below its centre line; each pin's name is printed in line with it in the slot
+      its pad leaves free on the other side (the footprint's own outline is removed: it crossed them), and "1"
+      marks pin 1. The tracks reach the pins 1.1 mm apart and the pins are 1.27 mm apart, so each steps across
+      at 45 degrees; a step at one height would overlap its neighbour's.
 
 Run:  python3 tools/build_adapter_p4.py          writes hardware/beta/adapter/
 """
@@ -51,7 +56,7 @@ TITLE = 'GLOBAL X CAMERA  P4 ADAPTER A1'
 
 # Board outline, mm about the origin: the camera's adapter area across (contacts.ADAPTER), down past the camera's
 # bottom edge (7.38 mm below the origin) far enough for the header; the overhang is a grip to lift it off.
-OUTLINE = (contacts.ADAPTER[0], contacts.ADAPTER[1], contacts.ADAPTER[2], 9.5)
+OUTLINE = [contacts.ADAPTER[0], contacts.ADAPTER[1], contacts.ADAPTER[2], None]   # the bottom edge is set by the header (build())
 CORNER = 1.5
 
 # Harwin S7231-45R, customer information sheet (drawing S7231-45R, issue 3): body 2.50 x 1.00 mm; recommended PCB
@@ -69,13 +74,15 @@ HEADER = 'Connector_PinHeader_1.27mm:PinHeader_1x06_P1.27mm_Vertical_SMD_Pin1Lef
 PIN_ORDER = ['GND', 'BAT+', 'CAM_TX', 'CAM_RX', 'BOOT', '3V3']
 LABEL = {'GND': 'GND', 'BAT+': 'BAT+', 'CAM_TX': 'TX', 'CAM_RX': 'RX', 'BOOT': 'BOOT', '3V3': '3V3'}
 NET_OF = {'GND': 'GND', 'BAT+': 'BAT+', 'TX': 'CAM_TX', 'RX': 'CAM_RX', 'BOOT': 'BOOT', '3V3': '3V3'}   # camera pad name -> net
-HEADER_Y = 5.5                                     # header centre below the origin: its upper pads start 2.5 below it
-JOG_Y = 2.05                                       # the row where tracks step across to their header pin
+PAD_REACH = 3.0                                    # the header's pads reach this far either side of its centre line
+HEADER_GAP = 0.45                                  # between a track's last bend and the pads, and between the pads and a via beyond them
+BOTTOM_STEP = 3.5                                  # bottom tracks bend toward their pins below the bottom row's fingers (they end 3.15 out)
 VIA_X, VIA_Y = -1.1, 1.2                           # a finger's via: this far across (in the gap left of it) and from the origin's row
 VIA, DRILL = 0.6, 0.3
 POWER = {'GND', 'BAT+', '3V3'}
 TRACK, POWER_TRACK = 0.2, 0.3
 CLEARANCE = 0.2
+EDGE = 0.6                                         # copper to the board edge (KiCad's check asks 0.5)
 MAGNET_HOLE, MAGNET_KEEPBACK = contacts.MAGNET_HOLE, contacts.MAGNET_KEEPBACK
 
 mm, to = pcbnew.FromMM, pcbnew.ToMM
@@ -178,6 +185,15 @@ def track(board, net, points, layer):
         board.Add(t)
 
 
+def add_via(board, net, xy):
+    via = pcbnew.PCB_VIA(board)
+    via.SetPosition(at(*xy))
+    via.SetWidth(mm(VIA))
+    via.SetDrill(mm(DRILL))
+    via.SetNet(net)
+    board.Add(via)
+
+
 def build():
     board = pcbnew.BOARD()
     ds = board.GetDesignSettings()
@@ -190,14 +206,11 @@ def build():
     ds.m_CopperEdgeClearance = mm(0.3)
     ds.m_HoleClearance = mm(0.25)
     ds.m_SilkClearance = mm(0.15)
-    ds.SetAuxOrigin(at(OUTLINE[0], OUTLINE[3]))           # drill and position files from the lower left corner
     nets = {}
     for name in PIN_ORDER:
         n = pcbnew.NETINFO_ITEM(board, name)
         board.Add(n)
         nets[name] = n
-    outline(board)
-
     finger = finger_footprint()
     LIB.mkdir(parents=True, exist_ok=True)
     pcbnew.PCB_IO_KICAD_SEXPR().FootprintSave(str(LIB), finger)       # pcbnew.FootprintSave finds no plugin here
@@ -219,13 +232,9 @@ def build():
         mx, my = to(main.GetPosition().x) - ORIGIN[0], to(main.GetPosition().y) - ORIGIN[1]
         assert fp.IsFlipped() and abs(mx - cx) < 1e-3 and abs(abs(my - cy) - (sum(MAIN) / 2 - APEX)) < 1e-3 and abs(my) > abs(cy), \
             f'finger K{num} is not laid out as intended: main pad at ({mx:.3f}, {my:.3f}) for a dot at ({cx}, {cy})'
-        v = (cx + VIA_X, VIA_Y * (1 if row > 0 else -1))
-        via = pcbnew.PCB_VIA(board)
-        via.SetPosition(at(*v))
-        via.SetWidth(mm(VIA))
-        via.SetDrill(mm(DRILL))
-        via.SetNet(net)
-        board.Add(via)
+        v = (cx + VIA_X, VIA_Y * (1 if row > 0 else -1))  # a via for the top row; the bottom row's tracks only bend there and stay on the bottom
+        if row < 0:
+            add_via(board, net, v)
         track(board, net, [v, (mx, my)], pcbnew.B_Cu)
         small = min(fp.Pads(), key=lambda p: p.GetSize().x * p.GetSize().y)    # the stop end's pad: the finger joins it, KiCad needs copper
         track(board, net, [(to(small.GetPosition().x) - ORIGIN[0], to(small.GetPosition().y) - ORIGIN[1]), (mx, my)], pcbnew.B_Cu)
@@ -260,29 +269,45 @@ def build():
     hdr.SetReference('J1')
     hdr.SetValue('1x6 1.27mm SMD')
     hdr.Reference().SetVisible(False)
+    for g in list(hdr.GraphicalItems()):                   # its outline would cross the labels; pin 1 gets its own mark
+        if g.GetLayer() == pcbnew.F_SilkS:
+            hdr.Remove(g)
     lane_of = {n: vias[n][0] + (0 if vias[n][1] > 0 else contacts.PITCH / 2) for n in PIN_ORDER}   # top row's tracks step right first
     lanes = [lane_of[n] for n in PIN_ORDER]
     assert lanes == sorted(lanes), 'the header order does not match the left-to-right order of the tracks: they would cross'
-    hx = (lanes[0] + lanes[-1]) / 2
-    hdr.SetPosition(at(hx, HEADER_Y))
     hdr.SetOrientationDegrees(90)
+    hdr.SetPosition(at(0, 0))
     board.Add(hdr)
     pads = sorted(hdr.Pads(), key=lambda p: int(p.GetNumber()))
     xs = [to(p.GetPosition().x) - ORIGIN[0] for p in pads]
     assert xs == sorted(xs), 'header pin 1 is not at the left'
+    reach = max(abs(x - lane) for x, lane in zip(xs, lanes))           # the longest 45 degree step across
+    header_y = VIA_Y + reach + HEADER_GAP + PAD_REACH                  # the upper pads start HEADER_GAP below the last step
+    hdr.SetPosition(at(0, header_y))                       # centred between the magnets
     for pin, (p, net_name) in enumerate(zip(pads, PIN_ORDER), 1):
         net = nets[net_name]
         p.SetNet(net)
         px, py = to(p.GetPosition().x) - ORIGIN[0], to(p.GetPosition().y) - ORIGIN[1]
         vx, vy = vias[net_name]
-        lane = lanes[pin - 1]
-        route = [(vx, vy)] + ([(lane, vy)] if lane != vx else []) + [(lane, JOG_Y), (px, JOG_Y), (px, py)]
-        track(board, net, route, pcbnew.F_Cu)
-        legend = text(board, f'{pin} {LABEL[net_name]}', 3.4, 3.8 + (pin - 1) * 1.05)    # the header's pins, right of it
-        legend.SetHorizJustify(pcbnew.GR_TEXT_H_ALIGN_LEFT)
-
-    for i, s in enumerate(('GLOBAL X P4 ADAPTER A1', 'CAMERA SIDE')):                  # the top has no room for a name
-        text(board, s, -1.1, 5.4 + i * 1.6, layer=pcbnew.B_SilkS)
+        upper = py < header_y
+        if upper:                                          # from the top row of fingers: across the top, between the bottom row's vias, then 45 degrees
+            lane = lanes[pin - 1]
+            track(board, net, [(vx, vy), (lane, vy), (lane, VIA_Y), (px, VIA_Y + abs(px - lane)), (px, py)], pcbnew.F_Cu)
+        else:                                              # from the bottom row: along the bottom (the top's slot above the pad keeps its label), up through a via beyond the pad
+            low = header_y + PAD_REACH + HEADER_GAP + VIA / 2
+            track(board, net, [(vx, vy), (vx, BOTTOM_STEP), (px, BOTTOM_STEP + abs(px - vx)), (px, low)], pcbnew.B_Cu)
+            add_via(board, net, (px, low))
+            track(board, net, [(px, low), (px, py)], pcbnew.F_Cu)
+        # Each label in line with its pin, in the slot its pad leaves free on the other side of the header's centre line
+        text(board, LABEL[net_name], px, header_y + (PAD_REACH / 2 if upper else -PAD_REACH / 2), angle=90)
+    text(board, '1', xs[0] - 1.0, header_y + PAD_REACH - 0.5)
+    for i, s in enumerate(('GLOBAL X', 'ADAPTER', 'A1')):  # the name, and which side faces the camera, on the bottom
+        text(board, s, 5.9, 4.4 + i * 1.3, layer=pcbnew.B_SilkS)
+    for i, s in enumerate(('CAMERA', 'SIDE')):
+        text(board, s, -6.4, 4.4 + i * 1.3, layer=pcbnew.B_SilkS)
+    OUTLINE[3] = round(header_y + PAD_REACH + HEADER_GAP + VIA + EDGE, 2)    # EDGE past the lowest via's copper
+    outline(board)
+    ds.SetAuxOrigin(at(OUTLINE[0], OUTLINE[3]))           # drill and position files from the lower left corner
     return board
 
 

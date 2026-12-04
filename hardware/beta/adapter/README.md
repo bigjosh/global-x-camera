@@ -8,14 +8,17 @@ Status, December 4, 2026: generated, with no rule findings and nothing unconnect
 
 ## The board
 
-- 18.6 x 13.4 mm, two layers, **1.0 mm thick**, corners R1.5.
+- 18.6 x 14.7 mm, two layers, **1.0 mm thick**, corners R1.5.
 - **Bottom (against the camera):** six Harwin S7231-45R spring fingers (K1–K6), each with its contact point over one of the camera's dots.
   - The fingers are 2.5 mm long and the dots 2.2 mm apart, so each lies across the rows, pointing away from the other row.
   - A tented via beside each finger takes its net to the top.
 - **Magnets:** two unplated 3.2 mm holes, 13 mm apart, over the camera's magnets.
-- **Top:** the header J1 (KiCad `PinHeader_1x06_P1.27mm_Vertical_SMD_Pin1Left`) and a pin legend.
-  - The header sits on a part of the board that reaches 2.1 mm past the camera's bottom edge, which also gives a grip to lift it off.
-  - It cannot sit over the fingers: its pads are 6 mm deep and the vias are there.
+- **Top:** the header J1 (KiCad `PinHeader_1x06_P1.27mm_Vertical_SMD_Pin1Left`), centred between the magnet holes, with "1" at pin 1.
+  - Each pin's name is printed in line with it, in the slot its pad leaves free on the other side of the header's centre line: GND, TX and BOOT above their pads, BAT+, RX and 3V3 below.
+  - The header sits on a part of the board that reaches 3.4 mm past the camera's bottom edge, which also gives a grip to lift it off. It cannot sit over the fingers: its pads are 6 mm deep and the vias are there.
+- **Routing:**
+  - BAT+, RX and 3V3, from the fingers nearer the top edge, go up through a via beside the finger and across the top to the upper pads, stepping across at 45°.
+  - GND, TX and BOOT stay on the bottom and come up through a via just beyond their lower pads. This keeps the slot above each of their pads free for its label.
 
 | Header pin | Net | Camera dot |
 |---|---|---|
