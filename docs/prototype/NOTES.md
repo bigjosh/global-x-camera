@@ -818,3 +818,19 @@ wiring change; target left in recovery with HIGH HOLD for the user's meter.
 - how a fault clears;
 - nest the magnets, add a shroud, or accept the program-mode slip;
 - the camera firmware's HOLD rule.
+
+## 2026-12-04  ESP32-P4 board: silkscreen outlines widened to 0.15 mm, away from the pads
+
+**Why:** 276 front-silkscreen outlines came from KiCad's own footprints at 0.12 mm, under PCBWay's 0.15 mm least line (`fab-rules.json`, "silkscreen line width"). The owner expects PCBWay to accept them, but to print them smudged. MacroFab's 0.127 mm limit brought this up; it is not new with MacroFab, which the owner has dropped. `widen_silk()` in `tools/build_p4_board.py` now runs at the start of `silkscreen()`.
+**Rejected:**
+- Widening each line about its centre: every edge comes 0.015 mm nearer its pad. On the December 3 board that put 141 lines under 0.1 mm from a pad opening, against 8 before.
+- Leaving 0.12 mm.
+
+Instead, a straight line moves away from the nearer pad by half the added width and loses as much at each end. A circle grows or shrinks by the same amount. Any line that would still come nearer a pad than 0.15 mm, or nearer than it was, stays as drawn.
+**Measured on a copy of the December 3 board:**
+- 263 outlines widened.
+- Left thin: the three dots between U602's pad rows and Y301's arc.
+- 438 pad openings: none has silk nearer than before.
+- Six openings already had silk under 0.1 mm (C701 pad 1 touching, C305 pad 1 and four of U602's at 0.09 mm), and they are unchanged.
+- KiCad's rule check is unchanged.
+- No copper moves.

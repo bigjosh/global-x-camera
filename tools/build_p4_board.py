@@ -1491,10 +1491,76 @@ def ref_key(ref):
     return (int(m.group(2)) // 100, m.group(1), int(m.group(2))) if m else (99, ref, 0)
 
 
+def widen_silk(board, line):
+    """Bring the footprints' front silkscreen outlines up to `line` mm. KiCad's own footprints draw them 0.12 mm,
+    under PCBWay's 0.15 mm least line, which prints faint or broken. A wider line is not centred on the old one:
+    a straight line moves (line - old) / 2 away from the nearer pad and loses as much at each end, a circle grows or
+    shrinks by as much, so the edge facing a pad stays put. Any line that still comes nearer a pad opening than
+    `line` or than it was before (between two pad rows, a dot beside a pad, an arc) is left as it was. Filled shapes
+    keep their outline: their fill is the mark. Returns (count widened, references with a line left thin)."""
+    from shapely.geometry import Polygon
+    from shapely.ops import unary_union
+    from shapely import STRtree
+
+    def outline(item, layer):
+        ps = pcbnew.SHAPE_POLY_SET()
+        item.TransformShapeToPolygon(ps, layer, 0, mm(0.002), pcbnew.ERROR_INSIDE)
+        rings = [[(to_mm(o.CPoint(j).x), to_mm(o.CPoint(j).y)) for j in range(o.PointCount())] for o in (ps.Outline(i) for i in range(ps.OutlineCount()))]
+        return unary_union([Polygon(r) for r in rings if len(r) > 2])
+
+    openings = [outline(p, pcbnew.F_Mask) for fp in board.GetFootprints() for p in fp.Pads() if p.IsOnLayer(pcbnew.F_Mask)]
+    tree = STRtree(openings)
+
+    def gap(item):
+        g = outline(item, pcbnew.F_SilkS)
+        return min((g.distance(openings[k]) for k in tree.query(g.buffer(1.5))), default=math.inf)
+
+    widened, thin = 0, set()
+    for fp in board.GetFootprints():
+        for g in fp.GraphicalItems():
+            if g.GetLayer() != pcbnew.F_SilkS or g.Type() != pcbnew.PCB_SHAPE_T or g.IsSolidFill() or not 0 < g.GetWidth() < mm(line):
+                continue
+            shape, d = g.GetShapeStr(), (line - to_mm(g.GetWidth())) / 2
+            was = (g.GetWidth(), g.GetStart(), g.GetEnd(), g.GetRadius() if shape == 'Circle' else None, gap(g))
+            g.SetWidth(mm(line))
+            a, b = g.GetStart(), g.GetEnd()
+            length = math.hypot(b.x - a.x, b.y - a.y)
+            if shape == 'Line' and length > 0:
+                ux, uy = (b.x - a.x) / length, (b.y - a.y) / length
+                if length > 2 * mm(d):
+                    g.SetStart(pcbnew.VECTOR2I(round(a.x + ux * mm(d)), round(a.y + uy * mm(d))))
+                    g.SetEnd(pcbnew.VECTOR2I(round(b.x - ux * mm(d)), round(b.y - uy * mm(d))))
+                tries = []
+                for s in (1, -1):
+                    v = pcbnew.VECTOR2I(round(-s * uy * mm(d)), round(s * ux * mm(d)))
+                    g.Move(v)
+                    tries.append((gap(g), s, v))
+                    g.Move(pcbnew.VECTOR2I(-v.x, -v.y))
+                g.Move(max(tries, key=lambda t: t[:2])[2])
+            elif shape == 'Circle':
+                best = None
+                for r in (was[3] + mm(d), was[3] - mm(d)):
+                    g.SetRadius(r)
+                    if best is None or gap(g) > best[0]:
+                        best = (gap(g), r)
+                g.SetRadius(best[1])
+            if gap(g) < min(was[4], line) - 0.001:
+                g.SetWidth(was[0]), g.SetStart(was[1]), g.SetEnd(was[2])
+                if was[3] is not None:
+                    g.SetRadius(was[3])
+                thin.add(fp.GetReference())
+            else:
+                widened += 1
+    return widened, sorted(thin)
+
+
 def silkscreen(board, B, placed, parked, M, report):
     """Front: polarity marks at the cell and charge pads, small reference designators where there is room (hidden
     where there is not). Back: nothing at all. (The board's name is in the front mask: tools/mark_p4_id.py.)"""
     REF_SIZE, REF_LINE = B.rules['silk_text_height_min'], B.rules['silk_line']       # the fabricator's smallest legible text
+    widened, thin = widen_silk(board, REF_LINE)
+    report['notes'].append(f'silkscreen: {widened} footprint outlines widened to {REF_LINE:g} mm, away from their pads'
+                           + (f'; left as drawn where a wider line would come nearer a pad: {", ".join(thin)}' if thin else ''))
     size = pcbnew.VECTOR2I(mm(REF_SIZE), mm(REF_SIZE))
     obstacles, own = [], {}
     for ref, fp in placed.items():
