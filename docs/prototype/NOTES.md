@@ -1011,3 +1011,45 @@ Both boards route all nets. Their supply figures and rule-check results are the 
 **Unchanged:** the direct test is still a module laid on a 1:1 print. It is recorded as still owed in the board report and in camera.json open[0]. That text was left as it is because the schematic generator prints it on the sheet, and the sheet should not be regenerated just before the order.
 
 **Owner, December 4**, on the pre-order list (decisions-table rows that touch copper, test pads, U201's stencil openings, the stencil thickness): "everything looks fine", apart from the J301 question answered here.
+
+## 2026-12-04: camera fit in the slot (reach, slide, width), checked against ST's figures
+
+**Evidence:**
+- Fact-finders measured three sources:
+  - the routed board, with pcbnew;
+  - the module, from ST's DB5264 table and its two photographs, scaled by the plug's 0.35 mm pitch (170 px/mm) and by the 12.4 mm overall length;
+  - the repository's own statements.
+- Three analysts then worked independently: a side-section model, a worst-case stack, and a refuter. They agreed on every verdict.
+- Nothing was measured on a real module.
+
+**Constraints learned:**
+- **The free flex is shorter than this file has said.**
+  - It is about 2.4 mm (range 2.1 to 2.7) from the head's back-plate edge to the stiffener edge. ST's figures give 12.4 - 6.5 - 3.4 = 2.5.
+  - The figure of "roughly 3 mm" (November 26 and 30 above) was an overestimate.
+  - The stiffener is rigid, 3.4 mm long, centred on the plug, and on the lens face. Its near edge therefore sits 0.60 mm back over the board from the slot edge (J301's centre is 2.30 mm from the edge).
+- **The flex leaves the head at its base**, one back-plate thickness above the back face. With the head flush, it climbs about 2.05 mm (range 1.75 to 2.37 over board, mated-height and plate tolerances).
+- **Reach with a flush head: expected to fail.**
+  - Free flex needed: about 2.55 mm creased and about 2.7 mm with 0.5 mm bends at the nominal 0.9 mm gap.
+  - The hard floor, wherever J301 or the head sits, is the climb + (pi - 2) x bend radius.
+  - Moving J301 cannot beat that floor, and the 0.92 mm strip limit (camera.json) forbids it without a reroute.
+- **Slide.**
+  - Away from J301 there is 1.62 to 1.8 mm, enough to take up any flex up to about 3.8 mm.
+  - Toward J301 the slide recovers at most about 0.2 mm of path. Below a gap of about r + 0.06 it presses the flex on the routed edge.
+  - The R0.8 corners stand about 0.13 mm into the gap at the flex's edges; the free flex is 6.36 mm wide.
+- **Width.**
+  - The head's photographed envelope is 6.5 mm body, 6.58 mm flex rim, and 6.66 mm over two flex tabs at mid-side.
+  - The slot is 7.10 mm (6.90 mm at -0.2 mm), so the head fits in every computed case. The worst is 0.13 mm in total, at the tabs, which are flex.
+  - The plug end (8.0 mm, about 0.8 mm thick) passes edge-on along the 9.2 mm length with 0.5 mm or more at each end.
+
+**Chosen (proposal for the owner, no board change):**
+- If the measured free flex is under about 2.9 mm, pot the head raised toward the parts side by about 0.5 to 0.8 mm.
+- This leaves a shallow pocket on the back face, which the potting fills.
+
+**Rejected:**
+- **Moving J301 toward the slot.** It gains about 0.1 mm and needs a reroute.
+- **Widening the slot.** The copper is 0.31 mm from both long edges.
+- **A 1.0 or 1.2 mm board.** It takes its saving straight off the climb, but it changes the stack-up the CSI widths were sized for.
+
+**Owed (owner, before ordering if possible):**
+- Calipers on the module: the free flex length, and the width over the side tabs (it must be 6.85 mm or less).
+- The scrap-board mock-up described in the reply of this date.

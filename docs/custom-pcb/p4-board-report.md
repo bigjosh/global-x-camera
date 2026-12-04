@@ -141,7 +141,7 @@ On the first bare board:
 4. Dial terminals' reach and the switch's joggled terminals.
 5. Card socket against its lands and its setback from the edge.
 6. Magnets in their holes; the adapter's hold with six spring pins (the study estimates about 2 N for one pair of 3 x 1 mm discs, 3.9 N for two; adapter A1's 3 x 2 mm magnets give about 4.8 N for both pairs against at least about 2.2 N from its six fingers: measure the pull-off).
-7. The camera's flex climbing from the connector through the slot with 0.9 mm to spare.
+7. The camera's flex climbing from the connector through the slot with 0.9 mm to spare. **Check this before ordering if the module is to hand.** A December 4 check expects the flex to come up short if the head is flush with the back face. ST's photographs and figures give about 2.4 mm of free flex (range 2.1 to 2.7) between the head and the rigid stiffener. The climb is about 2.05 mm. The stiffener edge stops 0.60 mm back from the slot edge. So the flex needs about 2.55 mm even creased, and about 2.7 mm with 0.5 mm bends, at the nominal 0.9 mm gap. Sliding the head toward J301 gains at most about 0.2 mm, and it presses the flex against the slot edge. If the flex is that short, the fix needs no change to the board: pot the head about 0.5 to 0.8 mm toward the parts side, leaving a shallow pocket on the back face. Measured free flex of about 2.9 mm or more would make a flush head work. Sliding the head away from J301 takes up slack for any flex up to about 3.8 mm. Across the slot the head fits: the slot is 7.10 mm (6.90 at PCBWay's -0.2 mm). The head is 6.5 mm, or 6.66 mm over two flex tabs in the photograph.
 
 On the first built board, before the module:
 
