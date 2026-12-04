@@ -132,7 +132,7 @@ A simple passive adapter, A1, exists: [hardware/beta/adapter](../../hardware/bet
 
 Before ordering, if a camera module is to hand:
 
-1. **J301's orientation.** It rests on one photograph read two ways. Lay a module on a 1:1 print and check that pin 01 on the flex lands on pad 1. A half turn would put every signal on the wrong pad.
+1. **J301's orientation.** A half turn would put every signal on the wrong pad. Two sources agree with the footprint (even row toward the lens opening). The first is ST's photograph of the module's contact side, read two ways. The second is the routing of ST's own adapter, STEVAL-CAM-M0I (PCB4280D). On that board the flex runs straight from J2 to the head, as it does here. The J2 row on the head side drops pad by pad to vias, and three via pairs then feed J1's CSI pins. The row on the J1 side carries a single-ended bus. This was read from ST's product photo, at about 6 px per pin, by three independent readers on December 4. The direct test is still to lay a module on a 1:1 print and check that pin 01 on the flex lands on pad 1.
 
 On the first bare board:
 

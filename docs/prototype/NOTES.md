@@ -991,3 +991,23 @@ Both boards route all nets. Their supply figures and rule-check results are the 
 - Check J301's orientation with a camera module.
 - A yes or no on the decisions-table rows that touch copper: the contact order, INT1 left unconnected, and the radio chip's test pads removed.
 - Whether U201's stencil openings stay.
+
+## 2026-12-04: J301 orientation, a second source from ST's adapter board
+
+**Evidence:**
+- **ST's photograph of the module mounted on its adapter**, STEVAL-CAM-M0I (PCB4280D), in DB5264 p.2. The flex runs straight from J2 to the head, with no fold and the lens up. Here the flex leaves J301 toward the lens opening and the lens looks out of the parts side, so the head side of ST's J2 corresponds to the opening side of J301.
+- **ST's product photo of the bare adapter**, sent by the owner. It is not stored, because it is ST's image, and at 1000 px it gives about 6 px per pin.
+- **Three readers looked at it independently**, with different methods, without being told the expected answer. All three said the even row is on the head side, with confidence 0.7, 0.7 and 0.85. What they saw:
+  - On the head-side row, each pad drops to its own via. The vias include three paired groups over the columns where pins 10/12, 16/18 and 22/24 would sit.
+  - The CSI pairs reach J1's pins 14-21 through three via pairs, not by top-layer tracks from J2.
+  - The row on the J1 side carries an evenly spaced single-ended bus that runs toward the GPIO3-5 test pads and J1's low-numbered end.
+  - At the place of the two NC pins (19, 21) no track shows.
+  - The devil's-advocate reader also placed pin 1 at the left end of the J1-side row, seen from the top with the head up. Turned half a turn, that is J301's pad 1: the right end of the row farther from the opening, in front view.
+
+**Constraint learned:** the footprint now rests on two independent ST sources:
+- the printed numbers and flex copper of the module (November 30);
+- the routing of ST's own adapter (this entry).
+
+**Unchanged:** the direct test is still a module laid on a 1:1 print. It is recorded as still owed in the board report and in camera.json open[0]. That text was left as it is because the schematic generator prints it on the sheet, and the sheet should not be regenerated just before the order.
+
+**Owner, December 4**, on the pre-order list (decisions-table rows that touch copper, test pads, U201's stencil openings, the stencil thickness): "everything looks fine", apart from the J301 question answered here.
