@@ -859,3 +859,21 @@ Instead, a straight line moves away from the nearer pad by half the added width 
 - **Tracks step across at 45°.** They reach the pins 1.1 mm apart while the pins are 1.27 mm apart. Steps at one height overlapped: TX's and RX's came within 0.09 mm, and RX's and BOOT's crossed.
 
 **Removed:** the header footprint's own silkscreen outline, which crossed the labels; a "1" marks pin 1. Also the pin legend beside the header.
+
+## 2026-12-04  Adapter A1: fixes from an independent check
+
+**Constraints learned:**
+- **Labels ran under the header's body.** The M50's body is 2.10 mm deep, so the labels now start 1.45 mm from the centre line and run outward. To fit, the glyphs are 0.65 mm wide at the 0.8 mm height. BAT+ and BOOT had ended 0.07 mm from their own pads' mask openings; now every label is at least 0.38 mm from any opening.
+- **The silk clearance lives only in the project file.** Without a `.kicad_pro`, KiCad's check ran with 0 mm silk clearance. `pcbnew.SaveBoard` writes the project only for a board loaded from disk. In the generator's own process, where a project is already open, it writes nothing. So the generator now writes the project from a second process.
+- **The magnet jig must not bear on the fingers.** Soldered fingers (1.28–1.48 mm free) hold the board up off 1.0 mm shims. The jig needs a relief pocket under them.
+- **Soldering order.** A hot plate can do only the first side, and an iron cannot reach a finger's pads under its body. So the order is: fingers on the hot plate first, then the header by iron or hot air, then the magnets, cold.
+
+**Rejected:**
+- **Gluing the magnets flush with the top face** (the BOM's and docstring's old wording). It adds the board's and the magnet's tolerances, about ±0.2 mm, to the gap. The jig sets the protrusion from the bottom face.
+- **Pin labels at 0.6 mm**, below PCBWay's 0.8 mm least height.
+
+**Chosen:**
+- J1 is Harwin M50-3630642 (verified against the footprint).
+- Mask openings are 0.05 mm beyond the pads.
+
+**Deferred to the owner:** the header is not polarised, and a reversed plug puts the supply's 3V3 on the camera's GND (and BOOT on BAT+). The choices are to keep the order and mark or key the plug, or to re-route to an order that survives reversal, such as GND, BAT+, TX, 3V3, RX, BOOT.

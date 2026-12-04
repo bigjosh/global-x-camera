@@ -16,9 +16,10 @@ magnets, at ORIGIN on the page.
       2.2 mm apart both ways, so they cannot lie along a row: each lies across the rows, pointing away from the
       other row, its contact point over its dot. The top row's fingers have a via beside them; the bottom row's
       tracks stay on the bottom and come up through a via just beyond their header pads.
-  Magnets: 3 x 2 mm discs glued in unplated 3.2 mm holes at the camera's magnet positions, flush with the top face.
-      In a 1.0 mm board they stand 1.0 mm proud of the bottom, which sets the gap between the boards to the fingers'
-      working height. Poles: the camera has north out on the left and south out on the right (as the back reads),
+  Magnets: 3 x 2 mm discs glued in unplated 3.2 mm holes at the camera's magnet positions, each standing 1.0 mm
+      proud of the bottom face, which sets the gap between the boards to the fingers' working height. The protrusion
+      is set on a jig against the bottom face (README), not by the top face: that would add the board's and the
+      magnet's tolerances (about +/-0.2 mm). Poles: the camera has north out on the left and south out on the right (as the back reads),
       so the adapter takes south toward the camera on the left and north on the right; the silkscreen marks the
       pole that faces UP (away from the camera) at each hole.
   Top: a 1 x 6, 1.27 mm SMD pin header (KiCad's PinHeader_1x06_P1.27mm_Vertical_SMD_Pin1Left), centred between
@@ -26,8 +27,8 @@ magnets, at ORIGIN on the page.
       room for its 6 mm of pads and the vias. Pin order GND, BAT+, TX, RX, BOOT, 3V3: BAT+ has ground beside it (a
       bridge there opens the camera's fuse), and 3V3 is at the far end from BAT+. TX and RX are the camera's.
       Its pads alternate above and below its centre line; each pin's name is printed in line with it in the slot
-      its pad leaves free on the other side (the footprint's own outline is removed: it crossed them), and "1"
-      marks pin 1. The tracks reach the pins 1.1 mm apart and the pins are 1.27 mm apart, so each steps across
+      its pad leaves free on the other side, starting clear of the header's body and running outward (the
+      footprint's own outline is removed: it crossed them), and "1" marks pin 1. The tracks reach the pins 1.1 mm apart and the pins are 1.27 mm apart, so each steps across
       at 45 degrees; a step at one height would overlap its neighbour's.
 
 Run:  python3 tools/build_adapter_p4.py          writes hardware/beta/adapter/
@@ -83,6 +84,9 @@ POWER = {'GND', 'BAT+', '3V3'}
 TRACK, POWER_TRACK = 0.2, 0.3
 CLEARANCE = 0.2
 EDGE = 0.6                                         # copper to the board edge (KiCad's check asks 0.5)
+MASK = 0.05                                        # solder mask opening beyond each pad
+LABEL_SIZE = (0.65, 0.8)                           # pin labels: narrowed glyphs at PCBWay's 0.8 mm least height
+BODY_HALF = 1.3                                    # labels start this far from the header's centre line: the M50 body is 2.10 deep
 MAGNET_HOLE, MAGNET_KEEPBACK = contacts.MAGNET_HOLE, contacts.MAGNET_KEEPBACK
 
 mm, to = pcbnew.FromMM, pcbnew.ToMM
@@ -164,7 +168,8 @@ def text(board, s, x, y, layer=pcbnew.F_SilkS, size=0.8, line=0.15, angle=0):
     t = pcbnew.PCB_TEXT(board)
     t.SetText(s)
     t.SetLayer(layer)
-    t.SetTextSize(pcbnew.VECTOR2I(mm(size), mm(size)))
+    w, h = size if isinstance(size, tuple) else (size, size)
+    t.SetTextSize(pcbnew.VECTOR2I(mm(w), mm(h)))
     t.SetTextThickness(mm(line))
     t.SetPosition(at(x, y))
     t.SetTextAngleDegrees(angle)
@@ -194,8 +199,8 @@ def add_via(board, net, xy):
     board.Add(via)
 
 
-def build():
-    board = pcbnew.BOARD()
+def rules(board):
+    """The board's design rules. Some live only in the project file, so main() sets them again on the reloaded board."""
     ds = board.GetDesignSettings()
     ds.SetCopperLayerCount(2)
     ds.SetBoardThickness(mm(THICKNESS))
@@ -206,6 +211,13 @@ def build():
     ds.m_CopperEdgeClearance = mm(0.3)
     ds.m_HoleClearance = mm(0.25)
     ds.m_SilkClearance = mm(0.15)
+    ds.m_SolderMaskExpansion = mm(MASK)
+    return ds
+
+
+def build():
+    board = pcbnew.BOARD()
+    ds = rules(board)
     nets = {}
     for name in PIN_ORDER:
         n = pcbnew.NETINFO_ITEM(board, name)
@@ -221,6 +233,7 @@ def build():
         fp.SetFPID(pcbnew.LIB_ID('adapter', FINGER))
         fp.SetReference(f'K{num}')
         fp.SetValue('S7231-45R')
+        fp.Value().SetVisible(False)                       # it would hide the body outline in the bottom picture
         fp.SetPosition(at(cx, cy))
         fp.SetOrientationDegrees(90 if row < 0 else -90)   # top row's body runs up, the bottom row's down, away from each other
         board.Add(fp)
@@ -298,8 +311,12 @@ def build():
             track(board, net, [(vx, vy), (vx, BOTTOM_STEP), (px, BOTTOM_STEP + abs(px - vx)), (px, low)], pcbnew.B_Cu)
             add_via(board, net, (px, low))
             track(board, net, [(px, low), (px, py)], pcbnew.F_Cu)
-        # Each label in line with its pin, in the slot its pad leaves free on the other side of the header's centre line
-        text(board, LABEL[net_name], px, header_y + (PAD_REACH / 2 if upper else -PAD_REACH / 2), angle=90)
+        # Each label in line with its pin, in the slot its pad leaves free on the other side of the header's centre line,
+        # starting clear of the header's body and running outward (past the pad ends where it needs to)
+        t = text(board, LABEL[net_name], px, header_y, size=LABEL_SIZE, angle=90)
+        bb = t.GetBoundingBox()
+        half = (to(bb.GetBottom()) - to(bb.GetTop())) / 2
+        t.SetPosition(at(px, header_y + (BODY_HALF + half if upper else -BODY_HALF - half)))
     text(board, '1', xs[0] - 1.0, header_y + PAD_REACH - 0.5)
     for i, s in enumerate(('GLOBAL X', 'ADAPTER', 'A1')):  # the name, and which side faces the camera, on the bottom
         text(board, s, 5.9, 4.4 + i * 1.3, layer=pcbnew.B_SilkS)
@@ -335,10 +352,10 @@ def fab(pcb):
         w = csv.writer(f)
         w.writerow(['Refs', 'Qty', 'Part', 'Side', 'Note'])
         w.writerow(['K1-K6', 6, 'Harwin S7231-45R', 'bottom', 'SMT spring contact; recommended layout of drawing S7231-45R'])
-        w.writerow(['J1', 1, '1x6 1.27 mm SMD pin header, alternating pads (KiCad PinHeader_1x06_P1.27mm_Vertical_SMD_Pin1Left)', 'top',
-                    'any header matching that footprint; part number not chosen'])
+        w.writerow(['J1', 1, 'Harwin M50-3630642 (M50-3630642R on reel): 1x6 1.27 mm SMD vertical header', 'top',
+                    'matches KiCad PinHeader_1x06_P1.27mm_Vertical_SMD_Pin1Left; not polarised'])
         w.writerow(['MAG1, MAG2', 2, 'NdFeB disc 3 x 2 mm, axially magnetised (e.g. supermagnete S-03-02-N)', 'holes',
-                    'glued flush with the top face; poles as marked: N UP at left, S UP at right (top view)'])
+                    'glued last, cold; protrusion below the bottom face set on a jig (README); poles as marked: N UP at left, S UP at right (top view)'])
     zpath = fabdir / f'{NAME}-pcbway.zip'
     with zipfile.ZipFile(zpath, 'w', zipfile.ZIP_DEFLATED) as z:
         for g in sorted((fabdir / 'gerbers').iterdir()):
@@ -348,7 +365,7 @@ def fab(pcb):
                         '-o', str(fabdir / f'{NAME}-3d-{side}.png'), str(pcb)], capture_output=True, text=True)
     cli('pcb', 'export', 'svg', '--layers', 'F.Cu,F.SilkS,F.Mask,Edge.Cuts', '--mode-single', '--exclude-drawing-sheet', '--fit-page-to-board',
         '-o', fabdir / f'{NAME}-top.svg', pcb)
-    cli('pcb', 'export', 'svg', '--layers', 'B.Cu,B.SilkS,B.Mask,Edge.Cuts', '--mode-single', '--exclude-drawing-sheet', '--fit-page-to-board',
+    cli('pcb', 'export', 'svg', '--layers', 'B.Cu,B.SilkS,B.Mask,B.Fab,Edge.Cuts', '--mode-single', '--exclude-drawing-sheet', '--fit-page-to-board',
         '--mirror', '-o', fabdir / f'{NAME}-bottom-mirrored.svg', pcb)
     return zpath
 
@@ -367,6 +384,9 @@ def main():
     board = build()
     pcb = OUT / f'{NAME}.kicad_pcb'
     board.Save(str(pcb))
+    # Some rules (the silk clearance) live only in the project file. A board loaded from disk has a project, and
+    # SaveBoard then writes gxa.kicad_pro; in this process a project is already open, so that runs on its own.
+    subprocess.run([sys.executable, __file__, '--project', str(pcb)], check=True)
     zpath = fab(pcb)
     bad, open_ = drc(pcb)
     for v in bad:
@@ -378,5 +398,15 @@ def main():
         sys.exit(1)
 
 
+def project(pcb):
+    board = pcbnew.LoadBoard(pcb)
+    rules(board)
+    pcbnew.SaveBoard(pcb, board)
+    assert Path(pcb).with_suffix('.kicad_pro').exists(), 'no project file written'
+
+
 if __name__ == '__main__':
-    main()
+    if sys.argv[1:2] == ['--project']:
+        project(sys.argv[2])
+    else:
+        main()

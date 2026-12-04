@@ -13,8 +13,9 @@ Status, December 4, 2026: generated, with no rule findings and nothing unconnect
   - The fingers are 2.5 mm long and the dots 2.2 mm apart, so each lies across the rows, pointing away from the other row.
   - A tented via beside each finger takes its net to the top.
 - **Magnets:** two unplated 3.2 mm holes, 13 mm apart, over the camera's magnets.
-- **Top:** the header J1 (KiCad `PinHeader_1x06_P1.27mm_Vertical_SMD_Pin1Left`), centred between the magnet holes, with "1" at pin 1.
-  - Each pin's name is printed in line with it, in the slot its pad leaves free on the other side of the header's centre line: GND, TX and BOOT above their pads, BAT+, RX and 3V3 below.
+- **Top:** the header J1, a Harwin M50-3630642 (KiCad `PinHeader_1x06_P1.27mm_Vertical_SMD_Pin1Left`), centred between the magnet holes, with "1" at pin 1.
+  - Each pin's name is printed in line with it, in the slot its pad leaves free on the other side of the header's centre line: GND, TX and BOOT above, BAT+, RX and 3V3 below.
+  - The names start 1.45 mm from the centre line, clear of the header's 2.1 mm deep body, and run outward. They are narrowed (0.65 mm wide, 0.8 mm high) to fit, and stay at least 0.38 mm from any pad's mask opening.
   - The header sits on a part of the board that reaches 3.4 mm past the camera's bottom edge, which also gives a grip to lift it off. It cannot sit over the fingers: its pads are 6 mm deep and the vias are there.
 - **Routing:**
   - BAT+, RX and 3V3, from the fingers nearer the top edge, go up through a via beside the finger and across the top to the upper pads, stepping across at 45°.
@@ -46,18 +47,31 @@ To program: hold BOOT low, apply 3.3 V, release BOOT. The camera's firmware HOLD
 
 ## Gap, magnets and assembly
 
-With 3 x 2 mm magnets and a 1.0 mm board, each magnet stands 1.0 mm proud of the bottom. The camera's magnets are flush, so the boards sit 1.0 mm apart. That is the fingers' working height of 0.98 mm, at 0.39 N each (Harwin's minimum). Six fingers push at least 2.3 N. The two magnet pairs (3 x 1 mm on the camera, 3 x 2 mm here) hold about 4.8 N (study, an estimate to measure).
+Each 3 x 2 mm magnet stands 1.0 mm proud of the bottom face. The camera's magnets are flush, so the boards sit 1.0 mm apart, about the fingers' working height (0.98 mm, where Harwin gives 0.39 N as a minimum).
 
-1. **Solder the fingers and the header first.** Hot plate or iron, paste from the stencil layers: bottom for the fingers, top for the header. The fingers go on the bottom, the header on the top.
-2. **Glue the magnets afterwards.** N52 magnets lose strength above about 80 °C, so they must not go on the hot plate.
-   - Lay the board bottom-down on a flat plate, resting on 1.0 mm shims at its edges, clear of the fingers.
+How hard the fingers push:
+- Harwin gives no maximum, and the free height is 1.28 mm +0.20/−0, so the typical finger is taller than nominal and pushes harder.
+- At 1.0 mm, a nominal 1.28 mm finger pushes about 0.36 N, so six push about 2.2 N.
+- Fingers at the top of the tolerance (1.48 mm) push about 0.62 N each, about 3.7 N for six. That figure is a straight-line estimate beyond Harwin's data.
+- The two magnet pairs (3 x 1 mm on the camera, 3 x 2 mm here) hold about 4.8 N, also an estimate (study).
+- So the margin may be small. **Measure the pull-off of the first built adapter on a camera** before building more.
+
+1. **Fingers first, on a hot plate.** Paste the bottom from the bottom stencil layer. Lay the board on the plate top face down; the top is still bare and both magnet holes are empty.
+   - An iron cannot solder the fingers: both of a finger's pads are under its body, and only the two small side tabs show.
+   - Each finger's contact end goes over the small 0.4 mm pad; its side tabs sit on the tab pads. The bottom picture, `fab/gxa-bottom-mirrored.svg`, shows each finger's body.
+2. **Then the header, with an iron or hot air.** Support the board on spacers taller than 1.5 mm at its edges, so nothing presses on the fingers. A hot plate cannot do this side: the board would stand on the fingers, clear of the plate.
+3. **Magnets last, glued cold.** N52 magnets lose strength above about 80 °C, so they must not be heated.
+   - Use a jig: a flat plate with a **relief pocket at least 0.6 mm deep under the fingers** (about 7 x 7 mm, centred 0.55 mm left of the midpoint between the holes), and 1.0 mm shims at the board's edges.
+   - Lay the board bottom-down on the shims. No finger may touch the plate; otherwise the fingers, at 1.28–1.48 mm, hold the board up off the shims.
    - Push each magnet down through its hole onto the plate, glue it, and let it cure.
-   - This sets the protrusion to exactly 1.0 mm whatever the board's thickness tolerance (±0.1 mm at PCBWay).
-3. **Poles, as the silkscreen marks them on the top:**
+   - This sets the protrusion from the bottom face, whatever the board's (±0.1 mm) and the magnet's tolerances. The top face is not a reference: the magnets may stand a little proud of it or below it.
+4. **Poles, as the silkscreen marks them on the top:**
    - left hole: north up, so south faces the camera;
    - right hole: south up, so north faces the camera.
 
    The camera has north out on the left and south out on the right, so the adapter attracts. Turned half a turn, it is pushed off. Check each magnet against a camera, or against a marked magnet, before the glue sets.
+
+**Never press a reversed adapter on.** Turned half a turn, the magnets repel, and that is the only guard: the fingers' 0.71 mm heads then miss the camera's gold dots by about 0.045 mm, which is less than ordinary fab and assembly tolerances.
 
 ## Ordering from PCBWay
 
@@ -71,6 +85,7 @@ With 3 x 2 mm magnets and a 1.0 mm board, each magnet stands 1.0 mm proud of the
 | Surface finish | HASL lead-free, or ENIG |
 | Via process | tenting |
 | Stencil | optional, two-sided or two stencils |
+| Product number | leave it, or "Remove product No." (1.50 USD). It is ink only, harmless under the camera. "Specify a location" would need `WayWayWay` added to the silkscreen |
 
 Upload `fab/gxa-pcbway.zip`: Gerbers for both copper, mask, paste and silkscreen layers, the outline, and the plated and non-plated drill files.
 
@@ -82,11 +97,16 @@ Upload `fab/gxa-pcbway.zip`: Gerbers for both copper, mask, paste and silkscreen
 | `adapter.pretty/Harwin_S7231-45R_SpringContact.kicad_mod` | The finger's footprint, from Harwin's recommended layout (drawing S7231-45R). Origin at the contact point, 0.60 mm from the stop end |
 | `fab/gxa-pcbway.zip`, `fab/gerbers/` | Fabrication files |
 | `fab/gxa-bom.csv`, `fab/gxa-pos-*.csv` | Parts list and placements (from the lower left corner) |
-| `fab/gxa-3d-top.png`, `fab/gxa-3d-bottom.png`, `fab/gxa-top.svg`, `fab/gxa-bottom-mirrored.svg` | Pictures |
+| `gxa.kicad_pro` | The project: design rules that the board file does not hold (the 0.15 mm silk clearance) |
+| `fab/gxa-3d-top.png`, `fab/gxa-3d-bottom.png`, `fab/gxa-top.svg`, `fab/gxa-bottom-mirrored.svg` | Pictures; the bottom one shows each finger's body |
 | `fab/gxa-drc.json` | KiCad's rule check |
 
 ## Open
 
-- **J1's part number is not chosen.** Any 1 x 6, 1.27 mm SMD header with alternating pads that fits the KiCad footprint will do. Check its drawing against the footprint before ordering.
+- **A reversed header plug is not prevented.** The M50 header is not polarised. With the order GND, BAT+, TX, RX, BOOT, 3V3, a plug turned round puts:
+  - the supply's 3V3 on the camera's GND and its GND on the camera's 3V3, so every chip's ESD and body diodes conduct, at the supply's current limit;
+  - the supply's BOOT line on the camera's BAT+, and any BAT+ supply on the camera's BOOT.
+
+  The choices are to keep this order and mark the plug (or use a keyed housing), or to change to an order that survives reversal, such as GND, BAT+, TX, 3V3, RX, BOOT, at the cost of a re-route. Not decided.
 - **Alignment:** with flush camera magnets, friction lets the adapter sit up to about 0.35–0.6 mm off. A finger may sit at most about 0.55 mm off a dot's centre and stay on gold (study, "Alignment").
 - **Finger tips:** each finger's contact point lands on the 0.3 mm hole at the dot's centre. The finger's head is about 0.7 mm wide, so it rides over the hole. That head can also bridge a dot to the camera's bare ground outline once it is about 0.85 mm off centre (study, "Sense before arming").
