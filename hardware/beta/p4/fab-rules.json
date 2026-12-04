@@ -787,7 +787,7 @@
    {
     "item": "Camera module CAM-6G3-073CLR (ST VD56G3, 73 degree lens, 30-pin flex)",
     "quantity": "10, and 1 or 2 spare",
-    "notes": "Plugs into J301 from the back through the slot; decided by the owner (docs/custom-pcb/beta-parts-list.md)."
+    "notes": "Plugs into J301 from the back through the slot, edge-on (see the assembly steps); decided by the owner (docs/custom-pcb/beta-parts-list.md)."
    },
    {
     "item": "microSD card, low idle current",
@@ -917,10 +917,11 @@
    "Try the adapter on a bare board before any cell is fitted (the full adapter is not designed yet: until it is, use the passive adapter A1, hardware/beta/adapter, and feed 3.3 V and the serial lines through series resistors at its header, as the adapter rules in the board report say).",
    "Cover the six contact lands and the magnet pockets on the parts side with polyimide tape.",
    "Fit the cell last. Red wire to J101, the right-hand large pad below the module, with + printed to its right; black wire to J102, the left-hand one, with - printed to its left. Check with a meter first that J102 is ground. Cut the white wire short and insulate its end. Lead the two wires across the antenna feed once, at a right angle. Nothing on the board survives a reversed cell.",
-   "Plug the camera module into J301 from the back through the slot."
+   "Plug the camera module into J301 from the back through the slot. The plug (8.0 mm) is wider than the slot (7.1 mm): turn the module a quarter turn so the plug passes edge-on along the slot's 9.2 mm length, then turn it back so the head lies in the slot. Not yet tried with a module."
   ],
   "handling": [
    "The LED (XZMDKCBDDG45S-9) is moisture level 3 and allows at most two soldering passes: keep its bag sealed until the hot-plate session and do not rework it twice.",
+   "\"x10\" above TP104 marks the latch P-FET's gate: touch it only with a x10 (10 megohm) probe. A 1 megohm probe can turn the FET on and keep the camera powered.",
    "U602 and J301 are reflow only: their lands are under the body.",
    "The charge pads CHARGE+ and CHARGE- (J103 with + printed beside it, J104 with - printed beside it, at the top edge) and the BAT+ contact on the back are the live cell.",
    "Download mode: hold BOOT low through the adapter's 470 ohm while power comes on. On the first board try it once with a card in the socket, or flash with the card out: the card is powered in download mode since its switch was removed.",

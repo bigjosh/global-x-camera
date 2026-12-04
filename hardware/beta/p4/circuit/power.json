@@ -1304,7 +1304,7 @@
   "MODE is fixed at power save. Whether its burst ripple on 3.3 V shows in the image is unmeasured; forced PWM would need pin 2 lifted to VLATCH.",
   "Murata's DFE201610E and DFE201612E datasheets were fetched and are not stored in the repository. The TPD1E10B06 sheet was stored on December 2 (datasheets/discretes).",
   "The alternate regulator: R115 (453 k) is not on the frozen parts list and is not ordered (the board's parts list has it only as an unfitted footprint); it was never built or simulated at 3.3 V; if it is fitted, U101 and L101 must be left off.",
-  "The text \"x10 probe only\" at TP104 has to be drawn by the board script.",
+  "The warning at TP104 is printed as \"x10\" above the pad by tools/widen_p4_silk.py after routing (\"x10 probe only\" does not fit with TP104 clearly its nearest pad); ASSEMBLY-NOTES says what it means.",
   "No link is provided from the shutter-state pad TP106 to a spare module pin: no shared net exists for it. A wire and a 4.7 megohm resistor would do it on the bench.",
   "Measure on the first board: how long the 3.3 V rail takes to fall below 0.8 V after power-off with the 1 k bleed, and whether a fast second press always starts the chip. 330 ohm is the next step if not."
  ]

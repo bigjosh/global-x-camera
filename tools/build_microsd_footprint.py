@@ -7,7 +7,8 @@ drawing SD-503398-003 (PSD 001, sheets 1 to 3, EC 635207, released
 copy read is the one an earlier part search fetched from a public mirror on
 November 26 (7 pages, SHA-256 84cc2baa...f928; its pages 1 to 3 are the
 drawing, 4 and 5 an older issue of sheets 2 and 3, 6 and 7 the tape drawing).
-It is not yet stored under datasheets/: see hardware/beta/p4/circuit/sd.json.
+It is stored as datasheets/connectors/Molex_503398-1892_drawing_SD-503398-003.pdf (see its .source.json and
+hardware/beta/p4/circuit/sd.json).
 
 Where each figure comes from.
 

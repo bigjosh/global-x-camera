@@ -958,3 +958,36 @@ Both boards route all nets. Their supply figures and rule-check results are the 
 **Rejected:**
 - The reversal-safe order GND, BAT+, TX, 3V3, RX, BOOT.
 - Going back to f48d2b2a's R0.5 board.
+
+## 2026-12-04  Pre-order review: "x10" at TP104, assembly and doc fixes
+
+**Evidence:** a pre-order readiness review, run with six lenses, with each item re-checked by a sceptic. Also the `--finish --fab` run of this date: copper, mask, paste, outline, drill and back silkscreen are unchanged; only the front silkscreen changed.
+
+**Chosen:**
+- **"x10" above TP104**, the latch P-FET's gate: a 1 MΩ probe there can turn the FET on (power.json asked for the mark).
+  - It is printed after routing by `tools/widen_p4_silk.py`, 1.5 mm above the pad, at 0.8 mm text.
+  - ASSEMBLY-NOTES (handling) says what it means.
+
+**Rejected:**
+- **"x10 PROBE" or "x10 ONLY".** No place for them leaves TP104 clearly the nearest pad: TP101 is 2.2 mm away. "x10" is the longest text that does.
+
+**Constraints learned:**
+- **The camera plug (8.0 mm) is wider than the slot (7.1 mm).** It passes edge-on along the slot's 9.2 mm length, with the module turned a quarter turn. This is now in the assembly steps; it has not been tried.
+- **The thin silk at U602 is four dots and one 0.3 mm line**, not three dots as written above.
+
+**Changed (text only):**
+- `sd.json`: the socket meter check is before ordering if a socket is to hand, else on the first bare board.
+- `build_microsd_footprint.py`: its docstring now says the Molex drawing is stored.
+- Board report: the adapter's hold figures include A1's. "Still owed" now names only the full USB adapter.
+- A1's README: the PCBWay table gains the size, board type, material and copper rows.
+
+**Deferred (not before the order):**
+- `control-cluster.json` and the board's User.Drawings dimension still draw the LED hole at 12.1 mm; the LED sits at 12.6 mm. Neither is in the Gerbers.
+- AE701 in the parts list.
+- The 0.05 mm gap between two GND via pads on In2.
+- U201's silk at C701.
+
+**Still owed before ordering (owner):**
+- Check J301's orientation with a camera module.
+- A yes or no on the decisions-table rows that touch copper: the contact order, INT1 left unconnected, and the radio chip's test pads removed.
+- Whether U201's stencil openings stay.

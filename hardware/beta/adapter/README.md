@@ -78,9 +78,14 @@ How hard the fingers push:
 
 | Field | Choice |
 |---|---|
+| Board type | single pieces |
+| Size (single) | 18.6 x 14.7 mm (the job file says 18.65 x 14.77: it counts the outline's line width) |
+| Quantity | your choice |
+| Material | FR-4 |
 | Layers | 2 |
 | Thickness | **1.0 mm** |
-| Min track / spacing | 6/6 mil or coarser (the board's least is 0.2 mm track, 0.2 mm gap) |
+| Finished copper | 1 oz |
+| Min track / spacing | 6/6 mil or coarser (the board's rule is 0.2 mm track, 0.2 mm gap; its least gap between nets is 0.30 mm) |
 | Min hole | 0.3 mm (vias); two 3.2 mm non-plated holes |
 | Solder mask / silkscreen | any colour (green is the cheapest) / white |
 | Surface finish | HASL lead-free, or ENIG |
