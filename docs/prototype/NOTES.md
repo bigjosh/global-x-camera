@@ -1053,3 +1053,51 @@ Both boards route all nets. Their supply figures and rule-check results are the 
 **Owed (owner, before ordering if possible):**
 - Calipers on the module: the free flex length, and the width over the side tabs (it must be 6.85 mm or less).
 - The scrap-board mock-up described in the reply of this date.
+
+## 2026-12-04: making the camera flex reach with the head flush (no physical test before the order)
+
+The owner can test nothing before ordering, and wants the camera thin, so raising the head is a last resort. The owner asked whether moving J301 nearer the slot would fix the flex path.
+
+**Evidence:**
+- Four analyses, run independently: a shortest-path model of the flex (Dubins paths with contacts, cross-checked by a second solver), what a J301 move costs on a copy of the board, PCBWay's thinner stack-ups, and other ideas.
+- Two judges then reviewed them, one pragmatic and one sceptical, re-running the decisive numbers.
+- PCBWay's laminated-structure page was read on this date: structures 1, 17, 23 and 29.
+
+**Constraints learned:**
+- **The climb sets the reach, not the gap.**
+  - The free flex needed cannot fall below the climb + (pi - 2) x bend radius, where the climb is t + 0.6 - plate, about 2.05 mm on 1.6 mm. That floor holds wherever J301 sits.
+  - At a 0.5 mm bend, today's position needs 2.68 to 2.75 mm. The best J301 position needs 2.62 mm. Both are against about 2.4 mm of flex (range 2.1 to 2.7).
+  - At a 0.75 mm bend, today's position is already the optimum.
+- **Moving the slot edge toward J301 can only go 0.2 mm (0.225 at most) without a new fan-out.**
+  - It needs 4/4 mil tracks in the strip. At a 0.5 mm bend it gains 0.02 to 0.06 mm.
+  - 0.3 mm needs a new fan-out with a lane remap and a clock P/N swap.
+  - 0.6 mm or more cannot be routed on this stack-up.
+  - Letting the stiffener overhang the slot gains 0.01 mm or less.
+- **PCBWay's thinner four-layer structures keep the same outer prepreg.** At 1.2, 1.0 and 0.8 mm (structures 17, 23 and 29, 1 oz / 1 oz / 70 %), the layer under F.Cu is the same 7628 RC46 %, 0.1855 mm pressed, as today's 1.6 mm structure 1. Only the core changes: 1.03 becomes 0.63, 0.43 or 0.23 mm.
+  - **So the CSI pairs and the 50 ohm feed, all on F.Cu over In1, keep their impedance.** The "Rejected" line in the entry above ("it changes the stack-up the CSI widths were sized for") was wrong.
+  - Only In2 tracks change: slow camera control, the 12 MHz clock and the card lines, by 3 to 16 %.
+  - The 2 oz-outer structures switch prepreg and are not to be picked.
+- **A thinner board needs no reroute and no copper change.** On a scratch copy with only the thickness and core changed, every Gerber and drill file exported identical apart from its date, and DRC was identical.
+- **Flex needed with the head flush and today's J301, at a 0.5 mm bend:**
+
+  | Board | Nominal | Worst stack |
+  |---|---|---|
+  | 1.2 mm | about 2.3 | about 2.5 |
+  | 1.0 mm | 2.15 to 2.24 | 2.33 to 2.49 (models differ) |
+  | 0.8 mm | about 1.95 to 2.02 | 2.13 to 2.27 |
+
+  The worst stack is t +10 %, mated height 0.7, a thin plate and a thick flex.
+- **The finished camera gets thinner, not thicker.** At 1.6 mm the P4 module (3.30 mm) sets the stack at about 4.9 to 4.96 mm, above the flush head's 4.68. At 1.0 mm the head becomes the limit, about 0.23 to 0.28 mm thinner overall, and more wherever the cell pack's 3.8 mm maximum sets the height.
+- **Other effects of 1.0 mm:**
+  - The printed antenna moves to TI's AN043 reference thickness (1.0 mm FR-4, antenna.json).
+  - The 1 mm magnets sit within +/-0.1 of flush on both faces.
+  - Adapter A1 is unaffected.
+  - Stiffness is about 0.24x (t^3, not quantified further).
+
+**Rejected:**
+- **Moving J301, or the slot's near edge, toward the slot.** The gain is under the uncertainty in the flex length, and it costs fan-out work.
+- **A notch, chamfer or pocket at the slot edge.** These are the same as moving the edge, or no use.
+- **A lower Hirose mate.** BM28 has one stacking height, 0.6 mm.
+- **Mounting J301 on the back, or rotating the module.**
+
+**Deferred (owner):** which board thickness or thicknesses to order. The proposal is 1.0 mm, with a 0.8 mm (or 1.6 mm) item in the same order as a hedge. Nothing is changed until the owner decides.
