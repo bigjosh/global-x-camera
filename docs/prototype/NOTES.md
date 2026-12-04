@@ -877,3 +877,9 @@ Instead, a straight line moves away from the nearer pad by half the added width 
 - Mask openings are 0.05 mm beyond the pads.
 
 **Deferred to the owner:** the header is not polarised, and a reversed plug puts the supply's 3V3 on the camera's GND (and BOOT on BAT+). The choices are to keep the order and mark or key the plug, or to re-route to an order that survives reversal, such as GND, BAT+, TX, 3V3, RX, BOOT.
+
+## 2026-12-04  MacroFab dropped
+
+**Why:** MacroFab's review returned more than 50 rule findings, and its price and lead time were not worth fixing them. The owner will build the boards by hand from PCBWay bare boards.
+
+**Removed:** the MacroFab step from `tools/build_p4_all.py --fab`. `tools/build_p4_macrofab.py` and `hardware/beta/p4/macrofab/` stay for now. The two board changes made for MacroFab are still under review: the camera slot's inside corners went from R0.5 to R0.8, and two fiducials were added.

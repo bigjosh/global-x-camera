@@ -16,7 +16,6 @@ One command for the whole chain, in the order the pieces depend on each other:
   9. zone fill and the design-rule check, with schematic parity
  10. the supply checks on the filled board        tools/check_p4_routing.py    (resistances, widths, via counts, keep-outs; into the route report)
  11. fabrication files                            tools/build_p4_fab.py        (only with --fab)
-     and the MacroFab package                     tools/build_p4_macrofab.py   (only with --fab)
 
 The routed board replaces hardware/beta/p4/gxb.kicad_pcb. Steps 4 to 8 start from nothing each time, so the board
 is always what the circuit files, placement.json and the scripts say, never a hand edit. The build is "clean" only
@@ -142,8 +141,7 @@ def main():
         sys.exit('NOT CLEAN: a supply check failed (see above)')
     print('clean: nothing unconnected; the only errors are the control group\'s accepted courtyard overlaps; every supply check passes')
     if a.fab:
-        run(TOOLS / 'build_p4_fab.py')
-        run(TOOLS / 'build_p4_macrofab.py')
+        run(TOOLS / 'build_p4_fab.py')            # PCBWay only: MacroFab was dropped (docs/prototype/NOTES.md, 2026-12-04)
 
 
 if __name__ == '__main__':
