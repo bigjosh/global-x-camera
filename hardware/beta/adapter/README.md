@@ -104,10 +104,10 @@ Upload `fab/gxa-pcbway.zip`: Gerbers for both copper, mask, paste and silkscreen
 
 ## Open
 
-- **A reversed header plug is not prevented.** The M50 header is not polarised. With the order GND, BAT+, TX, RX, BOOT, 3V3, a plug turned round puts:
+- **A reversed header plug is not prevented: mark the plug.** The M50 header is not polarised, and the owner kept the pin order (December 4) and will mark the plug. With the order GND, BAT+, TX, RX, BOOT, 3V3, a plug turned round puts:
   - the supply's 3V3 on the camera's GND and its GND on the camera's 3V3, so every chip's ESD and body diodes conduct, at the supply's current limit;
   - the supply's BOOT line on the camera's BAT+, and any BAT+ supply on the camera's BOOT.
 
-  The choices are to keep this order and mark the plug (or use a keyed housing), or to change to an order that survives reversal, such as GND, BAT+, TX, 3V3, RX, BOOT. That costs a re-route and puts 3V3 two pins from BAT+ (TX between) instead of at the far end. Not decided.
+  An order that survives reversal (GND, BAT+, TX, 3V3, RX, BOOT) was offered and not taken: it costs a re-route and puts 3V3 two pins from BAT+ (TX between) instead of at the far end.
 - **Alignment:** with flush camera magnets, friction lets the adapter sit up to about 0.35–0.6 mm off. A finger may sit at most about 0.55 mm off a dot's centre and stay on gold (study, "Alignment").
 - **Finger tips:** each finger's contact point lands on the 0.3 mm hole at the dot's centre. The finger's head is about 0.7 mm wide, so it rides over the hole. That head can also bridge a dot to the camera's bare ground outline once it is about 0.85 mm off centre (study, "Sense before arming").

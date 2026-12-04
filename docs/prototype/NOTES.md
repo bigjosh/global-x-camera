@@ -946,3 +946,15 @@ Both boards route all nets. Their supply figures and rule-check results are the 
 - **The project file now sets PCBWay's least text, 0.8 mm high and 0.15 mm thick.** Two planted faults, a label on a pad and 0.1 mm text, both fail the build.
 
 **Changed in the P4 docs:** the board report, `fab-rules.json` (bought-separately rows, assembly step 9) and ASSEMBLY-NOTES now point to A1 while the full adapter is not designed. The 3 x 1 mm magnets are for boards only; A1 takes 3 x 2 mm magnets.
+
+## 2026-12-04  Owner decisions: adapter pin order kept, slot corners R0.8 kept
+
+**Evidence:** the owner, December 4: "keep the pin order, i'll mark the plug. slot coners are fine."
+
+**Chosen:**
+- **Adapter A1 keeps the header order GND, BAT+, TX, RX, BOOT, 3V3, and the owner marks the plug.**
+- **The camera slot keeps its R0.8 inside corners (1.6 mm cutter), and the fiducials stay with that board.**
+
+**Rejected:**
+- The reversal-safe order GND, BAT+, TX, 3V3, RX, BOOT.
+- Going back to f48d2b2a's R0.5 board.
