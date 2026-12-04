@@ -345,7 +345,7 @@ class Lay:
                     t.SetEnd(e)
                     t.SetWidth(nm(w))
                     t.SetLayer(d.cu[fl])
-                    t.SetNetCode(rt.net)
+                    t.SetNetCode(d.kicad[rt.net])              # the router numbers nets by name (rb.Design._nets)
                     t.SetLocked(True)
                     b.Add(t)
                     tracks += 1
@@ -356,7 +356,7 @@ class Lay:
                 v.SetLayerPair(d.cu[0], d.cu[-1])
                 v.SetWidth(nm(n.via_d))
                 v.SetDrill(nm(n.via_drill))
-                v.SetNetCode(rt.net)
+                v.SetNetCode(d.kicad[rt.net])
                 v.SetLocked(True)
                 b.Add(v)
                 vias += 1

@@ -69,11 +69,16 @@ def main():
     # is tried again with the next setting in ROUTER_TRIES. The first run with nothing open and nothing on the back
     # is taken; failing that, the best of them, and the build then ends "not clean". The router is given a number
     # of fresh attempts (ROUTER_ATTEMPTS) and a time limit it does not reach (ROUTER_SECONDS), so that its result
-    # does not depend on the clock; it also reads the board in an order that does not depend on KiCad's random
-    # identifiers. Even so, two builds from the same files do NOT always give the same routing: on December 3 two
-    # builds from the same files took 396 and 486 s and gave 220 and 231 vias; their first two fresh attempts left
-    # the same nets over, the third did not (route report notes). The cause is not found. How long the router takes
-    # is not stable under changes to the rules or the placement either: the same board took 88 s one morning.
+    # does not depend on the clock. Nor should it depend on KiCad's random identifiers: the router reads the board in
+    # an order of its own, numbers the nets by name, and takes DRC's findings by kind and place. Until December 4 it
+    # used KiCad's net codes. A KiCad 10 board file names its nets without numbering them, and the loader numbers
+    # them in the order they first appear in the file. That order follows the footprints' random identifiers, so
+    # every build of the board brought other codes, and codes break ties, order sets and seed the router's
+    # shuffles. That is why two builds from the same files on December 3 routed differently (396 and 486 s, 220
+    # and 231 vias; the nets that the first two fresh attempts started with were the same, the third's were not).
+    # The fix is found by reading the router and the two boards; it has not yet been confirmed by routing one board
+    # twice (docs/prototype/NOTES.md, December 4). How long the router takes is not stable under changes to the
+    # rules or the placement: the same board took 88 s one morning.
     best = None
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)

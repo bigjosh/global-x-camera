@@ -44,7 +44,8 @@ speed:
   A connection that carries a supply load's current never ends on such a branch: it is made from full-width
   copper to full-width copper (Router.group_terms, heavy).
 - The back is kept for the last attempt, and a net that ended there is routed again at the end without it.
-- The board is read in an order that does not depend on the file's, so the same board routes the same way twice.
+- The board is read in an order that does not depend on the file's, and the nets are numbered by name, not by KiCad's
+  codes (which follow the file's order), so that the same circuit routes the same way however KiCad saved it.
 
 The search core is a small piece of C compiled at first use (gcc or cc, cached beside the system's temporary
 files) and called through ctypes; without a compiler the same algorithm runs in Python on a coarser lattice.
@@ -697,12 +698,21 @@ class Design:
 
     # -- net classes --------------------------------------------------------------------------------------
     def _nets(self, bds):
+        # A KiCad 10 board file names a net and does not number it: the loader numbers the nets in the order their
+        # names first appear in the file, and that order follows the footprints' random identifiers. The same
+        # circuit, built again, came with other net codes, and the codes reached the routing through ties broken by
+        # code, sets of codes, the order of self.nets, and cluster_fix's shuffles (seeded with a code): two builds
+        # from the same files routed differently (December 3). Here every net has its own code, by name ('' the
+        # unconnected net, 0, first); self.netcode and self.kicad translate to and from KiCad's.
         ns = bds.m_NetSettings
         self.nets = {}
         self.default_cls = str(ns.GetDefaultNetclass().GetName())
-        for code, ni in self.board.GetNetsByNetcode().items():
+        by_name = sorted(((str(ni.GetNetname()), int(k)) for k, ni in self.board.GetNetsByNetcode().items()))
+        self.netcode = {k: i for i, (_, k) in enumerate(by_name)}            # KiCad's code -> this router's
+        self.kicad = {i: k for k, i in self.netcode.items()}                 # this router's code -> KiCad's
+        for code, (name, _) in enumerate(by_name):
             n = Net()
-            n.code, n.name = int(code), str(ni.GetNetname())
+            n.code, n.name = code, name
             try:
                 nc = ns.GetEffectiveNetClass(n.name) if n.code else ns.GetDefaultNetclass()
             except Exception:                                         # an older binding: fall back to the default class
@@ -774,7 +784,7 @@ class Design:
             fpads = []
             for pad in sorted(fp.Pads(), key=lambda q: (str(q.GetNumber()), q.GetPosition().x, q.GetPosition().y, q.GetSize(self.cu[0]).x)):
                 attr = pad.GetAttribute()
-                net = int(pad.GetNetCode()) if pad.GetNetCode() in self.nets else 0
+                net = self.netcode.get(int(pad.GetNetCode()), 0)
                 fls = [i for i, lid in enumerate(self.cu) if pad.IsOnLayer(lid)]
                 p = Pad()
                 p.ref, p.num, p.net, p.obj, p.fpn = ref, str(pad.GetNumber()), net, pad, len(fpads)
@@ -849,9 +859,10 @@ class Design:
 
     # -- existing copper ----------------------------------------------------------------------------------------
     def _tracks(self):
-        for t in sorted(self.board.GetTracks(), key=lambda q: (q.Type(), q.GetLayer(), q.GetNetCode(), q.GetStart().x, q.GetStart().y,
-                                                               q.GetEnd().x, q.GetEnd().y, q.GetWidth() if q.Type() != pcbnew.PCB_VIA_T else 0)):
-            net = int(t.GetNetCode()) if t.GetNetCode() in self.nets else 0
+        for t in sorted(self.board.GetTracks(), key=lambda q: (q.Type(), q.GetLayer(), self.netcode.get(int(q.GetNetCode()), 0),
+                                                               q.GetStart().x, q.GetStart().y, q.GetEnd().x, q.GetEnd().y,
+                                                               q.GetWidth() if q.Type() != pcbnew.PCB_VIA_T else 0)):
+            net = self.netcode.get(int(t.GetNetCode()), 0)
             if t.Type() == pcbnew.PCB_VIA_T:
                 x, y = t.GetPosition().x / 1e6, t.GetPosition().y / 1e6
                 span = [fl for fl, lid in enumerate(self.cu) if t.IsOnLayer(lid)]
@@ -893,7 +904,7 @@ class Design:
             if r['vias'] and fls:
                 self.viakeep.append((('poly', g), 0.0))
         else:
-            net = int(z.GetNetCode())
+            net = self.netcode.get(int(z.GetNetCode()), 0)
             c = z.GetLocalClearance()
             c = c.value() if hasattr(c, 'value') else c                      # an optional in some bindings
             self.zones.append(dict(net=net, fls=fls, geom=g, area=g.intersection(self.outline).area, obj=z,
@@ -939,7 +950,7 @@ class Design:
             return
         net = 0
         try:
-            net = int(g.GetNetCode()) if g.GetNetCode() in self.nets else 0
+            net = self.netcode.get(int(g.GetNetCode()), 0)
         except Exception:
             pass
         # Copper drawn in a footprint that touches its pads (an antenna, a net tie) belongs to those pads. Near
@@ -3196,7 +3207,7 @@ class Output:
                         t.SetEnd(e)
                         t.SetWidth(nm(w))
                         t.SetLayer(d.cu[fl])
-                        t.SetNetCode(code)
+                        t.SetNetCode(d.kicad[code])
                         b.Add(t)
                         self.created.append(t)
                         self.by_uuid[t.m_Uuid.AsString()] = rt
@@ -3208,7 +3219,7 @@ class Output:
                     v.SetLayerPair(d.cu[0], d.cu[-1])
                     v.SetWidth(nm(n.via_d))
                     v.SetDrill(nm(n.via_drill))
-                    v.SetNetCode(code)
+                    v.SetNetCode(d.kicad[code])
                     b.Add(v)
                     self.created.append(v)
                     self.by_uuid[v.m_Uuid.AsString()] = rt
@@ -3239,10 +3250,16 @@ class Output:
         r, d = self.r, self.r.d
         pad_by_uuid = {p.obj.m_Uuid.AsString(): p for p in d.pads}
         redo, changed = {}, 0
-        for v in rep.get('violations', []):
+        # KiCad lists what it finds in an order that need not be the same twice (its checks run on several threads, and
+        # every new track has a new random identifier). Taken in that order, the repairs would differ from run to run:
+        # they are taken by kind and place instead.
+        item_key = lambda i: (i.get('pos', {}).get('x', 0.0), i.get('pos', {}).get('y', 0.0), i.get('description', ''))
+        in_order = lambda vs: sorted(vs, key=lambda v: (v.get('type', ''), v.get('severity', ''),
+                                                        [item_key(i) for i in sorted(v.get('items', []), key=item_key)]))
+        for v in in_order(rep.get('violations', [])):
             if v['type'] in ('unconnected_items', 'silk_over_copper', 'silk_overlap', 'solder_mask_bridge'):
                 continue
-            for it in v.get('items', []):
+            for it in sorted(v.get('items', []), key=item_key):
                 rt = self.by_uuid.get(it.get('uuid'))
                 if rt is not None and v.get('severity') == 'error':
                     redo[id(rt)] = (rt, v['type'])
@@ -3275,8 +3292,8 @@ class Output:
         # Copper islands: a pour cut in pieces by tracks on its layer, or a pad the pour did not reach. KiCad names two
         # items, one on each side of the gap; a track between them joins the pieces.
         done = getattr(self, 'bridged', set())
-        for u in rep.get('unconnected_items', []):
-            its = u.get('items', [])
+        for u in in_order(rep.get('unconnected_items', [])):
+            its = sorted(u.get('items', []), key=item_key)
             if len(its) != 2:
                 continue
             sides, net = [], None

@@ -818,3 +818,29 @@ wiring change; target left in recovery with HIGH HOLD for the user's meter.
 - how a fault clears;
 - nest the magnets, add a shroud, or accept the program-mode slip;
 - the camera firmware's HOLD rule.
+
+## 2026-12-04  ESP32-P4 board: why the router varied between builds, and the fix
+
+**Why:** two builds of December 3 from identical inputs routed differently (396 s and 220 vias, 486 s and 231 vias; see the entry of December 3). The cause is KiCad's net codes. A KiCad 10 board file names each net (`(net "GND")`) and gives no number. The loader numbers nets in the order their names first appear in the file (`PCB_IO_KICAD_SEXPR_PARSER::parseNet` and `NETINFO_LIST::AppendNet` in the KiCad 10.0 source). KiCad saves footprints in the order of their random identifiers, so every rebuild of the board brings other codes. `tools/route_p4_b.py` sorted the board's items but kept KiCad's codes, and the codes reached its decisions in several places:
+- the order of `Design.nets`, which sets the order of the back-layer retry among nets of equal span;
+- `F.blockers`, which returns a set of codes, so its order decides the order of the nets to rip up and `cluster_fix`'s first order;
+- `cluster_fix`, which seeds its shuffles with `net.code`;
+- `snapshot`/`restore`, which walk a set of codes;
+- the sort key of the existing tracks.
+
+The router now numbers nets by name (`Design._nets`, with `netcode`/`kicad` to translate). Two places write tracks back to KiCad: `Output.write` and `tools/route_p4_power.py`'s `write`; both translate the code back. The DRC repair pass now takes KiCad's findings by kind and position, not in KiCad's report order. KiCad's checks run on several threads, and new tracks have new random identifiers, so that order need not repeat. No repair ran in either December 3 build, so that was a precaution, not the cause.
+**Constraint learned:** a KiCad 10 net code identifies a net only within one load of one file. Nothing that must be the same from build to build may sort, seed or break a tie by it.
+**Rejected:**
+- `PYTHONHASHSEED=0` for the router: reading found no set or dict of net names whose order reaches a decision (the sets that are walked hold integers: codes and layers). It would also have left the codes as they were.
+- Deterministic identifiers in `tools/build_p4_board.py`, fixing the file order instead: the router would still depend on how a file happened to be saved, and the power step and every later save would have to keep the order.
+- The clock: with `ROUTER_SECONDS` 3600 no deadline check comes near a 400 to 500 s run. Elsewhere the time is only written to the log.
+- KiCad's random identifiers as such: the router already sorted the items themselves away; only the net codes got through.
+**Not done:**
+- Routing one board twice and comparing the tracks. KiCad could not be installed in the session that made the fix: adding the KiCad package source was refused.
+- A full `tools/build_p4_all.py` run. Tie-breaks now go by name, so the routing will differ from the committed board, which was built with the old numbering. That includes the supply copper of `tools/route_p4_power.py`, which uses the same `Design`. Whether the board still completes is not known (the router has little margin).
+- `gxb.kicad_pcb` is unchanged. Saved files will still differ in the new tracks' identifiers and in their order within a net and layer: KiCad saves tracks in identifier order.
+**Evidence:**
+- The two committed boards of December 3 (commits 560e3021 and 0c4b3b73) list their footprints in different orders, and their nets first appear in different orders from the first net on (`ADC_SPARE` first in one, `RTC_VBAT` in the other).
+- Their 306 locked track segments, laid before the router ran, are identical. The four locked GND vias that differ are stitching vias, laid after routing.
+- Both route reports have no DRC repairs.
+- A test with a stand-in `pcbnew` gave `Design._nets` five numberings of one set of nets and got the same codes from each.
