@@ -1101,3 +1101,26 @@ The owner can test nothing before ordering, and wants the camera thin, so raisin
 - **Mounting J301 on the back, or rotating the module.**
 
 **Deferred (owner):** which board thickness or thicknesses to order. The proposal is 1.0 mm, with a 0.8 mm (or 1.6 mm) item in the same order as a hedge. Nothing is changed until the owner decides.
+
+## 2026-12-07: PCBWay's engineering question on the stencil
+
+The boards are ordered. PCBWay asked whether to add stencil openings for pads it had circled on the front: pads that have no opening in `gxb-F_Paste.gbr`.
+
+**Evidence:** each circled group was matched to its footprint with pcbnew, and the paste Gerber's component attributes were compared with the board.
+- The paste Gerber has openings for 80 parts, and none for any unfitted footprint.
+- The only fitted footprints without openings are RV501, RV502, SW101 (soldered by hand), J101 (a wire pad) and the two fiducials.
+
+**The circled pads are:**
+- **Soldered by hand:** the dials RV501 and RV502 (five terminals and two lugs each) and the shutter switch SW101.
+- **Not fitted:**
+  - D101;
+  - the alternative regulator U103 with L102, C111 to C114, R115 and R116;
+  - C314;
+  - R307 and LK301;
+  - U402 and C405;
+  - R413;
+  - C701 and C702.
+
+**Chosen:** answer no. The stencil is cut as the paste file is, with no added openings.
+
+**Rejected:** adding the openings. Paste on unfitted pads leaves solder with no part to take it up. U402's lands are 0.2 mm wide at 0.5 mm pitch on the card's data lines, where a bridge would short them.
