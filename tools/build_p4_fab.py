@@ -187,7 +187,7 @@ def digikey_kit(circuit, out, kit):
         for (f, mpn), g in sorted(((k, g) for k, g in groups.items() if k[0] == fitted), key=lambda kg: board_tool.ref_key(kg[1]['refs'][0])):
             n = len(g['refs'])
             if mpn in leave_out:
-                left.append(f'{mpn} ({" ".join(g["refs"])}, {n * BOARDS if fitted else 0} for {BOARDS} boards): {leave_out[mpn]}')
+                left.append(f'{mpn} ({" ".join(g["refs"])}, {order_quantity(g["footprint"], n) if fitted else 0} to order for {BOARDS} boards with spares): {leave_out[mpn]}')
                 continue
             if fitted:
                 qty = order_quantity(g['footprint'], n)

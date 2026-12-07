@@ -1132,3 +1132,13 @@ The boards are ordered. PCBWay asked whether to add stencil openings for pads it
 **Constraint:** C405's GRM1555C1H100JA01D is picked for the kit only; sd.json still gives C405 no part number, and the generated parts list is unchanged. Three boards' worth of alternates is a guess, not the owner's figure.
 
 **Left out:** the Waveshare module and the Grepow cell (not DigiKey parts as far as known; not checked online), the C701/C702 tuning values (unknown until measured), and everything in the parts list's BOUGHT SEPARATELY section except the camera module and the adapter's DigiKey parts. Stock, prices and DigiKey's own part numbers were not checked.
+
+## 2026-12-07: DigiKey upload file, after a second check
+
+**Learned:** the Grepow cell is a DigiKey Marketplace item (15285146) and the owner chose on November 25 to buy it from DigiKey (docs/power/NOTES.md), so the earlier entry's "not DigiKey parts as far as known" was wrong for the cell. It is now a fitted line in the kit; only the Waveshare module is left out.
+
+**Chosen:** ALT lines added for alternates that fit this board's pads, all named by the frozen STM32 parts list and none rechecked for this board: TDK TFM201610ALM-R47MTAA (coil), onsemi FDN306P (Q101, guaranteed at 1.8 V gate drive only), onsemi NTR3C21NZT1G (Q102), RV-3032-C7 -TA-QA (U601), TPS62826DMQR (U103).
+
+**Rejected:** ALT lines for alternates that need another footprint (NCP115CMX120TCG and NCP115CMX280TCG in XDFN4, Molex 104031-0811, Würth 156125M173000) or have no part number (the alternate values in the circuit notes). The kit's .txt lists them.
+
+**Constraint:** power.json's open items still say R115 "is not ordered"; the kit now orders it as an ALT line. The circuit file is left alone because its open items are printed on the schematic.
