@@ -1150,3 +1150,9 @@ The boards are ordered. PCBWay asked whether to add stencil openings for pads it
 **Removed:** the ALT lines (unfitted footprints' parts and the same-footprint alternates named in the two entries above), the adapter A1's fingers and header, the 10 pF part picked for C405, and the ten-board quantities with spares. Those quantities stay in `gxb-bom.csv`; the alternates stay recorded in the entries above.
 
 **Kept on my reading:** the camera module, as one camera needs it; drop its line if it is bought elsewhere.
+
+## 2026-12-07: DigiKey upload file for one adapter A1
+
+**Chosen (owner):** a kit file for a single adapter. `tools/build_adapter_p4.py` writes `hardware/beta/adapter/fab/gxa-digikey-kit.csv` with every build, and `--kit-only` writes just that file without rebuilding the board: six Harwin S7231-45R and one Harwin M50-3630642, no spares, in the camera kit's four columns.
+
+**Left out:** the two 3 x 2 mm NdFeB magnets (supermagnete S-03-02-N or similar), not a DigiKey part as far as known; not checked online. The A1 part numbers were confirmed on DigiKey's pages by the second check earlier today; stock was not checked.

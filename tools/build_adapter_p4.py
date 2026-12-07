@@ -32,6 +32,8 @@ magnets, at ORIGIN on the page.
       at 45 degrees; a step at one height would overlap its neighbour's.
 
 Run:  python3 tools/build_adapter_p4.py          writes hardware/beta/adapter/
+      python3 tools/build_adapter_p4.py --kit-only   writes only fab/gxa-digikey-kit.csv, the DigiKey upload for one
+                                                     adapter (the fingers and the header; the magnets are not DigiKey parts)
 """
 import csv
 import math
@@ -337,6 +339,23 @@ def cli(*args):
     return r
 
 
+# One adapter's DigiKey parts, in the columns of the camera board's gxb-digikey-kit.csv: no spares. The two 3 x 2 mm
+# magnets are left out (supermagnete or similar, not a DigiKey part as far as known).
+DIGIKEY_KIT = [
+    (6, 'S7231-45R', 'Harwin', 'gxa spring fingers K1-K6'),
+    (1, 'M50-3630642', 'Harwin', 'gxa 1x6 1.27mm SMD header J1'),
+]
+
+
+def digikey_kit(fabdir):
+    path = fabdir / f'{NAME}-digikey-kit.csv'
+    with open(path, 'w', newline='') as f:
+        w = csv.writer(f, lineterminator='\n')
+        w.writerow(['Quantity', 'Manufacturer Part Number', 'Manufacturer', 'Customer Reference'])
+        w.writerows(DIGIKEY_KIT)
+    return path
+
+
 def fab(pcb):
     fabdir = OUT / 'fab'
     if fabdir.exists():
@@ -358,6 +377,7 @@ def fab(pcb):
                     'matches KiCad PinHeader_1x06_P1.27mm_Vertical_SMD_Pin1Left; not polarised'])
         w.writerow(['MAG1, MAG2', 2, 'NdFeB disc 3 x 2 mm, axially magnetised (e.g. supermagnete S-03-02-N)', 'holes',
                     'glued last, cold; protrusion below the bottom face set on a jig (README); poles as marked: N UP at left, S UP at right (top view)'])
+    digikey_kit(fabdir)
     zpath = fabdir / f'{NAME}-pcbway.zip'
     with zipfile.ZipFile(zpath, 'w', zipfile.ZIP_DEFLATED) as z:
         for g in sorted((fabdir / 'gerbers').iterdir()):
@@ -435,5 +455,7 @@ def project(pcb):
 if __name__ == '__main__':
     if sys.argv[1:2] == ['--project']:
         project(sys.argv[2])
+    elif sys.argv[1:2] == ['--kit-only']:
+        print(digikey_kit(OUT / 'fab').relative_to(ROOT))
     else:
         main()
