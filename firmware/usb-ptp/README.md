@@ -18,7 +18,7 @@ fixed-settings package.
 **Canonical controls:** the combined package
 samples exposure on A1 (A0 LOW/A2 HIGH) and ASA on A5 (A4 HIGH/GND) only after
 VBUS is confirmed absent. Both excitation outputs turn off immediately after
-the bounded ADC batch. CCW increases exposure continuously from 1 ms to 500 ms
+the bounded ADC batch. CCW increases exposure continuously and logarithmically from 39 µs to 240 ms
 and selects provisional ASA 100/200/400/800, corresponding to analog gain
 1/2/4/8x. ASA labels are not a calibrated ISO sensitivity. The measured electrical
 polarities are opposite; the mapper inverts exposure and leaves ASA positive.
@@ -95,7 +95,7 @@ and before sensor START. USB-present or uncertain-VBUS boots do not sample.
 
 | Knob | Wiring | Selected behavior |
 |---|---|---|
-| Exposure | A0/PF5 LOW, A1 wiper → buffered PA9/ADC1 input 10, A2/PF6 HIGH | Continuous logarithmic 1/1000–1/2 second; longer counterclockwise |
+| Exposure | A0/PF5 LOW, A1 wiper → buffered PA9/ADC1 input 10, A2/PF6 HIGH | Continuous logarithmic (equal stops per wiper travel) 39 µs–240 ms; longer counterclockwise |
 | ASA | A4/PC12 HIGH, A5 wiper → buffered PG15/ADC1 input 7, low end GND | Four sectors: provisional ASA 100/200/400/800 → analog gain 1×/2×/4×/8×; higher counterclockwise |
 
 The ADC reads the low and high references as well as both wipers. Exposure
@@ -129,6 +129,20 @@ python firmware/capture-raw/build.py --out tmp/my-controls-capture --flash --sta
 python firmware/usb-ptp/build.py --out tmp/my-usb-build
 python firmware/usb-ptp/package.py --usb tmp/my-usb-build --capture tmp/my-controls-capture/staged --out tmp/my-usb-package
 ```
+
+### Building off Windows
+
+`capture-raw/build.py` and `usb-ptp/build.py` also run on macOS and Linux and
+reproduce the 2026-11-13 receiver and USB binaries byte for byte. Set
+`GLOBAL_X_TOOLCHAIN` to a folder holding ST's 12.3.rel1 tools under the
+`arm-none-eabi-*.exe` names the scripts call (links to the native tools are
+enough), and clone ST's `x-cube-n6-camera-capture` at commit
+`e9441cdbb5072a6d3bcef1a5ca4e4d80f850283a` into `tmp/bringup/`.
+
+The exposure range is enforced in three places that must agree: the table in
+`capture_controls_map.c`, `knob_record_valid()` in `capture-raw/knob_capture.inc`
+and the metadata check in `storage/photo_store.c`. The floor is 39 µs, 5 sensor
+lines (UM2602 Table 38, fast-boot silicon).
 
 ### Historical upstream reproduction only
 
