@@ -831,24 +831,19 @@
    }
   ],
   "digikey_kit": {
-   "about": "Settings for gxb-digikey-kit.csv, the upload file for a DigiKey cart or BOM Manager list (tools/build_p4_fab.py --kit-only). Fitted lines take the parts list's order quantities. Each unfitted footprint that has a part number becomes its own ALT line, sized for alternate_boards boards with the same spares rule, so the alternates can be deleted in one go.",
-   "alternate_boards": 3,
+   "about": "Settings for gxb-digikey-kit.csv, the DigiKey upload for one camera (tools/build_p4_fab.py --kit-only): each fitted part with a part number at its count on one board, no spares, plus the extra lines. Unfitted footprints, alternates and the adapter A1 are not in it (owner, December 7).",
    "leave_out": {
     "ESP32-P4-Module SKU 28101": "Waveshare ESP32-P4-Module, plain 16 MB variant (no antenna connector), SKU 28101: buy from Waveshare. Whether DigiKey lists it was not checked."
    },
    "extra": [
-    {"quantity": 12, "mpn": "CAM-6G3-073CLR", "manufacturer": "STMicroelectronics", "reference": "gxb camera module at J301: 10 + 2 spare"},
-    {"quantity": 16, "mpn": "S7231-45R", "manufacturer": "Harwin", "reference": "gxa spring fingers K1-K6: 2 adapters + 4"},
-    {"quantity": 3, "mpn": "M50-3630642", "manufacturer": "Harwin", "reference": "gxa 1x6 1.27mm header J1: 2 adapters + 1"},
-    {"quantity": 5, "mpn": "DFE201612E-R47M=P2", "manufacturer": "Murata", "reference": "ALT coil for L101, same pads, 1.2mm tall", "alternate": true, "why": "power.json open items: the optional coil that fits L101's pads"},
-    {"quantity": 13, "mpn": "GRM1555C1H100JA01D", "manufacturer": "Murata", "reference": "ALT C405 10pF C0G, picked for this kit", "alternate": true, "why": "C405 has no part number in sd.json; this 10 pF C0G 0402 was picked for the kit only"},
-    {"quantity": 5, "mpn": "TFM201610ALM-R47MTAA", "manufacturer": "TDK", "reference": "ALT coil for L101/L102, 2016 pads", "alternate": true, "why": "the alternate to the Murata 0.47 uH coil named by the frozen STM32 parts list (thin stock there too); same 2.0 x 1.6 mm size, pads not checked against TDK's drawing"},
-    {"quantity": 5, "mpn": "FDN306P", "manufacturer": "onsemi", "reference": "ALT Q101 P-FET, 1.8V gate drive only", "alternate": true, "why": "the alternate to SI2333DDS named by the frozen STM32 parts list (SI2333DDS lead times 13 to 38 weeks there); SOT-23 gate 1, source 2, drain 3 as Q101; guaranteed at 1.8 V gate drive only, so the latch's start window is shorter"},
-    {"quantity": 5, "mpn": "NTR3C21NZT1G", "manufacturer": "onsemi", "reference": "ALT Q102 HOLD N-FET, SOT-23", "alternate": true, "why": "the alternate to SI2312CDS (Q102, the HOLD FET) named by the frozen STM32 parts list; SOT-23; not rechecked against this board's gate drive"},
-    {"quantity": 5, "mpn": "RV-3032-C7-32.768KHZ-2.5PPM-TA-QA", "manufacturer": "Micro Crystal", "reference": "ALT U601 RTC, QA grade of the same part", "alternate": true, "why": "the frozen STM32 parts list takes -TA-QC or -TA-QA, whichever is in stock"},
-    {"quantity": 5, "mpn": "TPS62826DMQR", "manufacturer": "Texas Instruments", "reference": "ALT U103, 3A version, same footprint", "alternate": true, "why": "the 3 A sibling of the unfitted alternate regulator U103, same DMQ footprint (frozen STM32 parts list); the 0.47 uH coil and the U103 divider stay as they are"}
+    {
+     "quantity": 1,
+     "mpn": "CAM-6G3-073CLR",
+     "manufacturer": "STMicroelectronics",
+     "reference": "gxb camera module at J301"
+    }
    ],
-   "not_in_kit": "Not in the upload file: the ESP32-P4 module (above); the magnets, microSD cards, stencil, paste, polyimide tape, glue and wire, and the bench adapter's 470 ohm BOOT resistor, two UART series resistors, 3.3 V supply, USB serial converter and single-cell charger, none of which has a part number yet (the parts list's BOUGHT SEPARATELY section; the camera module and the adapter A1's fingers and header from that section are in the file); the antenna tuning parts for C701 and C702, whose values come from a measurement on the first board; AE701, the printed antenna, which is copper; and alternates that need a different footprint or have no part number: NCP115CMX120TCG and NCP115CMX280TCG (XDFN4, for U303 and U301), Molex 104031-0811 (SD socket), Wuerth 156125M173000 (LED), and the alternate values in the circuit notes (470 nF at C101, 47 nF at C102, 330 ohm bleed, 1.8 k camera bus pull-ups). The Grepow cell (J101) is in the file: DigiKey sells it as a Marketplace item (15285146), shipped by Grepow, as the owner chose on November 25 (docs/power/NOTES.md). Six part numbers appear twice, once fitted and once ALT; how DigiKey's upload treats a repeated part number was not checked."
+   "not_in_kit": "Not in the upload file: the ESP32-P4 module (above); the unfitted footprints (the alternate regulator U103 and its parts, U402, D101 and the other bench positions); alternates; the passive adapter A1 and the programming adapter; the magnets (2 per camera), the microSD card, stencil, paste, polyimide tape, glue and wire (the parts list's BOUGHT SEPARATELY section); and AE701, the printed antenna, which is copper. The Grepow cell (J101) is in the file: DigiKey sells it as a Marketplace item (15285146), shipped by Grepow."
   }
  },
  "castellated_module_notes": [

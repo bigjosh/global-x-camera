@@ -10,8 +10,8 @@ Reads hardware/beta/p4/gxb.kicad_pcb (written by tools/build_p4_all.py), the cir
   gxb-bom.csv              parts list from the circuit files: one line per part number and footprint, with the
                            quantity for one board, for ten, and to order (with spares); fitted parts, unfitted
                            footprints and the things bought separately (magnets, camera modules, adapter parts) apart
-  gxb-digikey-kit.csv/.txt the parts list as a DigiKey upload (quantity, part number, maker, reference), with the
-                           unfitted footprints' parts as ALT lines; the .txt says what it leaves out
+  gxb-digikey-kit.csv/.txt the parts for one camera as a DigiKey upload (quantity, part number, maker, reference),
+                           no spares, no alternates, no adapter; the .txt says what it leaves out
   gxb-assembly-refs.svg/.png, gxb-assembly-values.svg/.png
                            assembly drawings of the parts side: every part's outline with its reference, and the
                            same with its value; unfitted footprints dashed
@@ -162,60 +162,45 @@ def short_reference(head, refs, limit=48):
 
 
 def digikey_kit(circuit, out, kit):
-    """gxb-digikey-kit.csv: one line per part number, in the columns a DigiKey cart or BOM Manager upload reads.
-    Fitted parts at the parts list's order quantity; each unfitted footprint with a part number as an ALT line for
-    kit['alternate_boards'] boards; then the kit's extra lines. Part numbers in kit['leave_out'] are not written.
-    gxb-digikey-kit.txt says what was left out and why."""
+    """gxb-digikey-kit.csv: the parts for one camera, one line per part number, in the columns a DigiKey cart or BOM
+    Manager upload reads. Each fitted part with a part number at its count on one board, no spares; then the kit's
+    extra lines (the camera module). Part numbers in kit['leave_out'] are not written. Unfitted footprints, the
+    adapter and alternates are not in it. gxb-digikey-kit.txt says what was left out and why."""
     parts, _, _ = board_tool.load_circuit(circuit)
-    alt_boards = int(kit.get('alternate_boards', 3))
     leave_out = kit.get('leave_out', {})
     groups = {}
     for ref in sorted(parts, key=board_tool.ref_key):
         p = parts[ref]
         mpn = str(p.get('mpn') or '')
-        if not mpn:
+        if not mpn or p.get('fit', True) is False:
             continue
-        fitted = p.get('fit', True) is not False
-        g = groups.setdefault((fitted, mpn), dict(refs=[], values=[], footprint=p.get('footprint', ''),
-                                                  manufacturer=str(p.get('manufacturer') or '')))
+        g = groups.setdefault(mpn, dict(refs=[], values=[], manufacturer=str(p.get('manufacturer') or '')))
         g['refs'].append(ref)
-        value = re.sub(r'\s*\(not fitted\)', '', str(p.get('value', '')))
-        if value not in g['values']:
-            g['values'].append(value)
+        if str(p.get('value', '')) not in g['values']:
+            g['values'].append(str(p.get('value', '')))
     rows, left = [], []
-    for fitted in (True, False):
-        for (f, mpn), g in sorted(((k, g) for k, g in groups.items() if k[0] == fitted), key=lambda kg: board_tool.ref_key(kg[1]['refs'][0])):
-            n = len(g['refs'])
-            if mpn in leave_out:
-                left.append(f'{mpn} ({" ".join(g["refs"])}, {order_quantity(g["footprint"], n) if fitted else 0} to order for {BOARDS} boards with spares): {leave_out[mpn]}')
-                continue
-            if fitted:
-                qty = order_quantity(g['footprint'], n)
-                reference = short_reference(f'gxb {"/".join(g["values"])} {n}/bd', g['refs'])
-            else:
-                qty = order_quantity(g['footprint'], n, alt_boards)
-                reference = short_reference(f'ALT {"/".join(g["values"])}', g['refs'])
-            rows.append([qty, mpn, g['manufacturer'], reference])
+    for mpn, g in sorted(groups.items(), key=lambda kg: board_tool.ref_key(kg[1]['refs'][0])):
+        if mpn in leave_out:
+            left.append(f'{mpn} ({" ".join(g["refs"])}, {len(g["refs"])} per camera): {leave_out[mpn]}')
+            continue
+        rows.append([len(g['refs']), mpn, g['manufacturer'], short_reference(f'gxb {"/".join(g["values"])}', g['refs'])])
     for e in kit.get('extra', []):
         rows.append([e['quantity'], e['mpn'], e['manufacturer'], e['reference'][:48]])
     path = out / 'gxb-digikey-kit.csv'
     with path.open('w', newline='') as f:
-        w = csv.writer(f)
+        w = csv.writer(f, lineterminator='\n')
         w.writerow(['Quantity', 'Manufacturer Part Number', 'Manufacturer', 'Customer Reference'])
         w.writerows(rows)
-    alts = [r for r in rows if r[3].startswith('ALT')]
     note = out / 'gxb-digikey-kit.txt'
     note.write_text(
-        f'gxb-digikey-kit.csv: {len(rows)} lines, {sum(int(r[0]) for r in rows)} pieces. Generated by tools/build_p4_fab.py '
-        f'from the circuit files and hardware/beta/p4/fab-rules.json ("order", "digikey_kit"). Stock, prices and DigiKey\'s '
-        f'own part numbers were not checked.\n\n'
-        f'Upload: DigiKey cart, "Upload a file" (or BOM Manager), and map the four columns by their names. '
-        f'Fitted lines are for {BOARDS} boards with spares (the parts list\'s last quantity column). '
-        f'The {len(alts)} lines whose reference starts with ALT are alternates and unfitted footprints, for {alt_boards} boards: '
-        f'delete them to buy only what is fitted.\n\n'
+        f'gxb-digikey-kit.csv: the parts for one camera, {len(rows)} lines, {sum(int(r[0]) for r in rows)} pieces. Generated by '
+        f'tools/build_p4_fab.py from the circuit files and hardware/beta/p4/fab-rules.json ("order", "digikey_kit"). '
+        f'Stock, prices and DigiKey\'s own part numbers were not checked.\n\n'
+        f'Upload: DigiKey cart, "Upload a file" (or BOM Manager), and map the four columns by their names. Quantities are '
+        f'the count on one board with no spares: multiply for more cameras, and add spares of the small parts by hand '
+        f'(gxb-bom.csv has the quantities for {BOARDS} boards with spares).\n\n'
         + 'Left out:\n' + ''.join(f'  - {line}\n' for line in left)
-        + '\n' + kit.get('not_in_kit', '') + '\n'
-        + '\nWhy the extra ALT lines:\n' + ''.join(f'  - {e["mpn"]}: {e["why"]}\n' for e in kit.get('extra', []) if e.get('why')))
+        + '\n' + kit.get('not_in_kit', '') + '\n')
     return path, note, rows
 
 

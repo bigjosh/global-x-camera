@@ -1142,3 +1142,11 @@ The boards are ordered. PCBWay asked whether to add stencil openings for pads it
 **Rejected:** ALT lines for alternates that need another footprint (NCP115CMX120TCG and NCP115CMX280TCG in XDFN4, Molex 104031-0811, Würth 156125M173000) or have no part number (the alternate values in the circuit notes). The kit's .txt lists them.
 
 **Constraint:** power.json's open items still say R115 "is not ordered"; the kit now orders it as an ALT line. The circuit file is left alone because its open items are printed on the schematic.
+
+## 2026-12-07: DigiKey upload file is for one camera
+
+**Chosen (owner):** "make the kit file be parts for a single camera. No adapter, no extras." `gxb-digikey-kit.csv` now lists each fitted part with a part number at its count on one board, with no spares, plus one camera module. The Waveshare module is still left out (bought from Waveshare).
+
+**Removed:** the ALT lines (unfitted footprints' parts and the same-footprint alternates named in the two entries above), the adapter A1's fingers and header, the 10 pF part picked for C405, and the ten-board quantities with spares. Those quantities stay in `gxb-bom.csv`; the alternates stay recorded in the entries above.
+
+**Kept on my reading:** the camera module, as one camera needs it; drop its line if it is bought elsewhere.
