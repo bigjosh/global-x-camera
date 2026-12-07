@@ -829,7 +829,23 @@
     "quantity": "a few centimetres",
     "notes": "Each dial's two folded tabs are soldered to its MP pads through a formed wire or strip (controls.json, RV501); it also grounds the dial's frame."
    }
-  ]
+  ],
+  "digikey_kit": {
+   "about": "Settings for gxb-digikey-kit.csv, the upload file for a DigiKey cart or BOM Manager list (tools/build_p4_fab.py --kit-only). Fitted lines take the parts list's order quantities. Each unfitted footprint that has a part number becomes its own ALT line, sized for alternate_boards boards with the same spares rule, so the alternates can be deleted in one go.",
+   "alternate_boards": 3,
+   "leave_out": {
+    "ESP32-P4-Module SKU 28101": "Waveshare ESP32-P4-Module, plain 16 MB variant (no antenna connector), SKU 28101: buy from Waveshare. Whether DigiKey lists it was not checked.",
+    "GRP292434-1C-3.7V-210mAh": "Grepow 210 mAh cell: buy from Grepow. Not a DigiKey part."
+   },
+   "extra": [
+    {"quantity": 12, "mpn": "CAM-6G3-073CLR", "manufacturer": "STMicroelectronics", "reference": "gxb camera module at J301: 10 + 2 spare"},
+    {"quantity": 16, "mpn": "S7231-45R", "manufacturer": "Harwin", "reference": "gxa spring fingers K1-K6: 2 adapters + 4"},
+    {"quantity": 3, "mpn": "M50-3630642", "manufacturer": "Harwin", "reference": "gxa 1x6 1.27mm header J1: 2 adapters + 1"},
+    {"quantity": 5, "mpn": "DFE201612E-R47M=P2", "manufacturer": "Murata", "reference": "ALT coil for L101, same pads, 1.2mm tall", "alternate": true, "why": "power.json open items: the optional coil that fits L101's pads"},
+    {"quantity": 13, "mpn": "GRM1555C1H100JA01D", "manufacturer": "Murata", "reference": "ALT C405 10pF C0G, picked for this kit", "alternate": true, "why": "C405 has no part number in sd.json; this 10 pF C0G 0402 was picked for the kit only"}
+   ],
+   "not_in_kit": "Not in the upload file: the ESP32-P4 module and the cell (above); the magnets, microSD cards, stencil, paste, polyimide tape, glue, wire and the bench adapter's supply and serial converter (the parts list's BOUGHT SEPARATELY section); the antenna tuning parts for C701 and C702, whose values come from a measurement on the first board; and AE701, the printed antenna, which is copper."
+  }
  },
  "castellated_module_notes": [
   "No fabricator guidance exists for soldering a castellated module to a carrier; these are general practice, not PCBWay's or Waveshare's words.",

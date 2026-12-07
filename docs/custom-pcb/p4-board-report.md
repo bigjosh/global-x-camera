@@ -14,6 +14,7 @@ This report states what the package is, what was decided without the owner, what
 | Fabrication files | `hardware/beta/p4/fab/`: Gerbers, drill files, `gxb-beta-p4-r1-fab.zip` for upload |
 | Order form options, the note to paste, the stencil order | `hardware/beta/p4/fab/ORDER-NOTES.txt` |
 | Parts list with spares and the things bought separately | `hardware/beta/p4/fab/gxb-bom.csv` |
+| DigiKey upload: the parts list with spares, alternates as ALT lines, the camera module and the adapter's DigiKey parts; what it leaves out | `fab/gxb-digikey-kit.csv`, `fab/gxb-digikey-kit.txt` (`tools/build_p4_fab.py --kit-only`) |
 | Assembly drawings and the build order | `fab/gxb-assembly-refs.png`, `fab/gxb-assembly-values.png`, `fab/ASSEMBLY-NOTES.txt` |
 | Position file | `fab/gxb-pos-front.csv` |
 | Routing and rule-check reports | `hardware/beta/p4/gxb.route-report.json`, `gxb.drc.json` |

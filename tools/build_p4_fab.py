@@ -10,6 +10,8 @@ Reads hardware/beta/p4/gxb.kicad_pcb (written by tools/build_p4_all.py), the cir
   gxb-bom.csv              parts list from the circuit files: one line per part number and footprint, with the
                            quantity for one board, for ten, and to order (with spares); fitted parts, unfitted
                            footprints and the things bought separately (magnets, camera modules, adapter parts) apart
+  gxb-digikey-kit.csv/.txt the parts list as a DigiKey upload (quantity, part number, maker, reference), with the
+                           unfitted footprints' parts as ALT lines; the .txt says what it leaves out
   gxb-assembly-refs.svg/.png, gxb-assembly-values.svg/.png
                            assembly drawings of the parts side: every part's outline with its reference, and the
                            same with its value; unfitted footprints dashed
@@ -31,7 +33,7 @@ size and the corner radius that the note states are taken from the files it desc
 Coordinates in the Gerber, drill and position files are measured from the board's top-left corner (the
 auxiliary origin that build_p4_board.py sets), so they match hardware/beta/p4/README.md's board coordinates.
 
-Run:  python3 tools/build_p4_fab.py [--board FILE] [--circuit DIR] [--out DIR]
+Run:  python3 tools/build_p4_fab.py [--board FILE] [--circuit DIR] [--out DIR] [--kit-only]
 """
 import argparse
 import json
@@ -103,9 +105,9 @@ def positions(board, out):
     return path
 
 
-def order_quantity(footprint, per_board):
-    """What to buy for BOARDS boards: small passives are lost by the handful, the rest by ones."""
-    total = per_board * BOARDS
+def order_quantity(footprint, per_board, boards=BOARDS):
+    """What to buy for so many boards: small passives are lost by the handful, the rest by ones."""
+    total = per_board * boards
     if re.match(r'(R|C|L|Fuse)_(0402|0603)_', footprint.split(':')[-1]):
         return max(math.ceil(total * 1.3), total + 10)
     return total + 2
@@ -146,6 +148,75 @@ def parts_list(circuit, out, bought=()):
             w.writerow([item.get('item', ''), item.get('quantity', ''), item.get('notes', '')])
     no_mpn = sorted((g['refs'][0] for k, g in groups.items() if k[0] and not g['mpn']), key=board_tool.ref_key)
     return path, counts, problems, no_mpn
+
+
+def short_reference(head, refs, limit=48):
+    """A customer reference that fits DigiKey's field: the head, then as many references as fit, then '+n'."""
+    text = head
+    for i, ref in enumerate(refs):
+        more = f' +{len(refs) - i}'
+        if len(text) + 1 + len(ref) + (len(more) if i < len(refs) - 1 else 0) > limit:
+            return text + more
+        text += ' ' + ref
+    return text
+
+
+def digikey_kit(circuit, out, kit):
+    """gxb-digikey-kit.csv: one line per part number, in the columns a DigiKey cart or BOM Manager upload reads.
+    Fitted parts at the parts list's order quantity; each unfitted footprint with a part number as an ALT line for
+    kit['alternate_boards'] boards; then the kit's extra lines. Part numbers in kit['leave_out'] are not written.
+    gxb-digikey-kit.txt says what was left out and why."""
+    parts, _, _ = board_tool.load_circuit(circuit)
+    alt_boards = int(kit.get('alternate_boards', 3))
+    leave_out = kit.get('leave_out', {})
+    groups = {}
+    for ref in sorted(parts, key=board_tool.ref_key):
+        p = parts[ref]
+        mpn = str(p.get('mpn') or '')
+        if not mpn:
+            continue
+        fitted = p.get('fit', True) is not False
+        g = groups.setdefault((fitted, mpn), dict(refs=[], values=[], footprint=p.get('footprint', ''),
+                                                  manufacturer=str(p.get('manufacturer') or '')))
+        g['refs'].append(ref)
+        value = re.sub(r'\s*\(not fitted\)', '', str(p.get('value', '')))
+        if value not in g['values']:
+            g['values'].append(value)
+    rows, left = [], []
+    for fitted in (True, False):
+        for (f, mpn), g in sorted(((k, g) for k, g in groups.items() if k[0] == fitted), key=lambda kg: board_tool.ref_key(kg[1]['refs'][0])):
+            n = len(g['refs'])
+            if mpn in leave_out:
+                left.append(f'{mpn} ({" ".join(g["refs"])}, {n * BOARDS if fitted else 0} for {BOARDS} boards): {leave_out[mpn]}')
+                continue
+            if fitted:
+                qty = order_quantity(g['footprint'], n)
+                reference = short_reference(f'gxb {"/".join(g["values"])} {n}/bd', g['refs'])
+            else:
+                qty = order_quantity(g['footprint'], n, alt_boards)
+                reference = short_reference(f'ALT {"/".join(g["values"])}', g['refs'])
+            rows.append([qty, mpn, g['manufacturer'], reference])
+    for e in kit.get('extra', []):
+        rows.append([e['quantity'], e['mpn'], e['manufacturer'], e['reference'][:48]])
+    path = out / 'gxb-digikey-kit.csv'
+    with path.open('w', newline='') as f:
+        w = csv.writer(f)
+        w.writerow(['Quantity', 'Manufacturer Part Number', 'Manufacturer', 'Customer Reference'])
+        w.writerows(rows)
+    alts = [r for r in rows if r[3].startswith('ALT')]
+    note = out / 'gxb-digikey-kit.txt'
+    note.write_text(
+        f'gxb-digikey-kit.csv: {len(rows)} lines, {sum(int(r[0]) for r in rows)} pieces. Generated by tools/build_p4_fab.py '
+        f'from the circuit files and hardware/beta/p4/fab-rules.json ("order", "digikey_kit"). Stock, prices and DigiKey\'s '
+        f'own part numbers were not checked.\n\n'
+        f'Upload: DigiKey cart, "Upload a file" (or BOM Manager), and map the four columns by their names. '
+        f'Fitted lines are for {BOARDS} boards with spares (the parts list\'s last quantity column). '
+        f'The {len(alts)} lines whose reference starts with ALT are alternates and unfitted footprints, for {alt_boards} boards: '
+        f'delete them to buy only what is fitted.\n\n'
+        + 'Left out:\n' + ''.join(f'  - {line}\n' for line in left)
+        + '\n' + kit.get('not_in_kit', '') + '\n'
+        + '\nWhy the extra ALT lines:\n' + ''.join(f'  - {e["mpn"]}: {e["why"]}\n' for e in kit.get('extra', []) if e.get('why')))
+    return path, note, rows
 
 
 def pdfs(board, out):
@@ -426,8 +497,15 @@ def main():
     ap.add_argument('--circuit', default=board_tool.CIRCUIT, help='folder of circuit files')
     ap.add_argument('--out', default=OUT, help='output folder (default: hardware/beta/p4/fab)')
     ap.add_argument('--no-render', action='store_true', help='skip the 3D renders')
+    ap.add_argument('--kit-only', action='store_true', help='write only gxb-digikey-kit.csv and .txt (needs no board file)')
     a = ap.parse_args()
     board, out = Path(a.board), Path(a.out)
+    if a.kit_only:
+        out.mkdir(parents=True, exist_ok=True)
+        kit_rules = json.loads((P4 / 'fab-rules.json').read_text())['order'].get('digikey_kit', {})
+        path, note, rows = digikey_kit(a.circuit, out, kit_rules)
+        print(f'{path}: {len(rows)} lines; {note.name}')
+        return
     if not board.exists():
         sys.exit(f'{board} does not exist: run tools/build_p4_board.py first')
     out.mkdir(parents=True, exist_ok=True)
@@ -441,6 +519,7 @@ def main():
     d = drill(board, out)
     pos = positions(board, out)
     bom, counts, problems, no_mpn = parts_list(a.circuit, out, order.get('bought_separately', []))
+    kit, _, kit_rows = digikey_kit(a.circuit, out, order.get('digikey_kit', {}))
     notes, facts = checks(board, g, d, a.circuit)
     plots = pdfs(board, out)
     pics = pictures(board, out) + assembly(board, a.circuit, out)
@@ -475,6 +554,7 @@ def main():
     print(f'  drill: {", ".join(p.name for p in d)}')
     print(f'  {pos.name}: {max(sum(1 for _ in pos.open()) - 1, 0)} fitted parts placed on the front')
     print(f'  {bom.name}: {counts[True][1]} fitted parts in {counts[True][0]} lines, {counts[False][1]} unfitted footprints in {counts[False][0]} lines')
+    print(f'  {kit.name}: {len(kit_rows)} lines for a DigiKey upload; what it leaves out is in gxb-digikey-kit.txt')
     if no_mpn:
         print(f'  fitted parts with no part number in the circuit files (first reference of each line): {" ".join(no_mpn)}')
     print(f'  {len(plots)} PDF plots in pdf/; pictures: {", ".join(p.name for p in pics)}')

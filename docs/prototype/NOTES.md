@@ -1124,3 +1124,11 @@ The boards are ordered. PCBWay asked whether to add stencil openings for pads it
 **Chosen:** answer no. The stencil is cut as the paste file is, with no added openings.
 
 **Rejected:** adding the openings. Paste on unfitted pads leaves solder with no part to take it up. U402's lands are 0.2 mm wide at 0.5 mm pitch on the card's data lines, where a bridge would short them.
+
+## 2026-12-07: DigiKey upload file for the P4 board
+
+**Chosen:** `tools/build_p4_fab.py` writes `fab/gxb-digikey-kit.csv` (and `--kit-only` writes just that) from the circuit files and `fab-rules.json` "digikey_kit", in the four columns of the frozen STM32 kit. Fitted lines take the parts list's order quantities. Each unfitted footprint with a part number is its own ALT line sized for three boards, so the owner's "include the alt parts in case we need them" can be undone by deleting the ALT lines. Added by hand: the camera module, the A1 adapter's Harwin fingers and header (two adapters), the optional 1.2 mm coil for L101's pads, and a 10 pF C0G part for C405.
+
+**Constraint:** C405's GRM1555C1H100JA01D is picked for the kit only; sd.json still gives C405 no part number, and the generated parts list is unchanged. Three boards' worth of alternates is a guess, not the owner's figure.
+
+**Left out:** the Waveshare module and the Grepow cell (not DigiKey parts as far as known; not checked online), the C701/C702 tuning values (unknown until measured), and everything in the parts list's BOUGHT SEPARATELY section except the camera module and the adapter's DigiKey parts. Stock, prices and DigiKey's own part numbers were not checked.
