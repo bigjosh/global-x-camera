@@ -55,10 +55,12 @@ def main():
             if part.get(key) or field in ('Description', 'MPN', 'Manufacturer'):
                 new = not fp.HasField(field)
                 fp.SetField(field, board_tool.field_text(part.get(key)))
-                if new:
-                    f = fp.GetFieldByName(field)
-                    f.SetVisible(False)
-                    f.SetLayer(pcbnew.F_Fab)
+                if new:  # a field the part did not have: hidden on the fab layer, at the part, as the builder leaves its own
+                    for f in fp.GetFields():
+                        if f.GetName() == field:
+                            f.SetVisible(False)
+                            f.SetLayer(pcbnew.F_Fab)
+                            f.SetPosition(fp.GetPosition())
         after = (fp.GetValue(), *(fp.GetFieldText(f) if fp.HasField(f) else None for f, _ in FIELDS))
         if before != after:
             changed.append(ref + ': ' + ', '.join(name for name, b, c in zip(('Value',) + tuple(f for f, _ in FIELDS), before, after) if b != c))

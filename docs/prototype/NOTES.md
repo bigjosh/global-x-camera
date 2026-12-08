@@ -1202,3 +1202,38 @@ The boards are ordered. PCBWay asked whether to add stencil openings for pads it
 **Not changed, and out of stock at DigiKey the same day:** SI2333DDS-T1-GE3 (Q101; 3,000 expected February 1, 2027), SI2312CDS-T1-GE3 (Q102; expected December 28), LIS2DW12TR (U602; expected December 28). The -BE3 codes of both FETs are at 0 too, as is NTR3C21NZT1G, the frozen list's alternate for Q102; FDN306P's stock could not be read. These need the owner's choice. Thin: the camera module (23) and the cell (53, Marketplace).
 
 **How it was applied:** the part numbers in the circuit files, then `build_p4_schematic.py`, `sync_p4_fields.py --in-place` and `build_p4_all.py --finish --fab`. No copper changed; the Gerbers and drill files are the same but for their dates.
+
+## 2026-12-08: Q101 and Q102 replaced by parts DigiKey has in stock; accelerometer left off this run
+
+**Why:** the owner orders today for five kits. SI2333DDS-T1-GE3 and SI2312CDS-T1-GE3 were both at 0, the first until February 2027. The owner asked for replacements that fit the existing pads and are in stock, and allowed the accelerometer (U602, LIS2DW12TR, also at 0) to be left off this run: it stays in the circuit and the parts list, and is only kept out of the DigiKey kit.
+
+**Chosen:** Q101 Vishay SI2305CDS-T1-GE3; Q102 onsemi NTR4003NT1G. Both SOT-23 with pin 1 gate, 2 source, 3 drain, read from each maker's drawing. No copper changed; the Gerbers and drill files are the same but for their dates.
+
+| | Was | Now |
+|---|---|---|
+| Q101 drain rating | -12 V | -8 V |
+| Q101 threshold | -0.4 to -1.0 V | the same |
+| Q101 on-resistance, max | 28 mohm at 4.5 V, 40 at 2.5 V, 63 at 1.8 V, 150 at 1.5 V | 35, 48, 65; no 1.5 V row |
+| Q101 leakage | 1 uA, 10 uA at 55 C; gate 100 nA | the same |
+| Q102 threshold | 0.45 to 1.0 V | 0.8 to 1.4 V |
+| Q102 on-resistance, max | 36 mohm at 2.5 V | 2 ohm at 2.5 V |
+| Q102 drain leakage, max | 1 uA at 25 C, 10 uA at 70 C | 1 uA at 25 C; no hot limit, typical curve only |
+| Q102 gate | no protection, 100 nA | protected against static, 1 uA |
+
+**Why these two:** the SI2305CDS is the same maker's part in the same package drawing (Vishay document 71196) with the same threshold and leakage limits and the lowest resistance of the P-FETs in stock. Q102 carries under 0.1 mA from a 3.3 V pin with a 10 k pull-down, so a small-signal part does the job; its higher threshold and small die leave more room between its off leakage through R101 (1 uA x 47 k = 47 mV) and Q101's 0.4 V minimum threshold than the power FETs offered.
+
+**Constraints:**
+- Nothing above about 8 V may reach the CELL or CHARGE pads; a single-cell charger's 4.2 V is fine. D101, the 5.5 V clamp position across the charge pads, is unfitted.
+- With no 1.5 V row, the guaranteed window with the shutter held and no HOLD is about 0.18 s at a 3.0 V cell (2.47 V on the gate decaying with 0.57 s to 1.8 V). The hardware study already counted full drive as ending at 0.17 s, so its conclusions stand.
+- The NTR4003N suits only this position on this board. It has no on-resistance figure below 2.5 V of gate drive and would be wrong for a 1.8 V pin.
+- Q102's leakage when hot is not bounded by its datasheet. The SI2312CDS's limit was no help either: 10 uA x 47 k is 0.47 V, above Q101's minimum threshold.
+
+**Rejected for Q101** (all in stock, all fit, each read twice): Diodes DMG3415U-7 (the maker marks it not for new designs); onsemi FDN306P (threshold up to 1.5 V; it is the frozen list's own alternate and the next choice if the 8 V rating is not wanted: 12 V, 40/50/80 mohm); Taiwan Semiconductor TSM500P02CX RFG (lead span 2.6 to 3.0 mm, wider than the standard outline; 50/65/85 mohm); Diodes DMP2045U-7 (20 V, 45/58/90 mohm, gate leakage 10 uA); Diodes DMP2305U-7 (60/90/113 mohm).
+
+**Rejected for Q102:** Vishay SI2302CDS-T1-GE3 (the nearest relative of the original and equally usable; threshold as low as 0.40 V and a hot leakage limit of 15 uA, which is 0.7 V across R101); Infineon IRLML6244TRPBF (leakage limit 150 uA at 125 C); onsemi NTR4501NT1G (1.5 uA at 25 C).
+
+**How it was checked:** one reader proposed each part from its DigiKey page and datasheet and a second, told to refute it, read both again. Stock was read on December 8 through the page-fetch tool, which summarises pages: SI2305CDS-T1-GE3 about 63,800, NTR4003NT1G about 174,800. The two datasheets are stored in `datasheets/discretes/`.
+
+**Learned:** `tools/sync_p4_fields.py` failed when a part gained a field it did not have (Q102's first note). It now creates the field hidden on the fab layer at the part.
+
+**Left stale:** `docs/custom-pcb/p4-block-diagram.svg` still names the old FETs. `tools/build_p4_block_diagram.py` refuses to write it, for a reason that predates this change (a label across a block's edge, the same with the circuit as it was).

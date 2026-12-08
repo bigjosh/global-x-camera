@@ -109,8 +109,8 @@
   },
   {
    "ref": "Q101",
-   "value": "SI2333DDS",
-   "mpn": "SI2333DDS-T1-GE3",
+   "value": "SI2305CDS",
+   "mpn": "SI2305CDS-T1-GE3",
    "manufacturer": "Vishay",
    "description": "Latch P-FET in the cell line: source on the cell, drain on the latched node",
    "footprint": "Package_TO_SOT_SMD:SOT-23",
@@ -136,8 +136,8 @@
     }
    ],
    "near": null,
-   "source": "datasheets/discretes/Vishay_SI2333DDS_datasheet.pdf p.1 (SOT-23 top view: 1 G, 2 S, 3 D)",
-   "notes": "Order -T1-GE3, not SI2333DS or -T1-BE3 (frozen parts list). Reachable by an iron with the cell and the module fitted; not under either. Wide copper from J101 to pin 2 and from pin 3 to U101: about 1 A."
+   "source": "datasheets/discretes/Vishay_SI2305CDS_datasheet.pdf p.1 (SOT-23 top view: 1 G, 2 S, 3 D; -8 V drain, +/-8 V gate), p.2 (threshold -0.4 to -1.0 V; 35 mohm max at -4.5 V, 48 at -2.5 V, 65 at -1.8 V)",
+   "notes": "Stands in for the SI2333DDS-T1-GE3 of the frozen parts list, which DigiKey did not stock on December 8; either fits these pads. Its drain rating is 8 V, where the SI2333DDS has 12 V: put nothing above a single-cell charger's 4.2 V on the CELL or CHARGE pads. No on-resistance is given below 1.8 V of gate drive, so with the shutter held and no HOLD the guaranteed window at a 3.0 V cell is about 0.18 s. Reachable by an iron with the cell and the module fitted; not under either. Wide copper from J101 to pin 2 and from pin 3 to U101: about 1 A."
   },
   {
    "ref": "R101",
@@ -353,9 +353,9 @@
   },
   {
    "ref": "Q102",
-   "value": "SI2312CDS",
-   "mpn": "SI2312CDS-T1-GE3",
-   "manufacturer": "Vishay",
+   "value": "NTR4003N",
+   "mpn": "NTR4003NT1G",
+   "manufacturer": "onsemi",
    "description": "HOLD N-FET: pulls the latch gate low through R103 while firmware holds power on",
    "footprint": "Package_TO_SOT_SMD:SOT-23",
    "fit": true,
@@ -380,7 +380,8 @@
     }
    ],
    "near": "Q101.1",
-   "source": "datasheets/discretes/Vishay_SI2312CDS_datasheet.pdf p.1 (SOT-23 top view: 1 G, 2 S, 3 D)"
+   "source": "datasheets/discretes/onsemi_NTR4003N_datasheet.pdf p.1 (SOT-23 case 318 style 21: 1 gate, 2 source, 3 drain; 30 V drain, +/-20 V gate), p.2 (threshold 0.8 to 1.4 V; 2 ohm max at 2.5 V; drain leakage 1 uA max at 25 C)",
+   "notes": "Stands in for the SI2312CDS-T1-GE3 of the frozen parts list, which DigiKey did not stock on December 8; either fits these pads. A small-signal part: right here, where HOLD is a 3.3 V pin and the drain carries under 0.1 mA, and wrong wherever the gate drive is 1.8 V."
   },
   {
    "ref": "R105",
