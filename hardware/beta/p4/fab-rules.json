@@ -833,7 +833,8 @@
   "digikey_kit": {
    "about": "Settings for gxb-digikey-kit.csv, the DigiKey upload for one camera (tools/build_p4_fab.py --kit-only): each fitted part with a part number at its count on one board, no spares, plus the extra lines. Unfitted footprints, alternates and the adapter A1 are not in it (owner, December 7).",
    "leave_out": {
-    "ESP32-P4-Module SKU 28101": "Waveshare ESP32-P4-Module, plain 16 MB variant (no antenna connector), SKU 28101: buy from Waveshare. Whether DigiKey lists it was not checked."
+    "ESP32-P4-Module SKU 28101": "Waveshare ESP32-P4-Module, plain 16 MB variant (no antenna connector), SKU 28101: buy from Waveshare. Whether DigiKey lists it was not checked.",
+    "LIS2DW12TR": "Orientation sensor U602: left off this run (owner, December 8). DigiKey had none, with stock expected December 28. The footprint stays fitted in the design and the stencil pastes its pads; its capacitors (C603 to C605) and the shared pull-ups are still in the kit."
    },
    "extra": [
     {
