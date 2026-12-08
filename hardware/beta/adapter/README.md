@@ -103,7 +103,7 @@ Upload `fab/gxa-pcbway.zip`: Gerbers for both copper, mask, paste and silkscreen
 | `adapter.pretty/Harwin_S7231-45R_SpringContact.kicad_mod` | The finger's footprint, from Harwin's recommended layout (drawing S7231-45R). Origin at the contact point, 0.60 mm from the stop end |
 | `fab/gxa-pcbway.zip`, `fab/gerbers/` | Fabrication files |
 | `fab/gxa-bom.csv`, `fab/gxa-pos-*.csv` | Parts list and placements (from the lower left corner) |
-| `fab/gxa-digikey-kit.csv` | DigiKey upload for one adapter: six fingers and the header, no spares; the two magnets are bought elsewhere (`--kit-only` writes just this) |
+| `fab/gxa-digikey-kit.csv` | DigiKey upload for one adapter: six fingers and the header (as M50-3630642R, the code DigiKey sells singly), no spares; the two magnets are bought elsewhere (`--kit-only` writes just this) |
 | `gxa.kicad_pro` | The project: design rules that the board file does not hold (the 0.15 mm silk clearance) |
 | `fab/gxa-3d-top.png`, `fab/gxa-3d-bottom.png`, `fab/gxa-top.svg`, `fab/gxa-bottom-mirrored.svg` | Pictures; the bottom one shows each finger's body |
 | `fab/gxa-drc.json` | KiCad's rule check |

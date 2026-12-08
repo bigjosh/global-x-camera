@@ -1237,3 +1237,16 @@ The boards are ordered. PCBWay asked whether to add stencil openings for pads it
 **Learned:** `tools/sync_p4_fields.py` failed when a part gained a field it did not have (Q102's first note). It now creates the field hidden on the fab layer at the part.
 
 **Left stale:** `docs/custom-pcb/p4-block-diagram.svg` still names the old FETs. `tools/build_p4_block_diagram.py` refuses to write it, for a reason that predates this change (a label across a block's edge, the same with the circuit as it was).
+
+## 2026-12-08: Adapter kit orders the header by its tape code; magnets at DigiKey looked up and left out
+
+**Why:** the owner asked for the adapter's upload file while ordering for five. Both lines were read at DigiKey and re-read by a second reader told to refute the first (through the page-fetch tool, which summarises pages).
+
+**Changed:** the kit's header line is now M50-3630642R. Harwin's drawing M50-363XX42X gives blank for tube and R for tape and reel, the same connector. DigiKey sells the bare number only in tubes with a first price at 76 pieces, and the R code as cut tape from one piece (952-3937-1-ND, about 2,500 in stock). The parts on tape carry a pick-and-place cap, to be pulled off after soldering. S7231-45R: about 23,800 in stock, cut tape from one piece.
+
+**Magnets, not added to the kit:**
+- 3 x 1 mm, the camera's: Radial Magnets 8015 (469-8015-ND), N35, nickel, axial by its own spec sheet, +/-0.1 mm, about 2,200 in DigiKey's stock. Usable.
+- 3 x 2 mm, the adapter's: nothing was both in DigiKey's own stock and confirmed axial. Eclipse N800 is axial by DigiKey's attribute but only as a Marketplace item (shipped by Eclipse in about 5 days, apparently packs of 10, minimum 2), with DigiKey's own listing at 0. Comus M1219-2 is in DigiKey's stock (about 850) but its direction of magnetisation could not be read: the maker's site refused the datasheet.
+- Rejected: Radial 9098 (2.5 mm thick, listed diametric); Radial 8063 (1/8 inch, not clearly under the 3.2 mm hole).
+
+**Deferred:** whether to buy the adapter's magnets as two stacked 8015 discs, the Eclipse pack, or elsewhere as before. The owner's choice.

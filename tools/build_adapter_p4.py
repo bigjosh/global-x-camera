@@ -339,11 +339,13 @@ def cli(*args):
     return r
 
 
-# One adapter's DigiKey parts, in the columns of the camera board's gxb-digikey-kit.csv: no spares. The two 3 x 2 mm
-# magnets are left out (supermagnete or similar, not a DigiKey part as far as known).
+# One adapter's DigiKey parts, in the columns of the camera board's gxb-digikey-kit.csv: no spares. The header is
+# ordered by its tape code, M50-3630642R: DigiKey sells that from one piece as cut tape, and the bare number only in
+# tubes from 76 pieces (read December 8). The two 3 x 2 mm magnets are left out: on that day DigiKey's only 3 x 2 mm
+# disc with the direction of magnetisation stated was a Marketplace item (docs/prototype/NOTES.md).
 DIGIKEY_KIT = [
     (6, 'S7231-45R', 'Harwin', 'gxa spring fingers K1-K6'),
-    (1, 'M50-3630642', 'Harwin', 'gxa 1x6 1.27mm SMD header J1'),
+    (1, 'M50-3630642R', 'Harwin', 'gxa 1x6 1.27mm SMD header J1'),
 ]
 
 
