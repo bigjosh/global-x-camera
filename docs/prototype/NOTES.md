@@ -1156,3 +1156,13 @@ The boards are ordered. PCBWay asked whether to add stencil openings for pads it
 **Chosen (owner):** a kit file for a single adapter. `tools/build_adapter_p4.py` writes `hardware/beta/adapter/fab/gxa-digikey-kit.csv` with every build, and `--kit-only` writes just that file without rebuilding the board: six Harwin S7231-45R and one Harwin M50-3630642, no spares, in the camera kit's four columns.
 
 **Left out:** the two 3 x 2 mm NdFeB magnets (supermagnete S-03-02-N or similar), not a DigiKey part as far as known; not checked online. The A1 part numbers were confirmed on DigiKey's pages by the second check earlier today; stock was not checked.
+
+## 2026-12-08: E-Switch TS0101F020P compared with the Omron shutter switch
+
+**Why:** the owner found the Omron D2MQ-4L-105-1 out of stock and asked how the E-Switch TS0101F020P differs. No choice is made here.
+
+**Learned, from E-Switch drawing Q980000 rev D against Omron's sheet:** the case, the two holes and the terminal places are the same (8.2 x 2.7 mm, terminals 1.6 mm from the pivot side at 2.5 mm pitch, C, NO, NC from the pivot side), so it lands on SW101's pads as they are; its terminals are 1.2 x 0.5 mm and 3.1 mm long against 0.8 x 0.6 and 3.4. Two things differ that matter. (1) Its operating point is 6.7 +/-0.5 mm from the hole line against 7.1 +/-0.5. SW101's place puts the board edge 6.2 mm above the hole line, so a lowest-tolerance part would snap only with the lever level with the edge, where the Omron's worst case snaps 0.4 mm above it. E-Switch gives no free position and no overtravel. (2) E-Switch's product page says silver contacts and no source gives a minimum load; the owner chose the Omron's gold contacts on November 26 because the start circuit switches very little, and rejected the silver D2MQ-4L-1 for that reason.
+
+**Constraint if it is used:** solder it about 0.4 mm nearer the board edge than the outline, which puts its operating point where the Omron's is. The pads allow it: the 3.1 mm terminals then end at the pads' far end with no trimming. Not checked on a drawing or with a part.
+
+**Evidence:** `datasheets/controls/ESwitch_TS0101F020P_drawing.pdf` and `ESwitch_TS_series_datasheet.pdf` (fetched December 8); `datasheets/controls/Omron_D2MQ_datasheet.pdf`; `tools/build_shutter_footprint.py`. The silver contact material is from E-Switch's product page, not from either stored document. Nothing measured.
