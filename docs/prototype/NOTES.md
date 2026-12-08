@@ -1166,3 +1166,13 @@ The boards are ordered. PCBWay asked whether to add stencil openings for pads it
 **Constraint if it is used:** solder it about 0.4 mm nearer the board edge than the outline, which puts its operating point where the Omron's is. The pads allow it: the 3.1 mm terminals then end at the pads' far end with no trimming. Not checked on a drawing or with a part.
 
 **Evidence:** `datasheets/controls/ESwitch_TS0101F020P_drawing.pdf` and `ESwitch_TS_series_datasheet.pdf` (fetched December 8); `datasheets/controls/Omron_D2MQ_datasheet.pdf`; `tools/build_shutter_footprint.py`. The silver contact material is from E-Switch's product page, not from either stored document. Nothing measured.
+
+## 2026-12-08: Shutter switch is the E-Switch TS0101F020P
+
+**Chosen (owner):** "lets go with the replacement switch", after the comparison in the entry above: the Omron D2MQ-4L-105-1 is out of stock at DigiKey. SW101 is now E-Switch TS0101F020P in power.json, the schematic, the board's fields, the parts list and the DigiKey kit.
+
+**Unchanged:** the footprint (`GXB:OMRON_D2MQ-4L-105-1_Flat`, still named and outlined for the Omron part), every pad, all copper. The Gerbers and drill files written after the change are the same as before but for their dates (compared file by file).
+
+**Constraint:** fit it about 0.4 mm nearer the board edge than the drawn outline (ASSEMBLY-NOTES, step 7). Silver contacts in a circuit that switches very little: gold was chosen on November 26 for that reason, so missed starts on the first boards point here first.
+
+**Learned:** a text-only change of part reaches the board without a new routing through the new `tools/sync_p4_fields.py` (it sets the footprints' Value, MPN, Manufacturer, Datasheet and Notes from the circuit files and refuses if a footprint or a net differs), then `build_p4_schematic.py` and `build_p4_all.py --finish --fab`. The schematic parity check stays clean that way.
