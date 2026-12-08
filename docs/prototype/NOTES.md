@@ -1176,3 +1176,29 @@ The boards are ordered. PCBWay asked whether to add stencil openings for pads it
 **Constraint:** fit it about 0.4 mm nearer the board edge than the drawn outline (ASSEMBLY-NOTES, step 7). Silver contacts in a circuit that switches very little: gold was chosen on November 26 for that reason, so missed starts on the first boards point here first.
 
 **Learned:** a text-only change of part reaches the board without a new routing through the new `tools/sync_p4_fields.py` (it sets the footprints' Value, MPN, Manufacturer, Datasheet and Notes from the circuit files and refuses if a footprint or a net differs), then `build_p4_schematic.py` and `build_p4_all.py --finish --fab`. The schematic parity check stays clean that way.
+
+## 2026-12-08: Nine passives swapped for parts DigiKey has in stock
+
+**Why:** the owner found many of the commodity passives out of stock at DigiKey and asked for the recommended replacement of each. Every kit line's DigiKey page was read on December 8 and each proposed replacement was checked by a second reader told to refute it. The pages were read through the page-fetch tool, which summarises them: no browser on the owner's computer was linked to the session, and DigiKey's bot check refused the session's own browser. Stock figures are that day's and were not seen as raw page text.
+
+**Chosen** (same value, tolerance, voltage, dielectric and case in every line; fitted and unfitted positions alike):
+
+| Was (0 in stock, or 3) | Now | Difference |
+|---|---|---|
+| GRM155R71C224KA12D, 220 nF | Samsung CL05B224KO5NNND | other maker; DigiKey's listed equivalent of its Direct substitute |
+| GRM155R71H223KA12D, 22 nF | Murata GRM155R71H223KA12J | reel code only |
+| GRM188R61A106KE69D, 10 uF (no longer carried by DigiKey) | Yageo CC0603KRX5R6BB106 | other maker; 0.8 +/-0.2 mm thick against 0.8 +/-0.15 |
+| GRM188R60J226MEA0D, 22 uF | Murata GRM188R60J226ME15D | Murata's other design code, DigiKey "Parametric Equivalent" |
+| GRM155R71C104KA88D, 100 nF | Murata GRM155R71C104KA88J | reel code only |
+| GRM155R61E105KA12D, 1 uF | Taiyo Yuden MSAST105SB5105KFNA01 | other maker; same 0.5 +/-0.05 mm |
+| RC0402FR-0747KL | Yageo RC0402FR-1347KL | reel code only |
+| RC0402FR-0722KL | Yageo RC0402FR-1322KL | reel code only |
+| RC0402JR-070RL, 0 ohm | Yageo RC0402FR-070RL | tolerance letter of a jumper |
+
+**Rejected:** Samsung CL05A105KA5NQNC for the 1 uF (0.5 +/-0.10 mm by Samsung's own page, where DigiKey says 0.55 mm max; 1.5 million in stock, the fallback if the Taiyo Yuden part runs out). Waiting for the Murata parts: several are due back within weeks, the 22 uF not until April 2027.
+
+**Constraint accepted:** the second reader rejected the Yageo 10 uF for being up to 0.05 mm taller than the Murata part; no 10 uF 10 V 0603 of 0.95 mm or less was in stock from any listed maker. It is taken anyway: the 22 uF parts beside it are 1.00 mm max and nothing on the board limits a 0603's height. Capacitance under DC bias differs by maker and was not compared for the 10 uF, 22 uF, 1 uF or 220 nF parts: the regulator's and the LDOs' capacitors and the latch's C101 are the places to look if a rail or the start behaves oddly.
+
+**Not changed, and out of stock at DigiKey the same day:** SI2333DDS-T1-GE3 (Q101; 3,000 expected February 1, 2027), SI2312CDS-T1-GE3 (Q102; expected December 28), LIS2DW12TR (U602; expected December 28). The -BE3 codes of both FETs are at 0 too, as is NTR3C21NZT1G, the frozen list's alternate for Q102; FDN306P's stock could not be read. These need the owner's choice. Thin: the camera module (23) and the cell (53, Marketplace).
+
+**How it was applied:** the part numbers in the circuit files, then `build_p4_schematic.py`, `sync_p4_fields.py --in-place` and `build_p4_all.py --finish --fab`. No copper changed; the Gerbers and drill files are the same but for their dates.
