@@ -1250,3 +1250,19 @@ The boards are ordered. PCBWay asked whether to add stencil openings for pads it
 - Rejected: Radial 9098 (2.5 mm thick, listed diametric); Radial 8063 (1/8 inch, not clearly under the 3.2 mm hole).
 
 **Deferred:** whether to buy the adapter's magnets as two stacked 8015 discs, the Eclipse pack, or elsewhere as before. The owner's choice.
+
+## 2026-12-09: What a bare ESP32-P4NRW32X would cost in parts and work (asked, nothing decided)
+
+**Why:** the owner asked how much extra circuitry replacing the Waveshare module with the chip itself would take. Five readers went through Waveshare's schematic V1.1, Espressif's datasheet and design guidelines (stored copies, and the guidelines v2.1 of December 4), this board's circuit files and DigiKey. Nothing was changed.
+
+**Learned:**
+- The module holds 80 fitted parts: 55 for the P4 (chip, core buck MP1605 with a 1 uH inductor, 16 MB flash GD25Q128, 40 MHz and 32.768 kHz crystals, 39 capacitors, 10 resistors) and 25 for the ESP32-C6 radio.
+- The chip needs two rails from the board: 3.3 V, and a core rail of about 1.1 V (0.5 A or more) from one buck that the chip itself switches and trims through its EN_DCDC and FB_DCDC pins. Espressif accepts only listed converters (TLV62569DBVR among them) and none that discharges its output; v3 chips need two 499 k and 22 pF in the feedback. The other four rails come from the chip's own regulators and need capacitors only. No converter on this board can serve as the core rail.
+- Espressif's reference circuit has 63 fitted parts beside the chip, 66 with the reset parts its text asks for. Trimmed to this board (camera port only, no USB, no display, links replaced by track) it is about 44: 35 capacitors, 5 resistors, 1 inductor, 1 crystal, the buck and the flash.
+- The package is a 104-lead QFN, 10 x 10 mm, 0.35 mm pitch, with the 7.5 mm centre pad as its only ground. It is the pitch of J301, but it cannot be soldered or reworked with an iron. Four layers are allowed; Espressif's own layout uses 0.127 mm tracks and 0.254 mm holes, where this board uses 0.3 mm holes.
+- The radio goes with the module. This board only provisions it (printed antenna, no firmware). Keeping one means an ESP32-C6-MINI-1 (about 10 parts, 13.2 x 16.6 mm) or a bare C6 (22 to 29 parts).
+- Waveshare's schematic is drawn for the old chip: pin 54 unpowered, 200 k feedback parts, and a buck that is not on Espressif's list. Which chip revision a module bought today carries is still unknown.
+- Buying: DigiKey lists ESP32-P4NRW32X at $6.82 with none in stock and 2,000 expected on May 19, 2027; no other seller with stock was found (Mouser and LCSC could not be read). Chip, flash, crystal and buck come to about $10.50, against $11.49 to $12.49 for the module.
+- Waveshare's ESP32-P4-Core is the P4 half alone on 24 x 20 mm with 1 mm castellated pads, $9.99 to $10.99. It was passed over on November 28 for being available only in limited quantities.
+
+**Deferred:** whether to go to the bare chip at all. It would be a new layout and routing of the whole board.
