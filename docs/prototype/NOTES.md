@@ -1266,3 +1266,16 @@ The boards are ordered. PCBWay asked whether to add stencil openings for pads it
 - Waveshare's ESP32-P4-Core is the P4 half alone on 24 x 20 mm with 1 mm castellated pads, $9.99 to $10.99. It was passed over on November 28 for being available only in limited quantities.
 
 **Deferred:** whether to go to the bare chip at all. It would be a new layout and routing of the whole board.
+
+## 2026-12-10: Where the ESP32-P4 can be bought today (asked; AliExpress itself could not be read)
+
+**Why:** the owner finds the modules constrained and asked to confirm that the bare chip is easier to get on AliExpress. Three searchers and three second readers used public pages on December 10. AliExpress returned empty item and store pages to the session and was not worked around; no browser on the owner's computer could be reached (JoshDEV offers no folder to cloud sessions, and the session has no browser tools).
+
+**Learned:**
+- Espressif's own product page sends small buyers of ESP32-P4NRW32X and ESP32-P4NRW16X to one AliExpress item, 1005011646391336, at reference prices of $4.50 and $4; volume is 2,000 minimum through sales. Its stock, limit and shipping were not read. Search snippets disagree: one shows 41 available at $5.20, another says the item is no longer available. Neither is dated.
+- Other AliExpress listings titled ESP32-P4NRW32X cost $10.50 to $12.92 from sellers that could not be identified.
+- Catalogue distributors have none of the X chip: DigiKey 0 (2,000 expected May 20, 2027), LCSC 0, elpro 0 (week 2 of 2027, a date that has slipped before). Brokers hold only the old ESP32-P4NRW32, which is end of life and not pin-compatible.
+- Wireless-Tag, an Espressif distributor, lists the bare ESP32-P4NRW32X in its own shop at $5.00, shown as available with "only 20 items in stock", and its WT0132P4-A1 module "with P4 v3.2" at $6.50 (25 x 20 mm, 82 pads at 1 mm, no radio).
+- Waveshare's store rations: ESP32-P4-Module 1 per purchase, ESP32-P4-Core 5 per purchase; both pages name the X chip. Resellers: Electrokit 19 of the 32 MB module (revision unstated), Spotpear lists Core and Module as in stock with no count.
+
+**Deferred:** the owner's choice between chip and module. A signed-in look at the AliExpress item settles the chip's stock.
