@@ -844,3 +844,11 @@ The router now numbers nets by name (`Design._nets`, with `netcode`/`kicad` to t
 - Their 306 locked track segments, laid before the router ran, are identical. The four locked GND vias that differ are stitching vias, laid after routing.
 - Both route reports have no DRC repairs.
 - A test with a stand-in `pcbnew` gave `Design._nets` five numberings of one set of nets and got the same codes from each.
+
+## 2026-12-15  ESP32-P4 board: confirming the router fix is deferred to the next revision
+
+**Why:** the owner has ordered the beta-p4 r1 boards and does not need the router now. The fix of December 4 (nets numbered by name) stays in `tools/route_p4_b.py` and `tools/route_p4_power.py`, still not run.
+**Deferred to the next revision:**
+- routing one board twice and comparing the tracks (identifiers ignored);
+- a full `tools/build_p4_all.py` run, to see that the board still completes with the new numbering.
+**Constraint learned:** the ordered board is the committed `gxb.kicad_pcb`, routed with KiCad's old net codes. The next build from the same files will not reproduce its routing, and its supply copper may differ too.
