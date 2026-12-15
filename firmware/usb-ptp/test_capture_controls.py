@@ -34,15 +34,24 @@ static void reset(unsigned e,unsigned a){cc_test_record=fixture(e,a);reads=write
 int main(void){
  assert(sizeof(capture_controls_t)==128&&offsetof(capture_controls_t,manual)==64);
  uint32_t last=0;
- for(uint32_t x=0;x<=65535;x++){uint32_t us=capture_controls_exposure(x);assert(us>=last&&us>=39&&us<=240000);last=us;}
- assert(capture_controls_exposure(0)==39&&capture_controls_exposure(65535)==240000);
+ unsigned steps=0,run=0;
+ for(uint32_t x=0;x<=65535;x++){
+  uint32_t us=capture_controls_exposure(x);assert(us>=last&&us>=39&&us<=240000);
+  if(us!=last){assert(!steps||run==1680||run==1681);steps++;run=0;} /* each setting gets the same share of the travel: 65536/39 positions */
+  run++;last=us;
+ }
+ assert(steps==39&&(run==1680||run==1681));
+ for(unsigned i=0;i<39;i++){ /* middle of each setting's share: the request gives exactly the setting's line count, which is what the exporter names */
+  uint32_t us=capture_controls_exposure((i*65536U+32768U)/39U);assert(((uint64_t)us*201U+1599U)/1600U==shutter_lines(shutter_denominators[i]));
+ }
+ assert(capture_controls_exposure(24366)==1002&&capture_controls_exposure(27727)==1560&&capture_controls_exposure(44531)==16668); /* 1/1000 s is 126 lines, 1/640 is 196, 1/60 is 2094 */
  capture_controls_t r=fixture(3840,0);assert(r.requested_us==39&&r.asa==100&&r.manual[1]==0&&r.manual[2]==5);
- r=fixture(0,3840);assert(r.requested_us==240000&&r.asa==800&&r.manual[1]==28);
+ r=fixture(0,3840);assert(r.requested_us==240000&&r.asa==100&&r.manual[1]==0); /* ASA locked at 100 (2026-12-15) */
  assert(r.line_length==1280&&r.frame_length==32150&&(r.manual[2]|r.manual[3]<<8)==30150);
  r=fixture(37,0);assert(r.requested_us==240000);r=fixture(3836,0);assert(r.requested_us==39); /* slow stop 0.9%, fast stop 99.9% */
  r=fixture(2177,1781);assert(r.exposure_q16!=32768&&r.asa_q16!=32768);
  const unsigned inputs[4]={2,1281,2561,3840},codes[4]={0,16,24,28};
- for(unsigned i=0;i<4;i++){r=fixture(2000,inputs[i]);assert(r.manual[1]==codes[i]&&r.asa==(100U<<i));}
+ for(unsigned i=0;i<4;i++){r=fixture(2000,inputs[i]);assert(r.manual[1]==codes[0]&&r.asa==100U);} /* locked: every wheel position is ASA 100 */
  for(unsigned raw=0;raw<=4095;raw++){
   r=fixture(raw,raw);unsigned coarse=r.manual[2]|r.manual[3]<<8;
   assert(r.line_length==1280&&coarse>=5&&r.frame_length>=coarse+2000&&r.frame_length<=65535);

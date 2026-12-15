@@ -393,6 +393,8 @@ Ignore additional shutter presses during capture and save. Finish the current op
 
 **Shutdown means the lowest attainable power state, with an actual power cycle of the main capture electronics required before another image.** RTC backup may remain powered. Prepare peripherals and the shutdown sequence as remaining power permits, then use the Standby/HOLD handoff. With the prototype divider and a held button, remain in the lowest attainable state until release permits main power-off; prevent automatic wake or retake. A fresh press or software wake without the intervening main-power cycle is insufficient.
 
+**Changed 2026-12-04 (user):** the low-battery signal is to be three or more red blinks, more as the battery gets lower, because one red blink now marks a completed save on the prototype. The "one red flash" wording here, in §6 tables and in [power.md](power.md) predates this and has not been reworked; see [firmware/capture-raw/NOTES.md](firmware/capture-raw/NOTES.md).
+
 Battery measurement circuitry, thresholds, load qualification and available warning/shutdown energy are unimplemented or unqualified; no hold-up guarantee is implied. The recovered [BOM](bom.txt) identifies LED1 as **ROHM SML-P11MTT86R, green/yellow-green**. It does not meet the new red indication requirement; select and qualify a red-capable indication implementation without treating the unchanged BOM/CAD as compliant. Flash duration and drive details remain implementation work.
 
 ### 6.5 F-02: abrupt power loss — approved October 13, 2026

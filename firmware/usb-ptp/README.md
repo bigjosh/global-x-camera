@@ -18,9 +18,9 @@ fixed-settings package.
 **Canonical controls:** the combined package
 samples exposure on A1 (A0 LOW/A2 HIGH) and ASA on A5 (A4 HIGH/GND) only after
 VBUS is confirmed absent. Both excitation outputs turn off immediately after
-the bounded ADC batch. CCW increases exposure continuously and logarithmically from 39 µs to 240 ms
+the bounded ADC batch. CCW increases exposure through the 39 standard third-stop speeds (1/25600 ... 1/1000, 1/800, 1/640, 1/500 ... 1/5 s, then 240 ms, named 1/4; each with the same share of the travel) from 39 µs to 240 ms
 and selects provisional ASA 100/200/400/800, corresponding to analog gain
-1/2/4/8x. ASA labels are not a calibrated ISO sensitivity. The measured electrical
+1/2/4/8x (locked at ASA 100 since 2026-12-15 while the wheel's ground is disconnected). ASA labels are not a calibrated ISO sensitivity. The measured electrical
 polarities are opposite; the mapper inverts exposure and leaves ASA positive.
 
 This implementation is prepared for the user's load-and-manual-test workflow;
@@ -77,12 +77,13 @@ about 6.9 seconds for each 3.06 MB PNG, including fresh SD reading and encoding.
   `_RECOVERED`. A host that already cached the old name may retain it, so the
   embedded warning is authoritative for that download.
 - Valid new CKN1 capture metadata adds configured/applied exposure, analog gain
-  and provisional ASA to the existing EXIF comment. Old or invalid metadata
-  reports settings unavailable. Capture dates and orientation remain omitted.
+  and provisional ASA to the existing EXIF comment, and since 2026-12-15 the
+  EXIF fields `ExposureTime` and `ISOSpeedRatings` (the ASA knob's label). `ExposureTime` is 1/N when the photo's line count is one of the wheel's 39 settings (`shutter_denominators` in `capture_controls.h`), otherwise microseconds over 1,000,000. Old
+  or invalid metadata reports settings unavailable and carries neither field. Capture dates and orientation remain omitted.
   A valid completion marker is not a pixel
   checksum; these old RAW slots have no stored payload checksum.
 
-PNG uses stored DEFLATE for now. Each exported file is 3,064,188 bytes; the
+PNG uses stored DEFLATE for now. Each exported file is 3,064,220 bytes; the
 card retains its smaller packed RAW representation. Thumbnails are generated
 from a fresh snapshot too. Neither conversion runs during battery capture.
 
@@ -95,8 +96,8 @@ and before sensor START. USB-present or uncertain-VBUS boots do not sample.
 
 | Knob | Wiring | Selected behavior |
 |---|---|---|
-| Exposure | A0/PF5 LOW, A1 wiper → buffered PA9/ADC1 input 10, A2/PF6 HIGH | Continuous logarithmic (equal stops per wiper travel) 39 µs–240 ms; longer counterclockwise |
-| ASA | A4/PC12 HIGH, A5 wiper → buffered PG15/ADC1 input 7, low end GND | Four sectors: provisional ASA 100/200/400/800 → analog gain 1×/2×/4×/8×; higher counterclockwise |
+| Exposure | A0/PF5 LOW, A1 wiper → buffered PA9/ADC1 input 10, A2/PF6 HIGH | The 39 standard third-stop speeds, each 1/39 of the wiper travel: 1/25600 ... 1/1000, 1/800, 1/640, 1/500 ... 1/5 s and 240 ms (named 1/4); longer counterclockwise |
+| ASA | A4/PC12 HIGH, A5 wiper → buffered PG15/ADC1 input 7, low end GND | Locked at ASA 100 (gain 1×) since 2026-12-15 while the wheel's ground is disconnected. Otherwise four sectors: provisional ASA 100/200/400/800 → analog gain 1×/2×/4×/8×; higher counterclockwise |
 
 The ADC reads the low and high references as well as both wipers. Exposure
 uses inverted normalized voltage; ASA uses positive normalized voltage.

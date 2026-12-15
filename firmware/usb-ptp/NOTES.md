@@ -949,3 +949,51 @@ than quarter-second's 27 ms; the cause is still not established, and the new
 limit leaves 3.5x margin over the slow case. `test_boot_package` has one
 error (`test_usb_exporter_must_bind_current_ckn1_schema_and_reader`) that
 fails the same way without today's changes.
+
+## 2026-12-04  S-curve exposure knob returns: the middle moves half as many stops
+
+After four days on the plain log curve (blink-good) the user again asked for
+the middle of the knob to be more spread out. Superseding "Back to the plain
+logarithmic curve" (2026-11-30): the table is `39*(240000/39)^f(x)` with
+`f(x)=0.5+0.5(x-0.5)+2(x-0.5)^3`, the curve of the first 2026-11-30 entry.
+That entry said the ends run at 1.5x; the slope there is 2x. The middle half
+of the wiper travel covers 3.9 stops (1/1280-1/85 s) instead of 6.3, and the
+last tenth at each end covers 2.2 stops. Same 39 us / 240 ms ends; the 2 % end
+pinning stays. Offered and not chosen: a quarter of the sensitivity at the
+centre (2.5x at the ends, 2.6 stops in the last tenth), and keeping an even
+knob over a narrower range (about 1/4000-1/15 s). Only table data changed in
+the selector (123 bytes; `selector.symbols` and `hook.symbols` identical to
+blink-good), so the loader code did not move. The printed label is logarithmic
+and no longer matches.
+
+## 2026-12-15  ASA locked at 100 while the ASA wheel's ground is disconnected
+
+**Why:** the user: "the ground pin on the iso thumwheel got disconnected. can we lock iso to 100 for now until i get it repaired?" With the ground open the wiper sits at the excitation level: GX_0003787 and GX_0003788 carry `asa_raw=3828`, `ASA=800`. `capture_controls_map.c` sets `sector=0` again, as it did from 2026-11-20 to 2026-11-28; the line that reads the wheel is kept in the comment above it. `asa_raw` and `asa_q16` are still recorded, and the range checks on the ASA readings are unchanged, so a photo still fails if the excitation reading falls under 3000 counts above the low reference.
+**To undo** when the wheel is repaired: restore that line, the two asserts in `test_capture_controls.py`, and package again, or install `exif-2026-12-15`, which is this image with the wheel live.
+**Evidence:** `test_capture_controls.py` passes with every wheel position giving ASA 100. Package `tmp/iso100-package` (exif-usb app, grade5 capture), installer target `iso100-2026-12-15`. The selector is 7,660 bytes (was 7,724), so its code moved; `test_selector_hold.py` does not compile on macOS (Mach-O rejects the `.text.entry` section attribute), with or without this change.
+
+## 2026-12-15  Shutter wheel stepped in quarter stops
+
+**Why:** the user: "shutter speeds on a manual camera are stepped by exposure stops 1/2 stop or 1/3 stop. can we do something similar? maybe 1/4 stops?" `capture_controls_exposure` still follows the S-curve of 2026-12-04, then takes the nearest of 52 fixed settings: quarter stops counted from 1/1000 s, each rounded to whole sensor lines, 39 us to 240 ms. The top setting stays 240 ms (the next quarter stop, 256 ms, is past the frame limit) and the bottom stays 5 lines.
+**What it does not change:** the three range checks (selector, `capture-raw/knob_capture.inc`, `storage/photo_store.c`) test the range and that lines match the request, not which values inside the range are used, so the capture code and the USB app are the ones already installed.
+**Chosen:** counted from 1/1000 s and not from 1 s, so the whole stops read 1/1000, 1/500, 1/250, 1/125 s in the metadata; from 1 s they would be 1/1024, 1/512, 1/256, 1/128. The two differ by 0.03 stop. Below 1/125 the whole stops are 1/62.5, 1/31, 1/16, 1/8.
+**Limits:** the wheel has no detents and each shot reads it fresh, so a wheel resting on a boundary can give either neighbour, a quarter stop apart. With the wheel reading 2 to 3840 counts the steps are 33 to 146 counts wide (narrowest near the ends, where the S-curve is steepest); ADC noise on this board has not been measured against that. Below about 1/5000 s one sensor line (7.96 us) is more than a quarter stop, so the fastest settings are 5, 6, 7, 8, 9, 11, 13 lines.
+**To change the step:** `STEPS_PER_STOP` in `test_capture_controls.py`; the failing test prints the table to paste into `capture_controls_map.c`. Third stops would be 39 settings, 45 to 195 counts wide, and match the usual camera values (1/800, 1/640).
+**Evidence:** `test_capture_controls.py` (table matches its formula; all 52 settings reachable over the travel and nothing between them; 1/1000 s is 126 lines, 1/500 s is 251). Selector 7,920 bytes (was 7,660). Package `tmp/quarterstop-package`, installer target `quarterstop-2026-12-15`; it carries the ASA lock of the entry above.
+
+## 2026-12-15  Third stops, equally spaced on the wheel; quarter stops and the S-curve dropped
+
+**Why:** the user, after the quarter-stop build above and before it was installed: "change to 1/3 stop values since that's more standard. make sure the distance on the wheel is the same for each 1/3 stop". This replaces the entry above and the S-curve chosen 2026-12-04.
+**What:** `capture_controls_exposure` is now a 39-entry table indexed by position: third stops counted from 1/1000 s, each rounded to whole sensor lines, 39 us (5 lines) to 240 ms. In the metadata they read 1/1000, 1/800, 1/630, 1/500, 1/400, 1/315, 1/250 ... 1/8, 1/6, 1/5 and upward 1/1250, 1/1600, 1/2000 ... 1/21300, 1/25600. The 65-entry curve table and its interpolation are deleted.
+**Removed:** the 2% end pin (2026-11-25). It made the two end settings about 1.8 times as wide as the others. Without it every setting is 1/39 of the electrical travel (98 or 99 counts with references at 2 and 3840); the mechanical stops at 0.9% and 99.9% leave the slowest setting about 64 counts of reach and the fastest about 95. The end values are still reached because the end settings (2.6% of travel) are wider than the 0.5-0.9% the slow stop reads.
+**Limits:** the last step, 203 ms to 240 ms, is a quarter stop, not a third: the next third stop is 256 ms, past the frame limit. A wheel resting on a boundary can give either neighbour. ADC noise has not been measured against the 98-count settings.
+**Removed too:** installer target `quarterstop-2026-12-15` and its assets; it was never installed.
+**Evidence:** `test_capture_controls.py`: table matches its formula; over all 65,536 positions each of the 39 settings covers 1680 or 1681; 1/1000 s is 126 lines, 1/500 s is 251. Selector 7,488 bytes (7,660 in iso100), prefix 7,152 (was 7,160). Package `tmp/thirdstop-package`, installer target `thirdstop-2026-12-15`; it carries the ASA lock.
+
+## 2026-12-15  Wheel settings are the standard shutter speeds, named 1/N in the photo
+
+**Why:** the user, after seeing the third-stop photos (0.010078, 0.000629 ...): "round the shutter speed values to standard shutter speeds". The 39 settings are now the standard third-stop series itself, 1/25600 to 1/5 s, as a list of denominators in `capture_controls.h` shared by the selector and the USB exporter. The selector exposes for round(125625/N) lines; the exporter writes `ExposureTime` as 1/N when a photo's line count is one of those, and as microseconds over 1,000,000 otherwise (older photos, unless they happen to sit on a setting's line count). The comment text still carries the exact microseconds.
+**Chosen:** the exposure itself is the named speed (1/60 s is 16.67 ms), not the even third stop a film camera times behind the same name (15.6 ms). Every name is then true to within half a 7.96 us line; the cost is uneven steps, 0.21 to 0.38 stop (1/15 to 1/13 to 1/10), where the names are uneven.
+**Exception:** the slowest setting is 240 ms and is named 1/4 s, 4% (0.06 stop) short: 250 ms is past the frame limit. Above 1/8000 the names are the usual electronic-shutter ones (1/10000 ... 1/25600); at 5 to 13 lines the half-line rounding is up to 4%.
+**Equal distance on the wheel and no end pin:** unchanged from the entry above. Its 2^(k/3) table is gone; `test_capture_controls.py` now checks that each setting's request gives exactly the line count the exporter names.
+**Evidence:** `test_capture_controls.py`, `storage/test_photo_store.py` (a setting reads (1,640), the slowest (1,4), one line off a setting stays microseconds), `test_ptp.py`, `test_controls_adc.py` pass. USB app `tmp/standard-usb` (35,782 bytes, was 35,630; PNG size unchanged), package `tmp/standard-package`, installer target `standard-speeds-2026-12-15`.

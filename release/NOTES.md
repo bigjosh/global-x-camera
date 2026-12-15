@@ -519,3 +519,163 @@ Same target name, new hashes (sector0 791ac5e7…, sector1 d5e55489…, prefix
 camera enumerates. This supersedes "do not install" above, which applied to
 the first build. Backup of the image it replaced (quarter-second):
 `~/global-x-camera-installs/20261130-212525-838267`.
+
+## 2026-12-04  scurve-2026-12-04
+
+blink-good plus: the exposure knob on an S-curve (half as sensitive in the
+middle, twice at the ends) and exposure blinks at ten a second, up to ten,
+graded up to 80 % of the frame. Hashes: sector0 378630ed…, sector1 5ccfc849…,
+prefix 07b81579…. Pinned in `camera_install.py`, `camera_recovery.py` and
+`profiles.json`; offline `--check` passes.
+Installed 2026-12-04 11:31: both sections read back exact, UART recovery
+still accepted, camera enumerates, selector record `USB1, 4`, USB app load
+121 ms. Backup of the image it replaced (blink-good):
+`~/global-x-camera-installs/20261204-113114-275548`. Blinks and knob feel not
+yet confirmed by the user on battery.
+
+## 2026-12-04  early-blink-2026-12-04
+
+scurve plus: the exposure blinks start as soon as the frame is validated and
+run while the card is written, instead of after the save. Hashes: sector0
+25e56b77…, sector1 5ccfc849… (unchanged from scurve), prefix 70d770dd….
+Pinned in `camera_install.py`, `camera_recovery.py` and `profiles.json`;
+offline `--check` passes.
+Installed 2026-12-04 19:48: both sections read back exact, UART recovery
+still accepted, camera enumerates, selector record `USB1, 4`. Backup of the
+image it replaced (scurve): `~/global-x-camera-installs/20261204-194823-517567`.
+No photo taken on it yet: a saved short exposure and a saved 240 ms exposure
+are the first checks, since the blinks now run inside the save.
+
+## 2026-12-04  early-blink confirmed; red-done-2026-12-04
+
+early-blink: the user took eight photos on battery (GX_0002212 to GX_0002219);
+all eight imported with no failure. Which shutter speeds they covered was not
+checked.
+
+red-done: early-blink plus one 40 ms red blink when the save and SD shutdown
+are complete. Hashes: sector0 71497e09…, sector1 5ccfc849… (unchanged),
+prefix 56745b9e…. Pinned in `camera_install.py`, `camera_recovery.py` and
+`profiles.json`; offline `--check` passes.
+Installed 2026-12-04 20:03: both sections read back exact, UART recovery
+still accepted, selector record `USB1, 4`. The HOST port was not connected to
+the Mac, so enumeration was not checked. Backup of the image it replaced
+(early-blink): `~/global-x-camera-installs/20261204-200349-760486`.
+No photo taken on it yet.
+
+## 2026-12-04  red-done confirmed; grade5-2026-12-04
+
+red-done: the user took 14 photos on it (GX_0002220 to GX_0002233); all 14
+imported with no failure.
+
+grade5: red-done with the exposure grades at 5, 7, 10, 14, 20, 28, 40, 57,
+80 % of the frame. Hashes: sector0 53762b1b…, sector1 5ccfc849… (unchanged),
+prefix 1204e076…. Pinned in `camera_install.py`, `camera_recovery.py` and
+`profiles.json`; offline `--check` passes.
+Installed 2026-12-04 20:09: both sections read back exact, UART recovery
+still accepted, selector record `USB1, 4`. Backup of the image it replaced
+(red-done): `~/global-x-camera-installs/20261204-200953-239613`.
+No photo taken on it yet.
+
+## 2026-12-15  exif-2026-12-15 built, not installed
+
+grade5 with the USB app that writes shutter speed and ISO as EXIF fields in
+exported photos (`firmware/usb-ptp/storage/NOTES.md`, same date). Capture code
+is grade5's: sector0 differs from it in 5 bytes (the USB app's length and the
+checksum words), the selector in 8, the hook in 4. Built from `tmp/exif-usb`
+and `tmp/grade5-capture/staged` into `tmp/exif-package`. Hashes: sector0
+98640ad1…, sector1 6d0042d4…, prefix 00874bd4…. Pinned in `camera_install.py`,
+`camera_recovery.py` and `profiles.json`; offline `--check` passes for it and
+for grade5. USB app load time not measured: the app is 148 bytes longer than
+the one that loaded in 121 ms against the 400 ms limit.
+
+## 2026-12-15  exif-2026-12-15 installed
+
+First attempt (`--restart --non-interactive --confirm-idle`) stopped at 5 %:
+the first programmer call, a read, failed with `DEV_USB_COMM_ERR` 90 ms after
+the UART stimulus, although the probe had listed normally a minute before.
+Nothing was written. The user replugged the ST-LINK and approved clearing the
+record; it was moved to
+`~/global-x-camera-installs/20261215-221106-637820/safety-record-moved.json`.
+Second attempt installed 22:17: both sections read back exact, neighbouring
+flash unchanged, UART recovery still accepted, camera enumerates. Backup of
+the image it replaced (grade5): `~/global-x-camera-installs/20261215-221751-072688`.
+Checked on the camera: GX_0003787 and GX_0003788, taken before the install,
+re-downloaded at 3,064,220 bytes; macOS's image library reads ExposureTime
+0.000048 and 0.000159 s and ISO 800 from them, matching their comments.
+Not checked: how Apple Photos shows the two fields; a photo taken on this
+image; the USB app's load time.
+
+## 2026-12-15  exif confirmed; iso100-2026-12-15 installed
+
+exif: the user took seven photos on it (GX_0003789 to GX_0003795); all seven
+imported with no failure.
+
+iso100: exif with ASA locked at 100 while the ASA wheel's ground is
+disconnected (`firmware/usb-ptp/NOTES.md`, same date). Hashes: sector0
+57d4a7fb…, sector1 d55d2782…, prefix fe1a5110…. Pinned in `camera_install.py`,
+`camera_recovery.py` and `profiles.json`; offline `--check` passes.
+Installed 22:32 with `--restart --non-interactive --confirm-idle`: both
+sections read back exact, UART recovery still accepted, camera enumerates.
+Backup of the image it replaced (exif):
+`~/global-x-camera-installs/20261215-223249-897092`.
+No photo taken on it yet, so ASA 100 in a saved photo is not confirmed.
+
+## 2026-12-15  quarterstop-2026-12-15 built
+
+iso100 with the shutter wheel stepped in quarter stops
+(`firmware/usb-ptp/NOTES.md`, same date). Hashes: sector0 ccf72c55…, sector1
+7142f5bc…, prefix 63aa71c7…. Pinned in `camera_install.py`,
+`camera_recovery.py` and `profiles.json`; offline `--check` passes.
+`capture-raw/test_knob_controls.py` has one error, a bring-up file missing
+from `tmp/bringup/d8-hold-20261113`; it does not read the mapping.
+
+## 2026-12-15  iso100 confirmed; quarterstop removed; thirdstop-2026-12-15 built, not installed
+
+iso100: GX_0003803 and GX_0003804, taken on it, read ISO 100 in their EXIF.
+
+quarterstop: the user changed to third stops before it was installed; its
+target, recovery entry, profile and assets are removed.
+
+thirdstop: iso100 with the shutter wheel in third stops, equally spaced
+(`firmware/usb-ptp/NOTES.md`, same date). Hashes: sector0 aad90800…, sector1
+01de78ff…, prefix 23364048… (7,152 bytes). Pinned in `camera_install.py`,
+`camera_recovery.py` and `profiles.json`; offline `--check` passes.
+Not installed: the ST-LINK was not connected.
+
+## 2026-12-15  thirdstop-2026-12-15 installed
+
+Installed 23:02 with `--restart --non-interactive --confirm-idle`: both
+sections read back exact, UART recovery still accepted, camera enumerates.
+Backup of the image it replaced (iso100):
+`~/global-x-camera-installs/20261215-230241-994333`.
+No photo taken on it yet, so the third-stop values in a saved photo are not
+confirmed.
+
+## 2026-12-15  thirdstop confirmed on photos
+
+GX_0003805 to GX_0003818, the first 14 photos on it, all saved and imported.
+EXIF ExposureTime: 0.24 (three), 0.101596, 0.040318, 0.016, 0.010078,
+0.005039, 0.002523, 0.000629, 0.000318, 0.000096, 0.00004 (two); every one is
+a table setting (whole lines of it). All read ISO 100.
+
+## 2026-12-15  standard-speeds-2026-12-15 built, not installed
+
+thirdstop with the wheel on the standard shutter speeds and a new USB app
+that names them 1/N in `ExposureTime` (`firmware/usb-ptp/NOTES.md`, same
+date). Capture code is still grade5's. Pinned in `camera_install.py`,
+`camera_recovery.py` and `profiles.json`; offline `--check` passes.
+Not installed: the ST-LINK was not connected.
+
+## 2026-12-15  standard-speeds-2026-12-15 installed
+
+Installed 23:17 with `--restart --non-interactive --confirm-idle`: both
+sections read back exact, UART recovery still accepted, camera enumerates on
+the new USB app. Backup of the image it replaced (thirdstop):
+`~/global-x-camera-installs/20261215-231753-506560`.
+
+## 2026-12-15  standard-speeds confirmed on photos
+
+GX_0003819 to GX_0003829, the first 11 photos on it, all saved and imported.
+EXIF ExposureTime: 1/25600 (two), 1/16000, 1/2500, 1/500, 1/200, 1/60, 1/13,
+1/4 (three); the comment's exact values are 40, 64, 398, 1998, 4999, 16669,
+76919 and 240000 us. All read ISO 100.

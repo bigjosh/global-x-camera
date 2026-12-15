@@ -164,6 +164,54 @@ APPROVED = {
         'sector0_sha256': '791ac5e76404de5d6035b7b9c16c1af452970d25c85f0ab217437d8471333a57',
         'sector1_sha256': 'd5e55489dfd3774b27fd8e65eb777ea74d55981d87ec06d471b3a73e7719ad5c',
     },
+    # blink-good plus the S-curve exposure knob and up to 10 faster exposure blinks.
+    '07b815794b4df87e33263c5e7e3e6291bd11dc0cb6bb5138c24d720390362d9f': {
+        'prefix_bytes': 7160,
+        'sector0_sha256': '378630ed76ce16a9cee5b0b830716d3b55c086bf95f9c9210a838b8b9e3c1701',
+        'sector1_sha256': '5ccfc849c6d390223d1505e0bec943fc9f23482bd5741b8f9251d281d9a0525d',
+    },
+    # scurve with the exposure blinks started during the save.
+    '70d770dda40e14796056d034caa5273ffe667dbfa47fa342dbb91964819975a0': {
+        'prefix_bytes': 7160,
+        'sector0_sha256': '25e56b7784ba4f8a7797ed93591a8a41d6fea4f02ff778e1b83745a1740de8ab',
+        'sector1_sha256': '5ccfc849c6d390223d1505e0bec943fc9f23482bd5741b8f9251d281d9a0525d',
+    },
+    # early-blink plus one red blink when the save is complete.
+    '56745b9ebdfe862e0a2ffaaadd0a2dc8eff1482dd1cee924a8181b8e99ce02b2': {
+        'prefix_bytes': 7160,
+        'sector0_sha256': '71497e098f1d6c1c1210ee1592bb7e1b9ce16be0d3cdf57f365af7b716b53d3c',
+        'sector1_sha256': '5ccfc849c6d390223d1505e0bec943fc9f23482bd5741b8f9251d281d9a0525d',
+    },
+    # red-done with the exposure grades moved to 5-80 % of the frame.
+    '1204e076ac18e81ad133aee4b51007e7d63ab42e16ec98c3862197c1165f3f5d': {
+        'prefix_bytes': 7160,
+        'sector0_sha256': '53762b1bf6f4b7eb7885fca1c1feccf4b40f69b91f241348464ef9af6d976db3',
+        'sector1_sha256': '5ccfc849c6d390223d1505e0bec943fc9f23482bd5741b8f9251d281d9a0525d',
+    },
+    # grade5 with shutter speed and ISO as EXIF fields in exported photos (USB app only).
+    '00874bd42192e80a6b021b4f464da660ecc6f7acb27e8d48462fb26e9384f932': {
+        'prefix_bytes': 7160,
+        'sector0_sha256': '98640ad1b7a0ef95c71240e80045efab9f5b22bab1050ec87be0666451778375',
+        'sector1_sha256': '6d0042d4d0cc9ec3f9deee5beb83523ade1918e73ac9f78b01efba0238265931',
+    },
+    # exif with ASA locked at 100 while the ASA wheel's ground is disconnected.
+    'fe1a5110b0a665a2c0228eacc7681afd1433fed40bc4b873344e732fe66b123c': {
+        'prefix_bytes': 7160,
+        'sector0_sha256': '57d4a7fb0b4e7639179e5471221c6b44adc6616d7464901629ae5e40fd49b590',
+        'sector1_sha256': 'd55d278267f2e101e064d43662ce9f09d75faecd24d3a7ea23fe0257cfaaa5b0',
+    },
+    # iso100 with the shutter wheel in third stops, equally spaced.
+    '23364048b9f692483df1356576a2c8b7c293326b1d0dc1e6aca46b34fa7ef8c4': {
+        'prefix_bytes': 7152,
+        'sector0_sha256': 'aad9080074f1b6b104d26e87ae137abba4a56ff66beaaa15eae19efaa74a5f68',
+        'sector1_sha256': '01de78ff10e8f28bc822e1b80b235a37e5e05fcfd30e808c8c0a3db5ee742f4a',
+    },
+    # thirdstop with the wheel on the standard speeds and the USB app naming them 1/N.
+    'c04d8aa13ffcce00f93853bd670a886256e3d4aa06f28e4c2c1d6a1b4c55bdfb': {
+        'prefix_bytes': 7160,
+        'sector0_sha256': '36934dc7e8ba1f3f4f1595656a58509def6e91fc76cef6409d510004729c9e21',
+        'sector1_sha256': '4cb0ea4722fc23b43e75388ae2ddd1584e065480268270730ba929ac2e664361',
+    },
 }
 
 

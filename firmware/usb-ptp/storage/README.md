@@ -46,7 +46,7 @@ recovery warnings; inspect `photo_info_t.flags`, not just its return value.
 | Row scratch supplied by caller | 2,241 |
 | Store I/O scratch | 16,384 |
 | One `photo_info_t` | 188 |
-| Each generated PNG | **3,064,188** |
+| Each generated PNG | **3,064,220** |
 
 The store adds callback pointers and six 32-bit counters to its scratch space;
 pointer width determines its total size. There is no heap allocation. PNG
@@ -69,9 +69,14 @@ omitted. A valid 128-byte CKN1 schema-1 record adds exposure in microseconds,
 analog gain and provisional ASA, explicitly distinguishing configured settings
 from applied settings verified after FRAME. CRC, state, flags, ranges, frame
 arithmetic and digital-unity fields must all agree. Invalid or older metadata
-reports capture settings unavailable. The comment does not claim calibrated ISO
-or convert settings validity into a pixel-integrity guarantee; PNG size stays
-unchanged. Any encountered read error or missing completion marker marks the
+reports capture settings unavailable. With a valid record the Exif IFD also
+carries `ExposureTime` (1/N when the line count is one of the shutter wheel's 39 standard speeds, the slowest being 240 ms named 1/4; otherwise the same microseconds over 1,000,000) and
+`ISOSpeedRatings` (the ASA knob's label, 100 to 800), so hosts show them as
+shutter speed and ISO; without one it holds the comment alone and the chunk's
+last 32 bytes are zero. The ISO value is the knob's provisional label, not a
+calibrated sensitivity. Neither field converts settings validity into a
+pixel-integrity guarantee. The chunk is 588 bytes either way (556 before
+2026-12-15), so every PNG is one size. Any encountered read error or missing completion marker marks the
 in-memory info recovered, and `photo_store_filename` then returns a
 `_RECOVERED.png` suffix. PTP must refresh/publish that name itself; this backend
 cannot rename a download already opened by the host. Do not advertise random

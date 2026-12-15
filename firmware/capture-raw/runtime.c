@@ -299,6 +299,68 @@ static void snapshot(void)
     P[RP_GENERATION_HI]=(uint32_t)(raw_slots.generation>>32);
 }
 
+#if RAW_KNOB_CONTROLS
+#include "exposure_check.h"
+/* Exposure verdict on the status LEDs. It starts as soon as the frame is
+ * validated and the sensor has stopped, and is stepped from sd_progress()
+ * while the card is still being written (2026-12-04; before, it ran after the
+ * save and SD deinit). Each 100 ms step is 60 ms dark then 40 ms lit, which
+ * also separates the verdict from the blue acquisition light. Step 0 lights
+ * both colours (alone = good exposure); step n lights green if n<=bright and
+ * blue if n<=dark, grades 0-9, so at most 10 blinks and the larger count
+ * finishes alone. One short red blink then marks the save as complete; red
+ * is otherwise error codes. Assumes the checked
+ * 400 MHz CPU profile; DWT wraps after 10.7 s, well past the 1 s sequence. */
+static uint32_t blink_state,blink_start,blink_bright,blink_dark; /* state: 0 not started, 1 running, 2 finished */
+__attribute__((section(".raw_late_text"),noinline,noclone))
+static void exposure_blink(void)
+{
+    if(blink_state==0U) {
+        if(!raw_capture_frame_validated() || !raw_capture_sensor_stopped()) return;
+        exposure_check((const volatile uint8_t *)RAW_FRAME_ADDRESS,&blink_bright,&blink_dark);
+        blink_start=DWT->CYCCNT; blink_state=1U;
+    }
+    if(blink_state!=1U) return;
+    const uint32_t period=100U*400000U,elapsed=DWT->CYCCNT-blink_start,n=elapsed/period;
+    uint32_t lit=0U;
+    if(n>(blink_bright>blink_dark?blink_bright:blink_dark)) blink_state=2U;
+    else if(elapsed%period>=60U*400000U)
+        lit=(n<=blink_bright?STATUS_LED_GREEN:0U)|(n<=blink_dark?STATUS_LED_BLUE:0U);
+    GPIOG->BSRR=(STATUS_LED_MASK&~lit)|(lit<<16U); /* active low, as status_led_set */
+}
+
+/* After a committed save and SD deinit: let the sequence finish before Standby. */
+__attribute__((section(".raw_late_text"),noinline,noclone))
+static void exposure_blink_finish(void)
+{
+    const uint32_t began=DWT->CYCCNT;
+    uint32_t previous=began,stalled=0;
+    while(blink_state!=2U && (uint32_t)(DWT->CYCCNT-began)<800000000U) { /* 2 s bound */
+        exposure_blink();
+        uint32_t now=DWT->CYCCNT;
+        stalled=now==previous?stalled+1U:0U; previous=now;
+        if(stalled==100000U) break; /* stopped counter: never hang lit */
+    }
+    status_led_set(STATUS_LED_OFF);
+    /* Saved, ready for the next shot: one 40 ms red blink, at the earliest
+     * 60 ms after the verdict's last blink (2026-12-04). A failed save shows
+     * its red error code instead and never reaches this. */
+    uint32_t origin=blink_start;
+    uint32_t wait=((blink_bright>blink_dark?blink_bright:blink_dark)+1U)*100U*400000U+60U*400000U;
+    if(blink_state!=2U || stalled==100000U) wait=0U;
+    for(uint32_t lit=0U;lit<2U;lit++) {
+        previous=DWT->CYCCNT; stalled=0U;
+        while((uint32_t)(DWT->CYCCNT-origin)<wait && stalled<100000U) {
+            uint32_t now=DWT->CYCCNT;
+            stalled=now==previous?stalled+1U:0U; previous=now;
+        }
+        if(!lit) GPIOG->BSRR=(STATUS_LED_MASK&~STATUS_LED_RED)|(STATUS_LED_RED<<16U);
+        origin=DWT->CYCCNT; wait=40U*400000U;
+    }
+    status_led_set(STATUS_LED_OFF);
+}
+#endif
+
 /* Progress never calls the SD API, and never changes controller ownership.
  * The bounded camera STOP/I2C work may run inside card initialization waits.
  * LINE may issue only its published immutable prefixes before full validation.
@@ -306,6 +368,9 @@ static void snapshot(void)
 void sd_progress(void)
 {
     if(capture_active) raw_capture_poll();
+#if RAW_KNOB_CONTROLS
+    if(operation==RAW_OP_CAPTURE) exposure_blink();
+#endif
     snapshot();
 }
 
@@ -374,39 +439,11 @@ __attribute__((noreturn,noinline,used)) static void terminal(uint32_t result)
     __builtin_unreachable();
 }
 
-#if RAW_KNOB_CONTROLS
-#include "exposure_check.h"
-/* After a committed save and SD deinit, before Standby: green for blown-out
- * share, blue for black share, 1-6 blinks each, lit together. Blink i lights
- * green if i<bright and blue if i<dark, so a frame with lots of both flashes
- * green+blue together and the larger count finishes alone. Nothing if OK.
- * Red stays reserved for error codes. Assumes the checked 400 MHz CPU profile. */
-__attribute__((section(".raw_late_text"),noinline,noclone))
-static void exposure_feedback(void)
-{
-    uint32_t bright,dark;
-    exposure_check((const volatile uint8_t *)RAW_FRAME_ADDRESS,&bright,&dark);
-    const uint32_t on=50U*400000U, off=100U*400000U;
-    const uint32_t steps=2U*(1U+(bright>dark?bright:dark)); /* first blink both colours = good; extra green per bright grade, blue per dark grade */
-    for(uint32_t i=0;i<steps;i++) {
-        const uint32_t n=i/2U;
-        const uint32_t lit=(i&1U)?0U:((n<=bright?STATUS_LED_GREEN:0U)|(n<=dark?STATUS_LED_BLUE:0U));
-        GPIOG->BSRR=(STATUS_LED_MASK&~lit)|(lit<<16U); /* active low, as status_led_set */
-        const uint32_t cycles=i&1U?off:on;
-        uint32_t start=DWT->CYCCNT,previous=start,stalled=0;
-        while((uint32_t)(DWT->CYCCNT-start)<cycles) {
-            uint32_t now=DWT->CYCCNT;
-            stalled=now==previous?stalled+1U:0U; previous=now;
-            if(stalled==100000U) goto off; /* stopped counter: never hang lit */
-        }
-    }
-off:
-    status_led_set(STATUS_LED_OFF);
-}
-#endif
-
 static void complete_storage(int result)
 {
+#if RAW_KNOB_CONTROLS
+    if(result) blink_state=2U; /* an error code replaces the verdict */
+#endif
     if(result) abort_camera((uint32_t)result);
     capture_active=0;
     /* Never recurse into SD or deinitialize an unreturned controller operation. */
@@ -426,7 +463,7 @@ static void complete_storage(int result)
     if(phy_restore && !result) result=0x509U;
 #endif
 #if RAW_KNOB_CONTROLS
-    if(!result && operation==RAW_OP_CAPTURE) exposure_feedback();
+    if(!result && operation==RAW_OP_CAPTURE) exposure_blink_finish();
 #endif
     terminal((uint32_t)result);
 }

@@ -85,3 +85,15 @@ or allowing settings text to truncate corruption warnings.
 configured/applied records, CRC/semantic corruption, legacy data, and maximum-size
 warning/comment bounds. Live USB export of the new settings remains unqualified
 in the user's requested load-and-manual-test workflow.
+
+## 2026-12-15  Shutter speed and ISO as EXIF fields; the PNG grows 32 bytes
+
+**Why:** the user: "update protoype firmware to write to the filename or better yet to the metadata, the iso and shutter speed info." Both were already in the UserComment text, which hosts show only as a comment. With a valid CKN1 record the Exif IFD now carries `ExposureTime` (0x829A, the comment's `exposure_us` over 1,000,000) and `ISOSpeedRatings` (0x8827, the record's `asa`), ahead of UserComment. macOS's image library reads them from the `eXIf` chunk (checked on a PNG from the storage tests' harness: ExposureTime 0.500004, ISO 800).
+
+**Supersedes** the 2026-11-13 rejection of "inferring calibrated ISO from provisional ASA labels", by the user's request. The field holds the ASA knob's label (100, 200, 400, 800 for analog gain 1x to 8x); it is still not a calibrated sensitivity.
+
+**Constraint:** two IFD entries and one rational are 32 bytes, and the comment's worst case already fills its 504. `PHOTO_STORE_EXIF_BYTES` is 588 (was 556) and every PNG 3,064,220 bytes (was 3,064,188). A photo without valid settings keeps the one-entry IFD and has 32 zero bytes after the comment, so the size is the same for every photo. Photos already on a card get the fields too: the PNG is made at export.
+
+**Rejected:** the filename (the user preferred metadata; a name the host has cached does not change); shortening the warning text to keep 3,064,188 bytes; writing the two fields as zeros when settings are unavailable.
+
+**Evidence:** `photo_store.c` `exif()`, 19 passing native storage tests (both layouts, tag order, padding), `test_ptp.py` and `test_boot_storage.py` passing; `test_boot_package.py` has the one error it had before (2026-11-30 entry in `../NOTES.md`). The USB app built from the unchanged sources reproduces the installed one (`8fea513b…`); with the change it is 35,630 bytes (was 35,482), `d433cfd0…`. Not yet exported from a camera.

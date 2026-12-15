@@ -40,6 +40,13 @@ static inline int capture_controls_valid(const volatile capture_controls_t *p) {
   !p->error && (p->flags&CC_REQUIRED_FLAGS)==CC_REQUIRED_FLAGS &&
   p->crc32==capture_controls_crc(p);
 }
+/* The shutter wheel's settings: the standard third-stop speeds, 1/N s, fastest first (user request 2026-12-15). The selector turns one into
+ * sensor lines; the USB exporter names a photo's speed 1/N when its line count is one of these. The last is 240 ms, the longest the frame
+ * allows (30150 lines), named 1/4 s; every other is within half a 7.96 us line of its name. */
+static const uint16_t shutter_denominators[39]={25600,20000,16000,12800,10000,8000,6400,5000,4000,3200,2500,2000,1600,1250,1000,800,640,500,400,320,250,200,160,125,100,80,60,50,40,30,25,20,15,13,10,8,6,5,4};
+static inline uint32_t shutter_lines(uint32_t n) { /* round(160.8e6/1280/n), held to 5..30150 */
+ uint32_t lines=(251250U+n)/(2U*n);return lines<5U?5U:(lines>30150U?30150U:lines);
+}
 uint32_t capture_controls_exposure(uint32_t position);
 int capture_controls_map(capture_controls_t *p);
 void capture_controls_sample(void);

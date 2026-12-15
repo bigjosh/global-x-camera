@@ -21,20 +21,20 @@ static void run(uint8_t base, uint8_t hot, uint32_t hot_rows) {
 }
 int main(void) {
     /* LSB byte (every 5th) is 0xFF in the bright frames; it must be ignored. */
-    /* Every 4th row is sampled, so hot_rows/4 of 341 sampled rows are hot. */
+    /* Every 7th row is sampled, so ceil(hot_rows/7) of 195 sampled rows are hot. */
     int cases[][3] = {
         {128, 128, 0},   /* mid grey: ok */
         {21, 21, 0},     /* just above the black threshold: ok */
-        {16, 16, 0},     /* all black (sensor black level): 0/6 */
-        {16, 255, 20},   /* 1.5% blown, rest black: 0/6 */
-        {16, 255, 30},   /* 2.3% blown, rest black: 1/6 */
-        {16, 255, 200},  /* 14.7% blown, 85% black: 4/6 */
-        {100, 255, 80},  /* 5.9% blown sky, well-exposed rest: 2/0 */
-        {255, 255, 0},   /* all blown: 6/0 */
-        {100, 16, 40},   /* 2.9% black: 0/1 */
-        {100, 16, 80},   /* 5.9% black: 0/2 */
-        {100, 16, 200},  /* 14.7% black: 0/4 */
-        {100, 16, 276},  /* 20.2% black: 0/6 */
+        {16, 16, 0},     /* all black (sensor black level): 0/9 */
+        {16, 255, 20},   /* 1.5% blown, rest black: 0/9 */
+        {16, 255, 30},   /* 2.6% blown (under the 5% first step), rest black: 0/9 */
+        {16, 255, 200},  /* 14.9% blown, 85% black: 4/9 */
+        {100, 255, 80},  /* 6.2% blown sky, well-exposed rest: 1/0 */
+        {255, 255, 0},   /* all blown: 9/0 */
+        {100, 16, 40},   /* 3.1% black: ok */
+        {100, 16, 80},   /* 6.2% black: 0/1 */
+        {100, 16, 200},  /* 14.9% black: 0/4 */
+        {100, 16, 276},  /* 20.5% black: 0/5 */
     };
     for (unsigned i = 0; i < sizeof cases / sizeof cases[0]; i++)
         run(cases[i][0], cases[i][1], cases[i][2]);
@@ -49,8 +49,8 @@ class ExposureCheckTests(unittest.TestCase):
             src.write_text(DRIVER)
             subprocess.run(['cc', '-O2', '-I', str(HERE), str(src), '-o', str(exe)], check=True)
             out = subprocess.run([str(exe)], check=True, capture_output=True, text=True).stdout
-        self.assertEqual(out.split(), ['0/0', '0/0', '0/6', '0/6', '1/6', '4/6', '2/0', '6/0',
-                                       '0/1', '0/2', '0/4', '0/6'])
+        self.assertEqual(out.split(), ['0/0', '0/0', '0/9', '0/9', '0/9', '4/9', '1/0', '9/0',
+                                       '0/0', '0/1', '0/4', '0/5'])
 
 
 if __name__ == '__main__':

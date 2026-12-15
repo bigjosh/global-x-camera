@@ -11,11 +11,23 @@ The selected `--error-blinks` profile displays an error as a numbered set of
 red flashes, shown once (five times before 2026-11-29), then turns all LEDs off and enters
 Standby. It applies to normal capture failures in the existing four-bit
 25 MHz startup profile. Successful capture shows red startup and blue
-acquisition, keeps the LED dark while saving (green before 2026-11-29), then
-shows the exposure blinks and enters LEDs-off Standby: one fast green+blue
+acquisition, then shows the exposure blinks while the card is still being
+written (after the save before 2026-12-04; the LED is otherwise dark while
+saving, green before 2026-11-29) and enters LEDs-off Standby once both the
+save and the blinks are done: one fast green+blue
 blink means a good exposure; each extra green blink is a step more clipped
 highlights, each extra blue blink a step more black (both together when the
-frame has both). Before 2026-11-30 a good exposure showed nothing.
+frame has both). Up to nine extra blinks, so ten in all, at ten blinks a
+second: one extra past 5 % of the frame, then one more at 7, 10, 14, 20, 28,
+40, 57 and 80 % (2, 3.2, 5, 8, 13, 20, 32, 50, 80 % earlier on 2026-12-04). Before 2026-12-04 there were at most six extra (the sixth at
+20 %) at 150 ms each. Before 2026-11-30 a good exposure showed nothing.
+
+Since 2026-12-04 a successful capture ends with **one short red blink**
+(40 ms) once the photo is on the card and the card is shut down; the camera
+enters Standby right after it and is ready for the next shot. It comes at the
+earliest 60 ms after the last exposure blink. A failed save never shows it:
+the red error code below is shown instead, and its flashes are longer
+(100 ms).
 
 The option is explicit so historical firmware can still be rebuilt. The
 [canonical build commands](README.md#build-the-selected-profile-explicitly)
@@ -26,7 +38,7 @@ live bench state.
 
 | Red flashes per set | Meaning | Current implementation |
 | ---: | --- | --- |
-| 1 | Low battery | Reserved. There is no implemented battery detector yet. |
+| 1 | Low battery (superseded) | Reserved, never implemented. On 2026-12-04 the user chose **three or more red blinks, more as the battery gets lower**, because one red blink now means "saved". Still not implemented: the prototype has no battery measurement. How it sits beside codes 3 to 8 is open; see [NOTES.md](NOTES.md). |
 | 2 | Camera initialization failed | Sensor startup/configuration, receiver preparation, and START acknowledgement or streaming-state failures. |
 | 3 | Image capture failed | Capture timeout, receiver/producer errors, failed frame validation, or sensor STOP failure. A camera fault propagated through an SD write keeps this camera classification. |
 | 4 | Storage unavailable | SD initialization, communication, SCR or allocation-scan read failure. |
