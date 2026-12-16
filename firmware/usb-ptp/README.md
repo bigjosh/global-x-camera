@@ -69,7 +69,9 @@ about 6.9 seconds for each 3.06 MB PNG, including fresh SD reading and encoding.
 
 - Browse a flat collection of `GX_0000175.png`-style names and thumbnails.
 - Download a fresh RAM snapshot of a stored photo as **1120 × 1364, 16-bit
-  grayscale PNG**. All ten sensor bits are retained as `sample << 6`.
+  grayscale PNG**. The black level (64) is subtracted and gamma 1/2.2
+  applied (`storage/tone.h`), so viewers show it at the right brightness; every
+  level above black stays distinct. The card keeps the sensor's own values.
 - Delete individual photos explicitly from the host. Downloading does not
   delete anything. Bulk deletion and remote capture are not advertised.
 - Unreadable sectors are zero-filled in an otherwise valid PNG. Its EXIF

@@ -125,6 +125,14 @@ TARGETS = {  # tag: (assets folder, sector hashes, prefix hash recovery reports 
         "36934dc7e8ba1f3f4f1595656a58509def6e91fc76cef6409d510004729c9e21",
         "4cb0ea4722fc23b43e75388ae2ddd1584e065480268270730ba929ac2e664361",
     ), "c04d8aa13ffcce00f93853bd670a886256e3d4aa06f28e4c2c1d6a1b4c55bdfb"),
+    "tone-2026-12-16": ("firmware-tone", (
+        "d8caa246d878b650eb0a3a4837750e0d70c6cf2b0e24e39893bc2077e0671e78",
+        "468ff8fd4967e2bc6701948189981222ca90d06e3f0599138925904ed7dc0df3",
+    ), "55f2454fe473da0292b0bd0e2be5d26b8d45154c6df2493ee2a78824ab47f0c8"),
+    "highlight-2026-12-16": ("firmware-highlight", (
+        "eabcc714a072cd62632cde570e9be112534ceeb0f7cf9c1c280b6a156b1f363c",
+        "468ff8fd4967e2bc6701948189981222ca90d06e3f0599138925904ed7dc0df3",
+    ), "03969119425b13efe867b395d8ae7cae8b90fe2e85ea78efc133ef28d18d4bec"),
 }
 TAG = "knobs-2026-11-14-r2"
 FIRMWARE, TARGET_HASHES, TARGET_PREFIX = TARGETS[TAG]

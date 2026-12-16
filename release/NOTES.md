@@ -679,3 +679,47 @@ GX_0003819 to GX_0003829, the first 11 photos on it, all saved and imported.
 EXIF ExposureTime: 1/25600 (two), 1/16000, 1/2500, 1/500, 1/200, 1/60, 1/13,
 1/4 (three); the comment's exact values are 40, 64, 398, 1998, 4999, 16669,
 76919 and 240000 us. All read ISO 100.
+
+## 2026-12-16  tone-2026-12-16 built, not installed
+
+standard-speeds with the USB app exporting black-subtracted gamma 1/2.2 photos
+and thumbnails (`firmware/usb-ptp/storage/NOTES.md`, same date). Package
+`tmp/tone-package`. The selector differs from standard-speeds in 10 bytes and
+keeps its length; the capture code is the same build. The USB app is 11 % larger, so its load
+should take about 135 ms, from 121 ms, against the 400 ms limit. Offline
+installer check passes.
+
+## 2026-12-16  tone-2026-12-16 installed and confirmed on downloaded photos
+
+First attempt (22:57) stopped at 5% with `DEV_USB_COMM_ERR`: the ST-LINK had
+hung and the single `cube_call`, a read, failed; nothing was written. After the
+user replugged the ST-LINK the lock was moved into that run's folder
+(`~/global-x-camera-installs/20261216-225732-066809`) and the second attempt
+(23:02) completed: both sections read back exact, UART recovery still accepted.
+Backup of the image it replaced (standard-speeds):
+`~/global-x-camera-installs/20261216-230211-515168`.
+
+GX_0003811 to GX_0003814, downloaded again through the new USB app: every pixel
+inverts to the sensor value in the copy exported by the previous firmware.
+6.1 s per photo, as before.
+
+## 2026-12-16  highlight-2026-12-16 built, not installed
+
+tone with the new exposure blink limits (`firmware/capture-raw/NOTES.md`, same
+date). Only the capture half changes: sector1 is tone's. First target since
+grade5 with a new capture build. Pinned in `package.py`, `camera_install.py`,
+`camera_recovery.py` and `profiles.json`; offline `--check` passes.
+
+## 2026-12-16  highlight-2026-12-16 installed
+
+Installed 23:20 with `--restart --non-interactive --confirm-idle`: both
+sections read back exact, UART recovery still accepted. Backup of the image it
+replaced (tone): `~/global-x-camera-installs/20261216-232025-964988`.
+No photo taken on it yet, so the new blinks have not been seen on the camera.
+
+## 2026-12-16  First 24 photos on highlight
+
+GX_0003918 to GX_0003941 saved with no failed reads or zero-filled sectors and
+were imported. Running the blink check on them gives no extra blinks for the
+best exposed shot of each bracketed scene. Whether the LEDs showed the same
+counts is not confirmed.

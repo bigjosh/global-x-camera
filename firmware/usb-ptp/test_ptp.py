@@ -147,7 +147,8 @@ class PtpTests(unittest.TestCase):
         self.assertEqual(len(bmp),59958)
         self.assertEqual(bmp[:2],b'BM')
         self.assertEqual(struct.unpack_from('<iiHH',bmp,18),(128,156,1,24))
-        self.assertEqual(bmp[54:],b'\x37'*(128*156*3))
+        # the fixture's 0x37 bytes are samples 220 to 223, which the PNG's curve puts at 112 or 113
+        self.assertEqual(set(bmp[54:]),{112,113})
         self.assertEqual(sum(n for _,n in self.card.reads),storage.STRIDE)
         self.assertEqual(self.card.writes,[])
 

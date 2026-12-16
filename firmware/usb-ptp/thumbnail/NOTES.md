@@ -29,3 +29,7 @@ display behavior, so that broader claim remains unqualified.
 
 **Evidence:** `thumb03-oB0.jsonl` and `thumb08-new.jsonl` in the November 8
 [USB evidence](../evidence/2026-11-08-native-ptp/README.md); local BMP/WIC checks.
+
+## 2026-12-16  Thumbnails use the photo's curve
+
+**Why:** without it the camera's previews would be darker than the photos they stand for. Reason and limits are in [the storage notes](../storage/NOTES.md), same date.

@@ -1,4 +1,5 @@
 #include "thumbnail_bmp.h"
+#include "../storage/tone.h"
 
 static void le16(uint8_t *p, uint16_t v) {
     p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8);
@@ -36,10 +37,11 @@ int gx_thumbnail_bmp_read(const uint8_t *raw, size_t raw_size,
             uint32_t y = GX_THUMB_HEIGHT - 1u - p / GX_THUMB_WIDTH;
             uint32_t sx = ((2u * x + 1u) * GX_THUMB_RAW_WIDTH) / (2u * GX_THUMB_WIDTH);
             uint32_t sy = ((2u * y + 1u) * GX_THUMB_RAW_HEIGHT) / (2u * GX_THUMB_HEIGHT);
-            /* First four bytes of each five-byte MIPI group are bits9:2.
-             * All B/G/R channels receive the same high eight sensor bits. */
-            uint32_t source = sy * (GX_THUMB_RAW_WIDTH * 5u / 4u) + (sx / 4u) * 5u + sx % 4u;
-            dst[i] = raw[source];
+            /* MIPI group: four bytes of bits 9:2, then one byte of the four low pairs.
+             * All B/G/R channels get the high byte of the PNG's value. */
+            const uint8_t *group = raw + sy * (GX_THUMB_RAW_WIDTH * 5u / 4u) + (sx / 4u) * 5u;
+            uint32_t sample = (uint32_t)group[sx % 4u] << 2 | (group[4] >> (2u * (sx % 4u)) & 3u);
+            dst[i] = (uint8_t)(photo_tone(sample) >> 8);
         }
     }
     *written = n;

@@ -23,7 +23,7 @@ class ThumbnailTests(unittest.TestCase):
         cls.tmp = tempfile.TemporaryDirectory(prefix="gx-thumb-")
         dll = pathlib.Path(cls.tmp.name) / "thumbnail.dll"
         subprocess.run([compiler, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
-                        "-shared", "-Wl,--export-all-symbols", str(HERE / "thumbnail_bmp.c"),
+                        "-shared", *(["-Wl,--export-all-symbols"] if hasattr(ctypes, "windll") else []), str(HERE / "thumbnail_bmp.c"),
                         "-o", str(dll)], check=True, capture_output=True)
         cls.lib = ctypes.CDLL(str(dll))
         cls.read = cls.lib.gx_thumbnail_bmp_read
@@ -43,8 +43,9 @@ class ThumbnailTests(unittest.TestCase):
     def tearDownClass(cls):
         # Windows keeps the DLL mapped until process exit; TemporaryDirectory's
         # cleanup cannot remove that file. Explicitly unload this test DLL first.
-        import _ctypes
-        _ctypes.FreeLibrary(cls.lib._handle)
+        if hasattr(ctypes, "windll"):
+            import _ctypes
+            _ctypes.FreeLibrary(cls.lib._handle)
         del cls.lib
         cls.tmp.cleanup()
 
@@ -66,7 +67,8 @@ class ThumbnailTests(unittest.TestCase):
             sy = ((2 * y + 1) * 1364) // 312
             for x in range(128):
                 sx = ((2 * x + 1) * 1120) // 256
-                value = ((sx * 3 + sy * 5) & 1023) >> 2
+                sample = (sx * 3 + sy * 5) & 1023
+                value = round(65535 * (max(sample - 64, 0) / 959) ** (1 / 2.2)) >> 8    # same curve as the PNG
                 p = 54 + (file_y * 128 + x) * 3
                 self.assertEqual(bmp[p:p + 3], bytes([value] * 3))
 

@@ -16,6 +16,8 @@ HERE = Path(__file__).resolve().parent
 STRIDE, SECTOR, WIDTH, HEIGHT = 3730, 512, 1120, 1364
 SIZE, IMAGE, PREFIX = STRIDE * SECTOR, 1909600, 156
 PNG_SIZE = 8 + 25 + 13 + 12 + 588 + 12 + 2 + HEIGHT * (5 + 2241) + 4 + 12
+# black level 64 subtracted, then gamma 1/2.2: what storage/tone.h must hold
+TONE = [0]*64 + [round(65535*(i/959)**(1/2.2)) for i in range(960)]
 READ = C.CFUNCTYPE(C.c_int, C.c_void_p, C.c_uint32, C.c_void_p, C.c_uint32)
 WRITE = READ
 CALL = C.CFUNCTYPE(C.c_int, C.c_void_p)
@@ -354,7 +356,7 @@ class PhotoTests(unittest.TestCase):
             chunks[kind]=data;p+=12+n
         self.assertEqual(p,len(png))
         self.assertEqual(chunks[b'IHDR'],struct.pack('>IIBBBBB',WIDTH,HEIGHT,16,0,0,0,0))
-        self.assertEqual(chunks[b'sBIT'],b'\x0a')
+        self.assertEqual(chunks[b'sBIT'],b'\x10')
         tiff=chunks[b'eXIf']
         self.assertEqual(tiff[:8],b'MM\x00*\x00\x00\x00\x08')
         self.assertEqual(struct.unpack_from('>HHII',tiff,10),(0x8769,4,1,26))
@@ -385,7 +387,7 @@ class PhotoTests(unittest.TestCase):
                 values=[((x+j)*17+y*43)&1023 for j in range(4)]
                 raw.extend(v>>2 for v in values)
                 raw.append(sum((v&3)<<(j*2) for j,v in enumerate(values)))
-                expected.extend(struct.pack('>4H',*(v<<6 for v in values)))
+                expected.extend(struct.pack('>4H',*(TONE[v] for v in values)))
         for legacy in [False,True]:
             self.card.put(legacy=legacy,image=raw)
             info,out=self.load()
@@ -396,6 +398,12 @@ class PhotoTests(unittest.TestCase):
             self.assertIn(b'No stored payload checksum',comment)
             self.assertIn(b'date/orientation unavailable',comment)
             self.assertNotIn(b'RECOVERED',comment)
+
+    def test_tone_table_matches_its_formula_and_keeps_every_level(self):
+        text=(HERE/'tone.h').read_text().split('={',1)[1].split('}',1)[0]
+        table=[int(n) for n in text.split(',') if n.strip()]
+        self.assertEqual(table,TONE[64:],'paste into tone.h: '+','.join(map(str,TONE[64:])))
+        self.assertEqual((table[0],table[-1],len(set(table))),(0,65535,960))
 
     def controls_metadata(self, applied=False, us=500000, coarse=62813):
         data=bytearray(128)

@@ -212,6 +212,18 @@ APPROVED = {
         'sector0_sha256': '36934dc7e8ba1f3f4f1595656a58509def6e91fc76cef6409d510004729c9e21',
         'sector1_sha256': '4cb0ea4722fc23b43e75388ae2ddd1584e065480268270730ba929ac2e664361',
     },
+    # standard-speeds with the USB app subtracting black and applying gamma 1/2.2.
+    '55f2454fe473da0292b0bd0e2be5d26b8d45154c6df2493ee2a78824ab47f0c8': {
+        'prefix_bytes': 7160,
+        'sector0_sha256': 'd8caa246d878b650eb0a3a4837750e0d70c6cf2b0e24e39893bc2077e0671e78',
+        'sector1_sha256': '468ff8fd4967e2bc6701948189981222ca90d06e3f0599138925904ed7dc0df3',
+    },
+    # tone with the exposure blinks stricter on blown-out areas and easier on dark ones.
+    '03969119425b13efe867b395d8ae7cae8b90fe2e85ea78efc133ef28d18d4bec': {
+        'prefix_bytes': 7160,
+        'sector0_sha256': 'eabcc714a072cd62632cde570e9be112534ceeb0f7cf9c1c280b6a156b1f363c',
+        'sector1_sha256': '468ff8fd4967e2bc6701948189981222ca90d06e3f0599138925904ed7dc0df3',
+    },
 }
 
 

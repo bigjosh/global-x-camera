@@ -1,4 +1,5 @@
 #include "photo_store.h"
+#include "tone.h"
 #include "../capture_controls.h"
 #include <string.h>
 
@@ -262,7 +263,7 @@ static void exif(const photo_info_t *i,uint8_t *p) {
         n=append(comment,n,"; knob_low=");n=decimal(comment,n,settings.adc_low,1);
         n=append(comment,n,"; knob_high=");n=decimal(comment,n,settings.exposure_high,1);
     } else n=append(comment,n,"; capture settings unavailable");
-    n=append(comment,n,"; packed RAW10 to gray16 (sample<<6). No stored payload checksum; markers and SD transport checks do not prove pixel integrity. Capture date/orientation unavailable.");
+    n=append(comment,n,"; RAW10 less black 64, gamma 1/2.2. No stored payload checksum; markers and SD transport checks do not prove pixel integrity. Capture date/orientation unavailable.");
     (void)n; /* bounded literals + ten numeric fields fit504 bytes (worst-case test) */
 }
 int photo_store_png(const photo_info_t *i,const void *buffer,size_t bytes,
@@ -280,7 +281,7 @@ int photo_store_png(const photo_info_t *i,const void *buffer,size_t bytes,
     image=(const uint8_t *)buffer+i->image_offset;
     be32(hdr,MAGIC_SLOTS_WIDTH);be32(hdr+4,MAGIC_SLOTS_HEIGHT);
     hdr[8]=16;hdr[9]=hdr[10]=hdr[11]=hdr[12]=0;
-    small[0]=10;exif(i,ex);
+    small[0]=16;exif(i,ex);    /* sBIT: the curve uses all 16 bits */
     if (!emit(wr,u,signature,8) || !chunk(wr,u,"IHDR",hdr,13) ||
         !chunk(wr,u,"sBIT",small,1) || !chunk(wr,u,"eXIf",ex,sizeof(ex))) return PHOTO_WRITE_FAILED;
     be32(small,idat_size);memcpy(small+4,"IDAT",4);
@@ -294,8 +295,8 @@ int photo_store_png(const photo_info_t *i,const void *buffer,size_t bytes,
         row[0]=0;
         for (x=0;x<MAGIC_SLOTS_WIDTH;x+=4,in+=5) {
             for (j=0;j<4;++j) {
-                uint32_t v=(((uint32_t)in[j]<<2)|((in[4]>>(2*j))&3U))<<6;
-                be16(row+1+(x+j)*2,v);
+                uint32_t v=((uint32_t)in[j]<<2)|((in[4]>>(2*j))&3U);
+                be16(row+1+(x+j)*2,photo_tone(v));
             }
         }
         small[0]=(uint8_t)(y==MAGIC_SLOTS_HEIGHT-1);

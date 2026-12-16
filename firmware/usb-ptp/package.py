@@ -85,6 +85,9 @@ RED_DONE_PREFIX_SHA='1e6f7d5fc6726cde3169fa61c50740a3b348b4034e9e0a95c0e93b2509e
 RED_DONE_SECTOR_SHA='9efed4a29a4a78e18b6b6e689acc5fa7314cd9699694ca14120c104c6a79909a'
 GRADE5_PREFIX_SHA='4e301dd26e369d2a6bfb07b5a281f30a0688e5f54c753216255f21983b231725'
 GRADE5_SECTOR_SHA='8c0699b9e45170a3bc828f2714fcdb01aff40338144a2fb04673dd08237a347f'
+# grade5 with bright graded from 2 % of the frame and black counted at 17 MSB instead of 20.
+HIGHLIGHT_PREFIX_SHA='8e7bee4658fdc8b41c55219ce0ce9205c4105d5a231de3a573052b75ee18bcbe'
+HIGHLIGHT_SECTOR_SHA='cb353f5d22cc57b36d67f77ae49f4a2dff3ad8f9b3e4368bd2f1f23f3ea9aebf'
 PREFIX_BASE=0x34180400;PATCH_ADDRESS=0x34180E26;PATCH_OFFSET=PATCH_ADDRESS-PREFIX_BASE
 RESUME_ADDRESS=PATCH_ADDRESS+4;HOOK_BASE=0x34181E40;PREFIX_END=0x34182000
 DSB=bytes.fromhex('bff34f8f');SECTOR_BYTES=0x10000;CAPTURE_OFFSET=0x2000
@@ -139,7 +142,7 @@ def validate_usb_controls_sources(manifest):
  """
  sources=manifest.get('sources',{})
  require(isinstance(sources,dict),'Canonical controls require a USB build with CKN1 metadata support')
- for name in ('capture_controls.h','storage/photo_store.c'):
+ for name in ('capture_controls.h','storage/photo_store.c','storage/tone.h'):
   key='firmware/usb-ptp/'+name
   bindings=[value for path,value in sources.items() if path.replace('\\','/')==key]
   # Archived Windows manifests hash CRLF files; portable builds may use LF.
@@ -186,6 +189,7 @@ def reference_identity(original,sector):
  if identity==(EARLY_BLINK_PREFIX_SHA,EARLY_BLINK_SECTOR_SHA):return 'pd12-knob-controls'
  if identity==(RED_DONE_PREFIX_SHA,RED_DONE_SECTOR_SHA):return 'pd12-knob-controls'
  if identity==(GRADE5_PREFIX_SHA,GRADE5_SECTOR_SHA):return 'pd12-knob-controls'
+ if identity==(HIGHLIGHT_PREFIX_SHA,HIGHLIGHT_SECTOR_SHA):return 'pd12-knob-controls'
  raise ValueError('Capture bytes differ from independently reviewed reference builds')
 
 def tool(name):
