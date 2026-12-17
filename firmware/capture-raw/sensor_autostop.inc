@@ -22,7 +22,7 @@ AST_LATE void raw_sensor_autostop_begin(void)
 {
   volatile uint32_t *early_sensor=(volatile uint32_t *)0x343F4000U;
   AST[0]=0x41535431U; AST[1]=2U; AST[2]=40U; AST[3]=1U;
-  AST[10]=early_sensor[4]; AST[11]=early_sensor[5]; AST[31]=400000000U;
+  AST[10]=early_sensor[4]; AST[11]=early_sensor[5]; AST[31]=800000000U; /* 2 s STOP deadline: covers a 1/2 s frame */
   AST[5]=DWT->CYCCNT;
   uint16_t repeat=0xFFFFU,next=0xFFFFU,count=0xFFFFU;
   int result=rd16(&sensor,0x048C,&repeat);

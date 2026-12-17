@@ -15,7 +15,9 @@ import zlib
 HERE = Path(__file__).resolve().parent
 STRIDE, SECTOR, WIDTH, HEIGHT = 3730, 512, 1120, 1364
 SIZE, IMAGE, PREFIX = STRIDE * SECTOR, 1909600, 156
-PNG_SIZE = 8 + 25 + 13 + 12 + 556 + 12 + 2 + HEIGHT * (5 + 2241) + 4 + 12
+PNG_SIZE = 8 + 25 + 13 + 12 + 588 + 12 + 2 + HEIGHT * (5 + 2241) + 4 + 12
+# black level 64 subtracted, then gamma 1/2.2: what storage/tone.h must hold
+TONE = [0]*64 + [round(65535*(i/959)**(1/2.2)) for i in range(960)]
 READ = C.CFUNCTYPE(C.c_int, C.c_void_p, C.c_uint32, C.c_void_p, C.c_uint32)
 WRITE = READ
 CALL = C.CFUNCTYPE(C.c_int, C.c_void_p)
@@ -354,13 +356,26 @@ class PhotoTests(unittest.TestCase):
             chunks[kind]=data;p+=12+n
         self.assertEqual(p,len(png))
         self.assertEqual(chunks[b'IHDR'],struct.pack('>IIBBBBB',WIDTH,HEIGHT,16,0,0,0,0))
-        self.assertEqual(chunks[b'sBIT'],b'\x0a')
+        self.assertEqual(chunks[b'sBIT'],b'\x10')
         tiff=chunks[b'eXIf']
         self.assertEqual(tiff[:8],b'MM\x00*\x00\x00\x00\x08')
         self.assertEqual(struct.unpack_from('>HHII',tiff,10),(0x8769,4,1,26))
-        self.assertEqual(struct.unpack_from('>HHII',tiff,28),(0x9286,7,512,44))
-        self.assertEqual(tiff[44:52],b'ASCII\0\0\0')
-        comment=tiff[52:].split(b'\0',1)[0]
+        self.assertEqual(len(tiff),588)
+        tags=struct.unpack_from('>H',tiff,26)[0]
+        self.assertIn(tags,(1,3))
+        at=26+2+12*tags+4
+        self.exif={}    # what the last decoded photo carries besides the comment
+        if tags==3:
+            self.assertEqual(struct.unpack_from('>HHII',tiff,28),(0x829A,5,1,at))
+            self.assertEqual(struct.unpack_from('>HHI',tiff,40),(0x8827,3,1))
+            self.exif={'exposure':struct.unpack_from('>II',tiff,at),'iso':struct.unpack_from('>H',tiff,48)[0]}
+            self.assertEqual(tiff[50:52],b'\0\0')
+            at+=8
+        self.assertEqual(struct.unpack_from('>HHII',tiff,28+12*(tags-1)),(0x9286,7,512,at))
+        self.assertEqual(struct.unpack_from('>I',tiff,28+12*tags)[0],0)
+        self.assertEqual(tiff[at:at+8],b'ASCII\0\0\0')
+        self.assertEqual(tiff[at+512:],bytes(588-at-512))
+        comment=tiff[at+8:at+512].split(b'\0',1)[0]
         return zlib.decompress(chunks[b'IDAT']),comment
 
     def test_png_every_pixel_mapping_both_layouts_fixed_size_and_metadata(self):
@@ -372,7 +387,7 @@ class PhotoTests(unittest.TestCase):
                 values=[((x+j)*17+y*43)&1023 for j in range(4)]
                 raw.extend(v>>2 for v in values)
                 raw.append(sum((v&3)<<(j*2) for j,v in enumerate(values)))
-                expected.extend(struct.pack('>4H',*(v<<6 for v in values)))
+                expected.extend(struct.pack('>4H',*(TONE[v] for v in values)))
         for legacy in [False,True]:
             self.card.put(legacy=legacy,image=raw)
             info,out=self.load()
@@ -384,12 +399,18 @@ class PhotoTests(unittest.TestCase):
             self.assertIn(b'date/orientation unavailable',comment)
             self.assertNotIn(b'RECOVERED',comment)
 
-    def controls_metadata(self, applied=False):
+    def test_tone_table_matches_its_formula_and_keeps_every_level(self):
+        text=(HERE/'tone.h').read_text().split('={',1)[1].split('}',1)[0]
+        table=[int(n) for n in text.split(',') if n.strip()]
+        self.assertEqual(table,TONE[64:],'paste into tone.h: '+','.join(map(str,TONE[64:])))
+        self.assertEqual((table[0],table[-1],len(set(table))),(0,65535,960))
+
+    def controls_metadata(self, applied=False, us=500000, coarse=62813):
         data=bytearray(128)
         struct.pack_into('<6I',data,0,0x314E4B43,1,128,4 if applied else 3,0,31 if applied else 23)
-        struct.pack_into('<10I',data,24,2,3840,3840,0,3840,65535,65535,500000,1280,64813)
-        struct.pack_into('<BB5H',data,64,2,28,62813,256,256,256,256)
-        struct.pack_into('<6I',data,76,800,160800000,62813 if applied else 0,28 if applied else 0,256 if applied else 0,68)
+        struct.pack_into('<10I',data,24,2,3840,3840,0,3840,65535,65535,us,1280,max(4336,coarse+2000))
+        struct.pack_into('<BB5H',data,64,2,28,coarse,256,256,256,256)
+        struct.pack_into('<6I',data,76,800,160800000,coarse if applied else 0,28 if applied else 0,256 if applied else 0,68)
         struct.pack_into('<I',data,124,zlib.crc32(data[:124]))
         return data
 
@@ -404,9 +425,14 @@ class PhotoTests(unittest.TestCase):
             _,comment=self.decode(png)
             self.assertIn(b'settings=applied' if applied else b'settings=configured',comment)
             self.assertIn(b'exposure_us=500004',comment)
-            self.assertIn(b'analog_gain=8x; ASA=800 (provisional)',comment)
+            self.assertEqual(self.exif,{'exposure':(500004,1000000),'iso':800})
+            self.assertIn(b'analog_gain=8x; ASA=800; asa_raw=',comment)
             self.assertIn(b'date/orientation unavailable',comment)
             self.assertLessEqual(len(comment),503)
+        for us,coarse,name in [(1560,196,(1,640)),(240000,30150,(1,4)),(1568,197,(1568,1000000))]:   # a wheel setting, the slowest, one line off a setting
+            self.card.put();self.card.data[4:132]=self.controls_metadata(True,us,coarse)
+            info,out=self.load();result,png=self.png(info,out);self.decode(png)
+            self.assertEqual((result,self.exif['exposure']),(0,name))
         for offset,repair_crc in [(124,False),(65,True),(12,True),(84,True)]:
             self.card.put();metadata=self.controls_metadata()
             metadata[offset]^=1
@@ -415,6 +441,7 @@ class PhotoTests(unittest.TestCase):
             info,out=self.load();_,png=self.png(info,out);_,comment=self.decode(png)
             self.assertIn(b'capture settings unavailable',comment)
             self.assertNotIn(b'ASA=',comment)
+            self.assertEqual(self.exif,{})
         self.card.put(legacy=True);info,out=self.load();_,png=self.png(info,out);_,comment=self.decode(png)
         self.assertIn(b'capture settings unavailable',comment)
 
@@ -424,8 +451,8 @@ class PhotoTests(unittest.TestCase):
         info.read_errors=info.unreadable_sectors=info.slot_index=0xFFFFFFFF
         info.first_bad_lba=0xFFFFFFFE
         _,png=self.png(info,out);_,comment=self.decode(png)
-        self.assertLessEqual(len(comment),503)
-        self.assertIn(b'ASA=800 (provisional)',comment)
+        self.assertLessEqual(len(comment),503-5)  # the fixture's knob fields are 5 digits short of 4095/128/4095
+        self.assertIn(b'ASA=800; asa_raw=3840; knob_raw=0; knob_low=2; knob_high=3840;',comment)
         self.assertTrue(comment.endswith(b'Capture date/orientation unavailable.'))
 
     def test_png_recovered_exif_and_cancellation(self):

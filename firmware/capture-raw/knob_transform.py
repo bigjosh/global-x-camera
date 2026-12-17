@@ -77,6 +77,12 @@ def capture(text):
     begin = text.index('  if(exposure_coarse!=RAW_EXPOSURE_COARSE) MAGIC_FAIL(0x90,-1);')
     end = text.index('\n#endif', begin) + len('\n#endif')
     text = text[:begin] + '  MAGIC_CHECK(0x9A,knob_verify_applied(line_length,exposure_coarse));' + text[end:]
+    # 2026-11-29: knob exposures reach 1/2 s (~516 ms frame). Shots failed with code 2 above
+    # ~235 ms frames against this 500 ms START/streaming wait, consistent with it spanning
+    # about two frames (inferred, not datasheet-stated). 2048 keeps a one-instruction compare.
+    for code in ('0x75', '0x76'):
+        text = once(text, f'if(HAL_GetTick()-ack_started>500U) fail({code},-100);',
+                    f'if(HAL_GetTick()-ack_started>2048U) fail({code},-100);')
     return text
 
 
@@ -95,7 +101,7 @@ def magic_runtime(text):
 def contract(header_sha256):
     return dict(schema=1, record_address=RECORD, record_bytes=128, record_magic='CKN1',
                 header_sha256=header_sha256, helper_address=HELPER | 1,
-                requires_combined_selector=True, exposure_us=[1000, 500000],
+                requires_combined_selector=True, exposure_us=[39, 500000],
                 asa=[100, 200, 400, 800], analog_gain=[1, 2, 4, 8], digital_gain=1,
                 line_lengths=[1280], maximum_frame_lines=65535,
                 metadata_offset=4, metadata_bytes=128, metadata_reservation=152,
@@ -123,8 +129,8 @@ def decode_record(raw):
     asa, vt, applied_coarse, applied_gain, applied_digital, margin = words[19:25]
     expected_coarse = (requested*160800000 + 1280000000-1)//1280000000
     gain = {100: 0, 200: 16, 400: 24, 800: 28}.get(asa)
-    if (not 1000 <= requested <= 500000 or line != 1280 or vt != 160800000 or
-            coarse != expected_coarse or coarse < 21 or
+    if (not 39 <= requested <= 500000 or line != 1280 or vt != 160800000 or
+            coarse != expected_coarse or coarse < 5 or
             frame != max(4336, coarse+2000) or frame > 65535 or margin > 1993 or
             coarse > frame-margin-7 or manual[0] != 2 or manual[1] != gain or
             manual[4:] != bytes((0, 1))*4):

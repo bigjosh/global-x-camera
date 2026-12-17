@@ -1,4 +1,5 @@
 #include "photo_store.h"
+#include "tone.h"
 #include "../capture_controls.h"
 #include <string.h>
 
@@ -204,7 +205,7 @@ static int capture_settings(const photo_info_t *i,capture_controls_t *r) {
     memcpy(r,i->metadata,sizeof(*r));
     if(!capture_controls_valid(r) || (r->state!=CC_SENSOR_CONFIGURED && r->state!=CC_APPLIED_VERIFIED) ||
        r->flags!=(CC_REQUIRED_FLAGS|CC_F_SENSOR_CONFIGURED|(r->state==CC_APPLIED_VERIFIED?CC_F_APPLIED_VALID:0)) ||
-       r->reserved0 || r->reserved1 || r->requested_us<1000 || r->requested_us>500000 ||
+       r->reserved0 || r->reserved1 || r->requested_us<39 || r->requested_us>500000 ||
        r->line_length!=1280 || r->vt_hz!=160800000 || r->manual[0]!=2 || r->margin>1993)return 0;
     uint32_t coarse=r->manual[2]|(uint32_t)r->manual[3]<<8;
     uint32_t expected=(uint32_t)(((uint64_t)r->requested_us*160800000U+1279999999U)/1280000000U);
@@ -220,13 +221,27 @@ static int capture_settings(const photo_info_t *i,capture_controls_t *r) {
     return 1;
 }
 static void exif(const photo_info_t *i,uint8_t *p) {
-    char *comment=(char *)(p+44+8); size_t n=0;
+    /* Exif IFD at 26, tags ascending: ExposureTime and ISO only when the stored capture settings validate, then UserComment.
+       Without them the IFD is one entry and the last 32 bytes stay zero, so the chunk and the PNG keep one size. */
+    capture_controls_t settings; int known=capture_settings(i,&settings);
+    uint32_t us=0,at=26U+2U+(known?36U:12U)+4U;    /* at: the first byte after the Exif IFD */
+    uint8_t *e=p+28; char *comment; size_t n=0;
     memset(p,0,PHOTO_STORE_EXIF_BYTES);
     p[0]='M';p[1]='M';be16(p+2,42);be32(p+4,8);
     be16(p+8,1);be16(p+10,0x8769);be16(p+12,4);be32(p+14,1);be32(p+18,26);
-    be16(p+26,1);be16(p+28,0x9286);be16(p+30,7);
-    be32(p+32,PHOTO_STORE_COMMENT_BYTES);be32(p+36,44);
-    memcpy(p+44,"ASCII\0\0\0",8);
+    be16(p+26,known?3:1);
+    if(known) {
+        uint32_t coarse=settings.manual[2]|(uint32_t)settings.manual[3]<<8;
+        us=(uint32_t)(((uint64_t)coarse*1280U*1000000U+80400000U)/160800000U);
+        be16(e,0x829A);be16(e+2,5);be32(e+4,1);be32(e+8,at);{   /* ExposureTime, s: 1/N when the line count is one of the wheel's settings, else microseconds over a million */
+            uint32_t numerator=us,denominator=1000000U;
+            for(unsigned k=0;k<39;k++)if(coarse==shutter_lines(shutter_denominators[k])){numerator=1;denominator=shutter_denominators[k];break;}
+            be32(p+at,numerator);be32(p+at+4,denominator);at+=8;e+=12;
+        }
+        be16(e,0x8827);be16(e+2,3);be32(e+4,1);be16(e+8,(uint16_t)settings.asa);e+=12;                          /* ISO: the ASA knob, 100 to 800 */
+    }
+    be16(e,0x9286);be16(e+2,7);be32(e+4,PHOTO_STORE_COMMENT_BYTES);be32(e+8,at);
+    memcpy(p+at,"ASCII\0\0\0",8);comment=(char *)(p+at+8);
     n=append(comment,n,"Global X; ");
     n=append(comment,n,photo_store_is_recovered(i) ? "RECOVERED; " : "no reported read errors; ");
     n=append(comment,n,"slot=");n=decimal(comment,n,i->slot_index,1);
@@ -237,17 +252,19 @@ static void exif(const photo_info_t *i,uint8_t *p) {
     if (i->first_bad_lba!=UINT32_MAX) {
         n=append(comment,n,"; first_error_lba=");n=decimal(comment,n,i->first_bad_lba,1);
     }
-    capture_controls_t settings;
-    if(capture_settings(i,&settings)) {
-        uint32_t coarse=settings.manual[2]|(uint32_t)settings.manual[3]<<8;
-        uint32_t us=(uint32_t)(((uint64_t)coarse*1280U*1000000U+80400000U)/160800000U);
+    if(known) {
         n=append(comment,n,"; settings=");n=append(comment,n,settings.state==CC_APPLIED_VERIFIED?"applied":"configured");
         n=append(comment,n,"; exposure_us=");n=decimal(comment,n,us,1);
         n=append(comment,n,"; analog_gain=");n=decimal(comment,n,32U/(32U-settings.manual[1]),1);
-        n=append(comment,n,"x; ASA=");n=decimal(comment,n,settings.asa,1);n=append(comment,n," (provisional)");
+        n=append(comment,n,"x; ASA=");n=decimal(comment,n,settings.asa,1);
+        n=append(comment,n,"; asa_raw=");n=decimal(comment,n,settings.asa_raw,1); /* ASA wiper, 12-bit counts (reads only its ends, NOTES 2026-11-16) */
+        /* raw exposure wiper and the two references sampled with it (12-bit ADC counts), to find where the knob's travel goes dead */
+        n=append(comment,n,"; knob_raw=");n=decimal(comment,n,settings.exposure_raw,1);
+        n=append(comment,n,"; knob_low=");n=decimal(comment,n,settings.adc_low,1);
+        n=append(comment,n,"; knob_high=");n=decimal(comment,n,settings.exposure_high,1);
     } else n=append(comment,n,"; capture settings unavailable");
-    n=append(comment,n,"; packed RAW10 to gray16 (sample<<6). No stored payload checksum; markers and SD transport checks do not prove pixel integrity. Capture date/orientation unavailable.");
-    (void)n; /* bounded literals + seven numeric fields fit504 bytes (worst-case test) */
+    n=append(comment,n,"; RAW10 less black 64, gamma 1/2.2. No stored payload checksum; markers and SD transport checks do not prove pixel integrity. Capture date/orientation unavailable.");
+    (void)n; /* bounded literals + ten numeric fields fit504 bytes (worst-case test) */
 }
 int photo_store_png(const photo_info_t *i,const void *buffer,size_t bytes,
                     uint8_t *row,size_t row_bytes,photo_write_fn wr,void *u) {
@@ -264,7 +281,7 @@ int photo_store_png(const photo_info_t *i,const void *buffer,size_t bytes,
     image=(const uint8_t *)buffer+i->image_offset;
     be32(hdr,MAGIC_SLOTS_WIDTH);be32(hdr+4,MAGIC_SLOTS_HEIGHT);
     hdr[8]=16;hdr[9]=hdr[10]=hdr[11]=hdr[12]=0;
-    small[0]=10;exif(i,ex);
+    small[0]=16;exif(i,ex);    /* sBIT: the curve uses all 16 bits */
     if (!emit(wr,u,signature,8) || !chunk(wr,u,"IHDR",hdr,13) ||
         !chunk(wr,u,"sBIT",small,1) || !chunk(wr,u,"eXIf",ex,sizeof(ex))) return PHOTO_WRITE_FAILED;
     be32(small,idat_size);memcpy(small+4,"IDAT",4);
@@ -278,8 +295,8 @@ int photo_store_png(const photo_info_t *i,const void *buffer,size_t bytes,
         row[0]=0;
         for (x=0;x<MAGIC_SLOTS_WIDTH;x+=4,in+=5) {
             for (j=0;j<4;++j) {
-                uint32_t v=(((uint32_t)in[j]<<2)|((in[4]>>(2*j))&3U))<<6;
-                be16(row+1+(x+j)*2,v);
+                uint32_t v=((uint32_t)in[j]<<2)|((in[4]>>(2*j))&3U);
+                be16(row+1+(x+j)*2,photo_tone(v));
             }
         }
         small[0]=(uint8_t)(y==MAGIC_SLOTS_HEIGHT-1);

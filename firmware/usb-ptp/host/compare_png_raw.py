@@ -82,12 +82,18 @@ def compare(png_path: pathlib.Path, slot_path: pathlib.Path, output: pathlib.Pat
     expected = np.empty((groups.shape[0], 4), dtype=np.uint16)
     for lane in range(4):
         expected[:, lane] = ((groups[:, lane] * 4) + ((groups[:, 4] >> (lane * 2)) & 3)) * 64
+    toned = b"gamma 1/2.2" in png[:700]    # exports since 2026-12-16: storage/tone.h
+    if toned:
+        tone = np.rint(65535 * (np.clip(np.arange(1024) - 64, 0, None) / 959) ** (1 / 2.2)).astype(np.uint16)
+        expected = tone[expected // 64]
     expected = expected.reshape(1364, 1120)
     mismatch = np.flatnonzero(direct.ravel() != expected.ravel())
     output.mkdir(parents=True, exist_ok=True)
     # A display-only sRGB transfer curve, without contrast stretching. Keep
     # exact PNG16 as the measurement artifact and state the preview transform.
     linear = direct.astype(np.float64) / 65535.0
+    if toned:
+        linear = linear ** 2.2
     srgb = np.where(linear <= 0.0031308, 12.92 * linear, 1.055 * np.power(linear, 1 / 2.4) - 0.055)
     preview = Image.fromarray(np.rint(np.clip(srgb, 0, 1) * 255).astype(np.uint8))
     preview = preview.resize((560, 682), Image.Resampling.LANCZOS)
@@ -104,7 +110,7 @@ def compare(png_path: pathlib.Path, slot_path: pathlib.Path, output: pathlib.Pat
         "all_png_crcs_valid": True, "independent_png_decoders_agree": True,
         "pixel_equality": len(mismatch) == 0, "mismatched_samples": len(mismatch),
         "first_mismatch_flat_index": int(mismatch[0]) if len(mismatch) else None,
-        "sample_scaling": "raw10 << 6", "nonzero_low_six_bits": int(np.count_nonzero(direct & 63)),
+        "sample_scaling": "black 64 subtracted, gamma 1/2.2" if toned else "raw10 << 6", "nonzero_low_six_bits": int(np.count_nonzero(direct & 63)),
         "minimum_16bit": int(direct.min()), "maximum_16bit": int(direct.max()),
         "mean_16bit": float(direct.mean()), "png_chunks": chunks,
         "preview": str(preview_path.resolve()), "preview_sha256": sha(preview_path.read_bytes()),

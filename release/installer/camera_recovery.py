@@ -52,6 +52,178 @@ APPROVED = {
         'sector0_sha256': '6ddf4499865264aec845150597aa6b8d44cb89e7d5e621dd324a0e1a9170b499',
         'sector1_sha256': '206da4c0a8bdcda6205d7ccdb3d9ac02548e9db6852b1fa47afa6327b76473d8',
     },
+    # r2 with the exposure table rescaled to 1/1000-1/8 s; reviewed by byte diff against r2 (release/NOTES.md 2026-11-16).
+    '0633756fc55b59263d4ff53847dee01a1497b96299ecb5fc6d17f36aef01c783': {
+        'prefix_bytes': 7160,
+        'sector0_sha256': 'dadacbe3f00aaccdbd2b3472c0fc576763262cf0e20fd4974f374dc003072595',
+        'sector1_sha256': 'f07fa11316fbce5f2a842796f3cfe0e43cbc562113573ce95e28c4cffabf5506',
+    },
+    # The 1/8 s image with ASA fixed at 200; built with the release compiler, host-tested, not independently reviewed.
+    '571ea294ccee7e1ceed509a742cf1bdeef09eae87eeecbdfd109975d3d9803fc': {
+        'prefix_bytes': 7160,
+        'sector0_sha256': '653b5b290c085c85f5b990e721a15fa0c4c0909ca0519d336458c8f7bdd7ed9b',
+        'sector1_sha256': '5ac715acfe633cbef6cdc6dc396b077b041e377b5978315ef064e5ed70f72ea5',
+    },
+    # Exposure 1/6000-1/8 s with ASA fixed at 100. Recognised only so it can be replaced: the capture receiver rejects
+    # every exposure under 1000 us (error 0x7D), so the fastest quarter of its dial cannot save a photo.
+    'f9ded0b08a04d27d3e3f683010d767a410657c8e3bb817c9a16ca3af4c6b850a': {
+        'prefix_bytes': 7160,
+        'sector0_sha256': '32a29fb271bc1c71fb3bf239142cdfb2dc45c3912a276be846504266c7555e7a',
+        'sector1_sha256': '26b3e31b3c4d4823001a6c4cf0b3390c7eca5b47d6c728166c92d22269d8baae',
+    },
+    # The 1/8 s image with ASA fixed at 100; built with the release compiler, host-tested, not independently reviewed.
+    '55f693018dcc5fec816cd6d03b4fe42e9634ad20f6acbc13847f0af132866785': {
+        'prefix_bytes': 7160,
+        'sector0_sha256': '95c65f793f041ff182c7b68245e1a78fc1495e4f84f873d05bd4f368f47999c3',
+        'sector1_sha256': '17b5381b46f17d92b0b8411260395aa752cf44870689737d563b7c550eb80062',
+    },
+    # Exposure 1/6000-1/8 s, ASA 100, with the capture receiver and USB app rebuilt on macOS for the 167 us floor.
+    # Not independently reviewed; arm-time margin at the short end is unmeasured.
+    '509fd7969951d893fd2bc7c30162b7b0dbf857f63c16dd747af0bb8c356fd2e5': {
+        'prefix_bytes': 7160,
+        'sector0_sha256': '98e1eb4ec591e2ea8994e46c3b916294f59638bfb39d146847c68d518f27c60d',
+        'sector1_sha256': '27205e4ee5b22eac6ce9a2f8b7014af87244d2e4f4acd6ed7e51fad8e008fadf',
+    },
+    # Exposure 1/25000-1/8 s (39 us = 5 lines, UM2602 Table 38 minimum for fast-boot silicon), ASA 100.
+    # Not independently reviewed; behaviour under 21 lines ("an extra delay is added once") is untested.
+    '784fc2014b0d748d9075984c3ceb9f3d9366033787ee6b68e874bdd3114f6376': {
+        'prefix_bytes': 7160,
+        'sector0_sha256': 'b57a840d12214a415bd73fca88957b52c2468fb5062d69d49bf50003fcc70a21',
+        'sector1_sha256': 'cb0d52eb2fafe9ccddd3f06ce8e3aad979464bb3b0563f2c49ad9acc29978c59',
+    },
+    # Same capture receiver as the entry above (1/25000-1/8 s, ASA 100); the USB app also writes the raw exposure
+    # knob reading and its two references into each photo's comment. Not independently reviewed.
+    'c1a5ba3f2462f787133759173d582110d00f2c11676074ac20b6501c814ab53e': {
+        'prefix_bytes': 7152,
+        'sector0_sha256': '82305fb37e2e14358e3608c24e7b5375f97a136cc1edaac257f2467878b5ed98',
+        'sector1_sha256': 'e3e0906f7bc2cbc44a58e00271bb9ff8c4909b5c814b5170bc9da8f3dc0ca786',
+    },
+    # November 25 image plus post-save exposure feedback blinks (capture-raw runtime.c exposure_feedback).
+    # Same USB app; capture receiver rebuilt. Not independently reviewed or bench-tested.
+    '26ad5b25341d33f995825b2412693ecfdea8193105317c2f4b8c7d0e19410156': {
+        'prefix_bytes': 7152,
+        'sector0_sha256': '33dd10d35071cedee0e7b06a3abe1c9894ac4a68f47ed37333b38542d89692ad',
+        'sector1_sha256': 'e3e0906f7bc2cbc44a58e00271bb9ff8c4909b5c814b5170bc9da8f3dc0ca786',
+    },
+    # Graded exposure feedback blinks (1-6 green, 1-3 blue). Same USB app. Not reviewed or bench-tested.
+    'e383a2b0c0473d56d6b6a8cee15fd41f69d6426199508fe9a44be58cf0a9dd6e': {
+        'prefix_bytes': 7152,
+        'sector0_sha256': '550cecec4819652376268111bed27a8e9c78c4095496f6861debdfc6d499692e',
+        'sector1_sha256': 'e3e0906f7bc2cbc44a58e00271bb9ff8c4909b5c814b5170bc9da8f3dc0ca786',
+    },
+    # Graded exposure blinks, fast timing. Same USB app. Not reviewed or bench-tested.
+    '822067dce05689b18c292dd611ae3059b6cbf2a5278e105f6e62e50628547093': {
+        'prefix_bytes': 7152,
+        'sector0_sha256': '328574f2867657c2be1ff43c7635e78bbe90e1c5c046e02d34c29511ef8b7e60',
+        'sector1_sha256': 'e3e0906f7bc2cbc44a58e00271bb9ff8c4909b5c814b5170bc9da8f3dc0ca786',
+    },
+    # exposure-fast capture plus the ASA wiper reading (asa_raw) in the photo comment; ASA stays fixed at 100.
+    'ac9711887003a116f2ba2ea95cfab69d989974b15886bb11ccbf604a41676a8d': {
+        'prefix_bytes': 7160,
+        'sector0_sha256': '29cee4f46de1d9538bea75a5e7010882897f0c6cd45439fe20789616f32ac08d',
+        'sector1_sha256': 'c9142ec29b0f6bfbf96b2cec19ff4957c7a0dba14db1727719c53eee1db4aa96',
+    },
+    # asa-reading plus the ASA knob selecting 100/200/400/800 again.
+    'd316678a042d715687be2ec1b49caeced2a18375fc8a0828ecd4661cd125baa0': {
+        'prefix_bytes': 7160,
+        'sector0_sha256': '7be602f2a8f88dc88d10fcb2e7b604c47a2da4c6f7c4fe54240c5b7a467d53ba',
+        'sector1_sha256': 'c585848ca8a5f7e6f8e163419d32a1cea2718b1f3f06526e0a9b66d57c8bd552',
+    },
+    # asa-knob with green-then-blue exposure blinks when a frame is both blown out and dark.
+    '31613a3ab4eb1c07c7c884b99c6624109d96451de11b374194df574d00d842e3': {
+        'prefix_bytes': 7160,
+        'sector0_sha256': '92c4b1f0be7804ff30f1ac53fb68e1079f3854b4017d8785b2ddca7fdbde550d',
+        'sector1_sha256': 'c585848ca8a5f7e6f8e163419d32a1cea2718b1f3f06526e0a9b66d57c8bd552',
+    },
+    # exposure-both plus LED dark while saving and one fast red error set (re-pinned error engine).
+    '87eedeb12d15e6a008f98140537b458a3e8ae3e527dcace8ea5039a07135e7f1': {
+        'prefix_bytes': 7160,
+        'sector0_sha256': '6341a5ad4dc1a93ffa28a46e9d7f60ab144a39a8e21b80f1b0894ebea277837e',
+        'sector1_sha256': 'c585848ca8a5f7e6f8e163419d32a1cea2718b1f3f06526e0a9b66d57c8bd552',
+    },
+    # fast-led plus exposure knob to 1/2 s with 2 s START/STOP deadlines.
+    'b45f9c010eb786c040e5ba3dca0f37a7d433d75c7d2d344efaf33a2df54a9473': {
+        'prefix_bytes': 7160,
+        'sector0_sha256': '37edb333f666b4586367992571edb41ac2deb8f825d166c92d225a45cabc2b12',
+        'sector1_sha256': '2ca2f06b59f8ee3bf66a97761c75c2d49941d940e7c82d9a1a18f583b796c825',
+    },
+    # half-second plus green/blue exposure blinks lit together and no green save light.
+    '56a84d35385e4e9585577fa1df1168837a20dfa808804d01d18939de7d662ecf': {
+        'prefix_bytes': 7160,
+        'sector0_sha256': 'd58b3281f717b86520d99102282ebe1d88f1f2923623ef798ee12fd097316995',
+        'sector1_sha256': '2ca2f06b59f8ee3bf66a97761c75c2d49941d940e7c82d9a1a18f583b796c825',
+    },
+    # led-mix with the exposure knob capped at 240 ms (frame under 32768 lines).
+    'c2391f0210cf49fc671f984c7b25e03a6e1947b14e34df74f75ad502f81a03ef': {
+        'prefix_bytes': 7160,
+        'sector0_sha256': 'e67ac451164dffa9fbaf01a8cd38746c6f0fdf5aff806d4b6e9f104de1bc2f7d',
+        'sector1_sha256': '0c83f1f8bc2ad3d571f8172b0194f1c1f499a5bd10a793a0416b29e324835c0d',
+    },    # quarter-second plus a green+blue blink for a good exposure.
+    '16c249677cec8703aff4872380868ea6d5962348392dd695e0b391ba973af8c0': {
+        'prefix_bytes': 7160,
+        'sector0_sha256': '791ac5e76404de5d6035b7b9c16c1af452970d25c85f0ab217437d8471333a57',
+        'sector1_sha256': 'd5e55489dfd3774b27fd8e65eb777ea74d55981d87ec06d471b3a73e7719ad5c',
+    },
+    # blink-good plus the S-curve exposure knob and up to 10 faster exposure blinks.
+    '07b815794b4df87e33263c5e7e3e6291bd11dc0cb6bb5138c24d720390362d9f': {
+        'prefix_bytes': 7160,
+        'sector0_sha256': '378630ed76ce16a9cee5b0b830716d3b55c086bf95f9c9210a838b8b9e3c1701',
+        'sector1_sha256': '5ccfc849c6d390223d1505e0bec943fc9f23482bd5741b8f9251d281d9a0525d',
+    },
+    # scurve with the exposure blinks started during the save.
+    '70d770dda40e14796056d034caa5273ffe667dbfa47fa342dbb91964819975a0': {
+        'prefix_bytes': 7160,
+        'sector0_sha256': '25e56b7784ba4f8a7797ed93591a8a41d6fea4f02ff778e1b83745a1740de8ab',
+        'sector1_sha256': '5ccfc849c6d390223d1505e0bec943fc9f23482bd5741b8f9251d281d9a0525d',
+    },
+    # early-blink plus one red blink when the save is complete.
+    '56745b9ebdfe862e0a2ffaaadd0a2dc8eff1482dd1cee924a8181b8e99ce02b2': {
+        'prefix_bytes': 7160,
+        'sector0_sha256': '71497e098f1d6c1c1210ee1592bb7e1b9ce16be0d3cdf57f365af7b716b53d3c',
+        'sector1_sha256': '5ccfc849c6d390223d1505e0bec943fc9f23482bd5741b8f9251d281d9a0525d',
+    },
+    # red-done with the exposure grades moved to 5-80 % of the frame.
+    '1204e076ac18e81ad133aee4b51007e7d63ab42e16ec98c3862197c1165f3f5d': {
+        'prefix_bytes': 7160,
+        'sector0_sha256': '53762b1bf6f4b7eb7885fca1c1feccf4b40f69b91f241348464ef9af6d976db3',
+        'sector1_sha256': '5ccfc849c6d390223d1505e0bec943fc9f23482bd5741b8f9251d281d9a0525d',
+    },
+    # grade5 with shutter speed and ISO as EXIF fields in exported photos (USB app only).
+    '00874bd42192e80a6b021b4f464da660ecc6f7acb27e8d48462fb26e9384f932': {
+        'prefix_bytes': 7160,
+        'sector0_sha256': '98640ad1b7a0ef95c71240e80045efab9f5b22bab1050ec87be0666451778375',
+        'sector1_sha256': '6d0042d4d0cc9ec3f9deee5beb83523ade1918e73ac9f78b01efba0238265931',
+    },
+    # exif with ASA locked at 100 while the ASA wheel's ground is disconnected.
+    'fe1a5110b0a665a2c0228eacc7681afd1433fed40bc4b873344e732fe66b123c': {
+        'prefix_bytes': 7160,
+        'sector0_sha256': '57d4a7fb0b4e7639179e5471221c6b44adc6616d7464901629ae5e40fd49b590',
+        'sector1_sha256': 'd55d278267f2e101e064d43662ce9f09d75faecd24d3a7ea23fe0257cfaaa5b0',
+    },
+    # iso100 with the shutter wheel in third stops, equally spaced.
+    '23364048b9f692483df1356576a2c8b7c293326b1d0dc1e6aca46b34fa7ef8c4': {
+        'prefix_bytes': 7152,
+        'sector0_sha256': 'aad9080074f1b6b104d26e87ae137abba4a56ff66beaaa15eae19efaa74a5f68',
+        'sector1_sha256': '01de78ff10e8f28bc822e1b80b235a37e5e05fcfd30e808c8c0a3db5ee742f4a',
+    },
+    # thirdstop with the wheel on the standard speeds and the USB app naming them 1/N.
+    'c04d8aa13ffcce00f93853bd670a886256e3d4aa06f28e4c2c1d6a1b4c55bdfb': {
+        'prefix_bytes': 7160,
+        'sector0_sha256': '36934dc7e8ba1f3f4f1595656a58509def6e91fc76cef6409d510004729c9e21',
+        'sector1_sha256': '4cb0ea4722fc23b43e75388ae2ddd1584e065480268270730ba929ac2e664361',
+    },
+    # standard-speeds with the USB app subtracting black and applying gamma 1/2.2.
+    '55f2454fe473da0292b0bd0e2be5d26b8d45154c6df2493ee2a78824ab47f0c8': {
+        'prefix_bytes': 7160,
+        'sector0_sha256': 'd8caa246d878b650eb0a3a4837750e0d70c6cf2b0e24e39893bc2077e0671e78',
+        'sector1_sha256': '468ff8fd4967e2bc6701948189981222ca90d06e3f0599138925904ed7dc0df3',
+    },
+    # tone with the exposure blinks stricter on blown-out areas and easier on dark ones.
+    '03969119425b13efe867b395d8ae7cae8b90fe2e85ea78efc133ef28d18d4bec': {
+        'prefix_bytes': 7160,
+        'sector0_sha256': 'eabcc714a072cd62632cde570e9be112534ceeb0f7cf9c1c280b6a156b1f363c',
+        'sector1_sha256': '468ff8fd4967e2bc6701948189981222ca90d06e3f0599138925904ed7dc0df3',
+    },
 }
 
 

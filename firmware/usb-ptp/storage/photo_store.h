@@ -17,7 +17,7 @@
 #define PHOTO_STORE_IO_SECTORS 32U
 #define PHOTO_STORE_BUFFER_BYTES MAGIC_SLOTS_PADDED_BYTES
 #define PHOTO_STORE_PNG_ROW_BYTES (1U + MAGIC_SLOTS_WIDTH * 2U)
-#define PHOTO_STORE_EXIF_BYTES 556U
+#define PHOTO_STORE_EXIF_BYTES 588U
 #define PHOTO_STORE_COMMENT_BYTES 512U
 #define PHOTO_STORE_PNG_BYTES (8U + 25U + 13U + 12U + PHOTO_STORE_EXIF_BYTES + \
     12U + 2U + MAGIC_SLOTS_HEIGHT * (5U + PHOTO_STORE_PNG_ROW_BYTES) + 4U + 12U)
@@ -87,9 +87,9 @@ int photo_store_is_recovered(const photo_info_t *);
 /* Slot-derived name, not a capture date. *_RECOVERED.png after known damage.
  * Returns required bytes excluding NUL, or PHOTO_ARGUMENT for a short buffer. */
 int photo_store_filename(const photo_info_t *, char *, size_t);
-/* Fixed-length valid grayscale16 PNG: sample<<6, sBIT=10, filter0, stored
+/* Fixed-length valid grayscale16 PNG: black subtracted, gamma 1/2.2 (tone.h), filter0, stored
  * DEFLATE per row, fixed eXIf/UserComment with warnings and checksum limits.
- * No image compression, tone correction, dates or orientation are fabricated.
+ * No image compression; no per-image adjustment; dates and orientation are not fabricated.
  * The buffer must be a completed load result. row_scratch >=ROW_BYTES.
  * Callback receives <=ROW_BYTES bytes and must consume all or return zero.
  * Caller can service/cancel USB in the callback. Returns WRITE_FAILED on zero.

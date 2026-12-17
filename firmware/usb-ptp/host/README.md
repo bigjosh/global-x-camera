@@ -23,6 +23,8 @@ scheduling, early disarming, and bounded cleanup of a stalled fake Cancel.
 Local WIC decoded a synthetic PNG16
 and the actual photo-backend fixture as native 16-bit gray, preserving the
 `sample << 6` values. This proves local decoding, not USB interoperability.
+Exports since 2026-12-16 carry black-subtracted gamma 1/2.2 samples instead
+(`../storage/tone.h`); `compare_png_raw.py` accepts both.
 
 ## Explicit device operations
 

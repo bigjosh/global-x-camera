@@ -185,7 +185,8 @@ def audit_engine(folder):
         if len(matches)!=1:
             raise ValueError('Missing actual error-engine end for embedded HOLD hook')
         engine_end=int(matches[0],16)
-        if engine_end!=0x34181DC8:
+        # 2026-11-29 one fast error set: was 0x34181DC8 (five sets, reviewed).
+        if engine_end!=0x34181DBC:
             raise ValueError('Error engine boundary differs from reviewed embedded HOLD layout')
         image=(folder/'stage1.bin').read_bytes()
         hook=image[0x19F0:0x1A3C]

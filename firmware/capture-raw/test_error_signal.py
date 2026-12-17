@@ -65,21 +65,20 @@ class ErrorSignalTests(unittest.TestCase):
         elapsed = int(text.splitlines()[-1].split()[1])
         return events, elapsed
 
-    def test_all_codes_have_five_exact_sets_and_final_dark_period(self):
+    def test_all_codes_have_one_exact_set_and_final_dark_period(self):
         for code in range(1, 9):
             with self.subTest(code=code):
                 events, elapsed = self.run_code(code)
                 expected = []
                 now = 0
-                for group in range(5):
-                    for blink in range(code):
-                        expected.append((now, 1))
-                        now += 100
-                        expected.append((now, 0))
-                        now += 400 if blink + 1 < code or group == 4 else 2000
+                for blink in range(code):
+                    expected.append((now, 1))
+                    now += 100
+                    expected.append((now, 0))
+                    now += 150
                 expected.append((now, 0))  # Terminal shutdown explicitly leaves all LEDs off.
                 self.assertEqual(events, expected)
-                self.assertEqual(elapsed, 2500 * code + 6400)
+                self.assertEqual(elapsed, 250 * code)
 
     def test_invalid_codes_have_distinct_internal_fallback(self):
         expected = self.run_code(8)
@@ -91,12 +90,12 @@ class ErrorSignalTests(unittest.TestCase):
 
     def test_stopped_timer_always_leaves_led_off_then_finishes(self):
         # Fail each delay in the longest supported sequence, including while lit.
-        for delay in range(1, 81):
+        for delay in range(1, 17):
             with self.subTest(delay=delay):
                 events, elapsed = self.run_code(8, failed=delay)
                 self.assertEqual(events[-1][1], 0)
-                self.assertLess(elapsed, 26400)
-                self.assertLessEqual(sum(on for _, on in events), 40)
+                self.assertLess(elapsed, 2000)
+                self.assertLessEqual(sum(on for _, on in events), 8)
 
     def test_engine_uses_no_late_helpers_or_gated_peripheral_reads(self):
         source = (HERE / "error_signal.c").read_text()

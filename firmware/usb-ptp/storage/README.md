@@ -1,6 +1,6 @@
 # PTP photo-store backend
 
-This portable C layer reads the existing fixed RAW slots and emits a lossless
+This portable C layer reads the existing fixed RAW slots and emits a
 16-bit grayscale PNG on request. It owns no device or bus: the caller supplies
 synchronous read, write, readiness, read-recovery and service callbacks. It is
 single-owner and cannot be reentered from those callbacks.
@@ -46,7 +46,7 @@ recovery warnings; inspect `photo_info_t.flags`, not just its return value.
 | Row scratch supplied by caller | 2,241 |
 | Store I/O scratch | 16,384 |
 | One `photo_info_t` | 188 |
-| Each generated PNG | **3,064,188** |
+| Each generated PNG | **3,064,220** |
 
 The store adds callback pointers and six 32-bit counters to its scratch space;
 pointer width determines its total size. There is no heap allocation. PNG
@@ -54,8 +54,14 @@ working locals use approximately 650 bytes, separate from callback stack use.
 Source/SD buffers must meet the actual adapter's alignment/cache requirements;
 the portable layer requires word alignment for its source-slot buffer.
 
-PNG uses grayscale16, `sample << 6`, `sBIT=10`, no filter, and one stored-DEFLATE
-block per row. This deliberately leaves image compression off for the first
+PNG samples go through `tone.h`: subtract the sensor's black pedestal (64), then
+`round(65535 * (x/959)^(1/2.2))`. There is no per-image adjustment. Samples at or
+below 64 become 0; 64 to 1023 stay distinct, so
+`round((value/65535)^2.2 * 959) + 64` gives the sensor's value back. The
+UserComment says `RAW10 less black 64, gamma 1/2.2`; exports before 2026-12-16 say
+`packed RAW10 to gray16 (sample<<6)` and hold linear samples with black at 64.
+
+PNG uses grayscale16, `sBIT=16`, no filter, and one stored-DEFLATE block per row. This deliberately leaves image compression off for the first
 USB implementation. It avoids a second 3,055,360-byte unpacked image, needs no
 compression workspace, and makes the advertised object length independent of
 scene or read-error warnings. Native PNG CRC and zlib Adler checks protect the
@@ -69,9 +75,14 @@ omitted. A valid 128-byte CKN1 schema-1 record adds exposure in microseconds,
 analog gain and provisional ASA, explicitly distinguishing configured settings
 from applied settings verified after FRAME. CRC, state, flags, ranges, frame
 arithmetic and digital-unity fields must all agree. Invalid or older metadata
-reports capture settings unavailable. The comment does not claim calibrated ISO
-or convert settings validity into a pixel-integrity guarantee; PNG size stays
-unchanged. Any encountered read error or missing completion marker marks the
+reports capture settings unavailable. With a valid record the Exif IFD also
+carries `ExposureTime` (1/N when the line count is one of the shutter wheel's 39 standard speeds, the slowest being 240 ms named 1/4; otherwise the same microseconds over 1,000,000) and
+`ISOSpeedRatings` (the ASA knob's label, 100 to 800), so hosts show them as
+shutter speed and ISO; without one it holds the comment alone and the chunk's
+last 32 bytes are zero. The ISO value is the knob's provisional label, not a
+calibrated sensitivity. Neither field converts settings validity into a
+pixel-integrity guarantee. The chunk is 588 bytes either way (556 before
+2026-12-15), so every PNG is one size. Any encountered read error or missing completion marker marks the
 in-memory info recovered, and `photo_store_filename` then returns a
 `_RECOVERED.png` suffix. PTP must refresh/publish that name itself; this backend
 cannot rename a download already opened by the host. Do not advertise random
@@ -107,13 +118,13 @@ python -X utf8 -m unittest discover -s firmware/usb-ptp/storage -p test_photo_st
 ```
 
 The suite compiles the actual C code with warnings as errors and exercises a
-memory-backed card. Seventeen cases cover geometry, mixed layouts, deletion
+memory-backed card. The cases cover geometry, mixed layouts, deletion
 holes, unknown markers, metadata opacity, fresh reads, failed-DMA sanitizing,
 sector recovery, safe-recovery refusal, cancellation, deletion failure/order,
 neighbor preservation and reallocation. Late-error cases demonstrate that a
 final sync/readback failure can follow an actually cleared header, while an
 earlier cancellation can leave an occupied partial photo. PNG verification independently parses
-all CRCs, zlib and TIFF fields and compares every pixel for both formats. A
-generated fixture also decoded through the native Windows WIC decoder as
+all CRCs, zlib and TIFF fields and compares every pixel for both formats with the
+curve computed from its formula. Before 2026-12-16 a generated fixture also decoded through the native Windows WIC decoder as
 1120 × 1364 native grayscale16 with all low six bits zero. These are offline
 checks, not USB-device integration, SD electrical or power-loss qualification.

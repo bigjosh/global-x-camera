@@ -14,7 +14,7 @@ def main():
  (out/'stm32n6xx_hal_conf.h').write_text(conf,encoding='utf-8')
  src=[HERE/n for n in ('entry.S','main.c','vbus.c','shutdown.c','ptp.c','storage/photo_store.c','thumbnail/thumbnail_bmp.c','transport/usb_ptp_transport.c')]
  src+=[ROOT/'firmware/sd-storage/sd_card.c']
- src+=list((HERE/'transport/vendor/st-usbd/Core/Src').glob('*.c'))
+ src+=sorted((HERE/'transport/vendor/st-usbd/Core/Src').glob('*.c'))  # link order must not depend on the filesystem's listing order
  src+=[hal/'Src'/n for n in ('stm32n6xx_hal_adc.c','stm32n6xx_hal_adc_ex.c')]
  src+=[hal/'Src'/n for n in ('stm32n6xx_hal_pcd.c','stm32n6xx_hal_pcd_ex.c','stm32n6xx_ll_usb.c','stm32n6xx_hal_rcc.c','stm32n6xx_hal_rcc_ex.c','stm32n6xx_hal_pwr.c','stm32n6xx_hal_pwr_ex.c','stm32n6xx_hal_cortex.c','stm32n6xx_hal_gpio.c','stm32n6xx_hal_rif.c')]
  flags=['-mcpu=cortex-m55','-mthumb','-mcmse','-mfloat-abi=soft','-mgeneral-regs-only','-Os','-ffreestanding','-fno-builtin','-fno-stack-protector','-ffunction-sections','-fdata-sections','-Wall','-Wextra','-nostartfiles','-DSTM32N657xx','-DUSE_HAL_DRIVER','-DUSE_USB_HS','-DUSB_PTP_USE_IRQ=0','-DSD_BUS_WIDTH=4','-DSD_REVIEW_PROFILE=1','-DSD_STARTUP_OPT=1','-DSD_CLOCK_NEGEDGE=1','-DSD_CLOCK_NEGEDGE_INIT=1']
@@ -26,9 +26,9 @@ def main():
  def sym(n):return int(re.search(r'^([0-9a-f]+) [A-Za-z] '+n+'$',symbols,re.M)[1],16)
  code=(out/'usb.bin').read_bytes()
  frozen=out/'source'
- for source in src+[HERE/'usb.ld',HERE/'build.py',HERE/'ptp.h',HERE/'shutdown.h',HERE/'usb_hold.h',HERE/'capture_controls.h',HERE/'storage/photo_store.h',HERE/'transport/usb_ptp_transport.h',HERE/'transport/usbd_conf.h',HERE/'thumbnail/thumbnail_bmp.h',ROOT/'firmware/sd-storage/sd_card.h']:
+ for source in src+[HERE/'usb.ld',HERE/'build.py',HERE/'ptp.h',HERE/'shutdown.h',HERE/'usb_hold.h',HERE/'capture_controls.h',HERE/'storage/photo_store.h',HERE/'storage/tone.h',HERE/'transport/usb_ptp_transport.h',HERE/'transport/usbd_conf.h',HERE/'thumbnail/thumbnail_bmp.h',ROOT/'firmware/sd-storage/sd_card.h']:
   target=frozen/source.relative_to(ROOT);target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(source.read_bytes())
- m=dict(schema=1,kind='usb-ptp-ram',load=0x34300000,entry=sym('usb_entry')|1,park=sym('usb_park'),proof=0x343F8000,proof_words=64,request=0x343F7F00,stack=0x343F0000,bss_start=sym('__bss_start__'),bss_end=sym('__bss_end__'),bytes=len(code),sha256=hashlib.sha256(code).hexdigest(),flags=flags,sources={str(f.relative_to(ROOT)):hashlib.sha256(f.read_bytes()).hexdigest() for f in src+[HERE/'usb.ld',HERE/'usb_hold.h',HERE/'capture_controls.h']})
+ m=dict(schema=1,kind='usb-ptp-ram',load=0x34300000,entry=sym('usb_entry')|1,park=sym('usb_park'),proof=0x343F8000,proof_words=64,request=0x343F7F00,stack=0x343F0000,bss_start=sym('__bss_start__'),bss_end=sym('__bss_end__'),bytes=len(code),sha256=hashlib.sha256(code).hexdigest(),flags=flags,sources={str(f.relative_to(ROOT)):hashlib.sha256(f.read_bytes()).hexdigest() for f in src+[HERE/'usb.ld',HERE/'usb_hold.h',HERE/'capture_controls.h',HERE/'storage/tone.h']})
  m['gpio_hold']=dict(schema=4,port='GPIOD',pin=12,header='Arduino D8 / CN14.1',mode='usb-off',shutdown_proof_schema=5,release='low-from-usb-selection-input-no-pull-at-wfi',uart_recovery='PE6-unchanged')
  (out/'manifest.json').write_text(json.dumps(m,indent=2)+'\n',encoding='utf-8');print(json.dumps(m,indent=2))
 if __name__=='__main__':main()

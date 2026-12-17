@@ -244,7 +244,7 @@ MAGIC_LATE static void raw_magic_execute(void)
     if(r) complete_storage(0x507U);
 #endif
     P[RP_SLOT_BEGIN]=DWT->CYCCNT; P[RP_STAGE]=5U;
-    status_led_set(STATUS_LED_NAND_WRITE);
+    status_led_set(STATUS_LED_OFF); /* dark while saving; next light is the exposure verdict or an error */
     CYCLE_MARK(SLOT_WRITE_BEGIN);
     SD_OPERATION(r,magic_slots_write(&raw_magic_slots,(const void *)RAW_SLOT_BUFFER_ADDRESS,magic_transport,0));
     if(r) complete_storage(0x330U|(uint32_t)r);

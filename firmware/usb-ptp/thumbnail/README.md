@@ -7,9 +7,10 @@ allocating a second image. Input begins at the first image pixel, excluding
 the slot's magic and metadata. The caller owns the snapshot and its error
 assessment; this helper performs no storage access or state mutation.
 
-The renderer samples pixel centers, uses each sample's upper eight bits for all
-three color channels, and emits bottom-up rows. It applies no gain, gamma or
-auto-contrast; it is a small lossy preview, separate from the exact PNG16 export.
+The renderer samples pixel centers, gives all three color channels the
+high byte of the PNG's value for that sample (`../storage/tone.h`: black
+subtracted, gamma 1/2.2), and emits bottom-up rows. It applies no gain or
+auto-contrast; it is a small lossy preview of the PNG16 export.
 The portrait aspect ratio differs by less than 0.2% through integer sizing.
 BMP layout follows Microsoft's [file header](https://learn.microsoft.com/en-us/windows/win32/api/wingdi/ns-wingdi-bitmapfileheader)
 and [bitmap header/stride](https://learn.microsoft.com/en-us/windows/win32/api/wingdi/ns-wingdi-bitmapinfoheader)

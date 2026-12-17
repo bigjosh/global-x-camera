@@ -8,10 +8,26 @@ shutdown. See the [fix and qualification](evidence/2026-10-26-error-handler-fix/
 and the preserved [original fault diagnosis](evidence/2026-10-26-error-handler-overlap/README.md).
 
 The selected `--error-blinks` profile displays an error as a numbered set of
-red flashes, repeats that set five times, then turns all LEDs off and enters
+red flashes, shown once (five times before 2026-11-29), then turns all LEDs off and enters
 Standby. It applies to normal capture failures in the existing four-bit
-25 MHz startup profile. Successful capture keeps the existing red startup,
-blue acquisition, green storage and LEDs-off Standby sequence.
+25 MHz startup profile. Successful capture shows red startup and blue
+acquisition, then shows the exposure blinks while the card is still being
+written (after the save before 2026-12-04; the LED is otherwise dark while
+saving, green before 2026-11-29) and enters LEDs-off Standby once both the
+save and the blinks are done: one fast green+blue
+blink means a good exposure; each extra green blink is a step more clipped
+highlights, each extra blue blink a step more black (both together when the
+frame has both). Up to nine extra blinks, so ten in all, at ten blinks a
+second: one extra past 5 % of the frame, then one more at 7, 10, 14, 20, 28,
+40, 57 and 80 % (2, 3.2, 5, 8, 13, 20, 32, 50, 80 % earlier on 2026-12-04). Before 2026-12-04 there were at most six extra (the sixth at
+20 %) at 150 ms each. Before 2026-11-30 a good exposure showed nothing.
+
+Since 2026-12-04 a successful capture ends with **one short red blink**
+(40 ms) once the photo is on the card and the card is shut down; the camera
+enters Standby right after it and is ready for the next shot. It comes at the
+earliest 60 ms after the last exposure blink. A failed save never shows it:
+the red error code below is shown instead, and its flashes are longer
+(100 ms).
 
 The option is explicit so historical firmware can still be rebuilt. The
 [canonical build commands](README.md#build-the-selected-profile-explicitly)
@@ -22,7 +38,7 @@ live bench state.
 
 | Red flashes per set | Meaning | Current implementation |
 | ---: | --- | --- |
-| 1 | Low battery | Reserved. There is no implemented battery detector yet. |
+| 1 | Low battery (superseded) | Reserved, never implemented. On 2026-12-04 the user chose **three or more red blinks, more as the battery gets lower**, because one red blink now means "saved". Still not implemented: the prototype has no battery measurement. How it sits beside codes 3 to 8 is open; see [NOTES.md](NOTES.md). |
 | 2 | Camera initialization failed | Sensor startup/configuration, receiver preparation, and START acknowledgement or streaming-state failures. |
 | 3 | Image capture failed | Capture timeout, receiver/producer errors, failed frame validation, or sensor STOP failure. A camera fault propagated through an SD write keeps this camera classification. |
 | 4 | Storage unavailable | SD initialization, communication, SCR or allocation-scan read failure. |
@@ -43,22 +59,20 @@ does not add a watchdog or an automatic retry.
 
 ## Timing
 
-Each pulse is **100 ms on**. Consecutive pulses within a set have **400 ms off**
-between them. After the last pulse of sets 1–4, the LED stays dark for a total
-of **2,000 ms** before the next set starts; this replaces the ordinary 400 ms
-gap rather than adding another 2,000 ms to it. After the final pulse of set 5,
-the LED stays off for 400 ms before shutdown.
+Since 2026-11-29 the code is shown **once**: each pulse is **100 ms on** with
+**150 ms off** after it, then shutdown. The camera stays powered and cannot
+shoot again until the display ends, so it is kept short. The earlier five-set
+100/400 ms timing with 2 s gaps (`2,500 × code + 6,400` ms) is in
+[NOTES.md](NOTES.md).
 
 For example, code 2 is:
 
 ```text
-ON 100 ms → OFF 400 ms → ON 100 ms → OFF 2,000 ms
-                       repeat for sets 1–4
-ON 100 ms → OFF 400 ms → ON 100 ms → OFF 400 ms → shutdown
+ON 100 ms → OFF 150 ms → ON 100 ms → OFF 150 ms → shutdown
 ```
 
-The nominal display time is `2,500 × code + 6,400` milliseconds: 11.4 seconds
-for code 2, 16.4 seconds for code 4 and 18.9 seconds for code 5. These totals
+The nominal display time is `250 × code` milliseconds: 0.5 seconds
+for code 2, 1.0 second for code 4 and 1.75 seconds for code 7. These totals
 exclude error detection, bounded cleanup and final shutdown preparation.
 Delays use the checked 400 MHz DWT counter, with wrap-safe intervals and a
 bounded stopped-counter escape; they do not depend on SysTick interrupts.

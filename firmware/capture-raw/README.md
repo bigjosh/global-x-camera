@@ -2,7 +2,7 @@
 
 **November13 controls candidate:** opt-in `--knob-controls` integrates the
 latched exposure/ASA record supplied by the combined USB selector. Exposure
-is continuous and logarithmic from **1ms to0.5s**; ASA100/200/400/800 selects
+runs from **39µs to 240ms** in 39 third-stop settings equally spaced on the wheel (since 2026-12-15; `../usb-ptp/README.md`); ASA100/200/400/800 (locked at 100 since 2026-12-15) selects
 analog gain1×/2×/4×/8×, with digital gain fixed1×. Both physical knobs increase
 their setting counterclockwise; exposure ADC polarity is inverted while ASA
 polarity is positive. The ASA numbers are a provisional control scale, not a
